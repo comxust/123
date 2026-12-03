@@ -1,6 +1,7 @@
 'use strict';
 const view=$('#view');
 const CACHE={posts:null,repo:null};
+const COMMENT_REPO='comxust/123-comments';
 async function loadPosts(force){
 if(!force&&CACHE.posts&&CACHE.repo===getRepo())return CACHE.posts;
 view.innerHTML=skeletonHTML();CACHE.repo=getRepo();CACHE.posts=await fetchPosts(getRepo());return CACHE.posts;}
@@ -17,6 +18,21 @@ return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span></div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(p=>!isDraft(p)):[];};
+/* ========== P1-3: utterances 评论 ========== */
+function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
+' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">在 GitHub 讨论 →</a></div>';}
+function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
+box.innerHTML='';if(window.__utterTimer)clearTimeout(window.__utterTimer);
+if(!window.__utterThemeBound){window.__utterThemeBound=true;
+addEventListener('themechange',e=>{const f=document.querySelector('.utterances-frame');
+if(f&&f.contentWindow)f.contentWindow.postMessage({type:'set-theme',theme:e.detail==='dark'?'github-dark':'github-light'},'https://utteranc.es/');});}
+const s=document.createElement('script');s.src='https://utteranc.es/client.js';
+s.setAttribute('repo',COMMENT_REPO);s.setAttribute('issue-term','title');s.setAttribute('label','comment');
+s.setAttribute('theme',document.documentElement.dataset.theme==='dark'?'github-dark':'github-light');
+s.setAttribute('crossorigin','anonymous');s.async=true;
+s.addEventListener('error',()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载失败（网络受限或被拦截）。');});
+box.appendChild(s);
+window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载超时（请确认已安装 utterances App 到评论仓库）。');},6000);}
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p></div>';return;}
@@ -40,7 +56,7 @@ $$('.card',view).forEach(c=>{c.style.display='none';});
 let matched;if(v){const fuse=buildFuseIndex(pub);if(fuse){const r=fuse.search(v);matched=r.map(x=>x.item);
 $$('.card',view).forEach(c=>{const n=+c.dataset.number;if(matched.some(m=>m.number===n)){c.style.display='';
 const h2=c.querySelector('h2');if(h2)h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(c.dataset.title,v)+'</a>';}}));
-}else{matched=pub.filter(p=>(p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0);
+}else{matched=pub.filter(p=>(p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0;
 $$('.card',view).forEach(c=>{const n=+c.dataset.number;if(matched.some(m=>m.number===n))c.style.display='';});}}
 else{$$('.card',view).forEach(c=>{c.style.display='';
 const h2=c.querySelector('h2');const n=+c.dataset.number;const p=pub.find(x=>x.number===n);
@@ -87,10 +103,12 @@ view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
 (prev?'<a class="btn btn--ghost" href="#/post/'+prev.number+'">← '+esc(prev.title)+'</a>':'<span></span>')+
 (next?'<a class="btn btn--ghost" href="#/post/'+next.number+'">'+esc(next.title)+' →</a>':'<span></span>')+'</div>'+
 (rel.length?'<div class="rel"><b>相关文章</b><div class="chips">'+rel.map(r=>'<a class="chip" href="#/post/'+r.number+'">'+esc(r.title)+'</a>').join('')+'</div></div>':'')+
-'</footer></article>';
+'</footer></article>'+
+'<section class="comment-section"><h2 class="comment-title">评论</h2><div id="utterances-box" class="utterances-box"></div></section>';
 $('.post-main',view).appendChild(body);
 $$('.toc a',view).forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();
-const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));}
+const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));
+mountUtterances(p.title);}
 function router(){const h=location.hash||'#/';
 if(h.indexOf('#/post/')===0)return renderPost(+h.slice(7));
 if(h.indexOf('#/tag/')===0)return renderHome(decodeURIComponent(h.slice(6)));

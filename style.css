@@ -147,3 +147,10 @@ mark{background:var(--accent);color:#fff;padding:1px 4px;border-radius:3px}
 .foot-hint{float:right;color:var(--muted);font-size:13px}
 .foot-hint kbd{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-family:var(--mono);font-size:11px}
 @media(max-width:640px){.cmdk-overlay{padding:8vh 10px 10px}.foot-hint{display:none}}
+/* ---------- P1-3 评论区 ---------- */
+.comment-section{margin-top:36px;border-top:1px solid var(--border);padding-top:22px}
+.comment-title{font-size:22px;margin:0 0 14px}
+.utterances-box{min-height:120px}
+.utterances-box iframe{max-width:100%!important}
+.comment-fallback{border:1px dashed var(--border);border-radius:12px;padding:14px 18px;color:var(--muted);font-size:14px;background:var(--card)}
+.comment-fallback a{color:var(--accent)}

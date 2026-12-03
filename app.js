@@ -11,7 +11,8 @@ function getRepo(){return repoFromURL()||lsGet(LS.repo)||DEFAULT_REPO}
 function getToken(){return lsGet(LS.token)||''}
 (function(){const r=document.documentElement,b=$('#themeToggle');if(!b)return;
 function sync(){b.textContent=r.dataset.theme==='dark'?'☀️':'🌙';
-const l=$('#hljs-light'),d=$('#hljs-dark');if(l)l.disabled=r.dataset.theme==='dark';if(d)d.disabled=r.dataset.theme!=='dark';}
+const l=$('#hljs-light'),d=$('#hljs-dark');if(l)l.disabled=r.dataset.theme==='dark';if(d)d.disabled=r.dataset.theme!=='dark';
+dispatchEvent(new CustomEvent('themechange',{detail:r.dataset.theme}));}
 sync();b.addEventListener('click',()=>{r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';lsSet(LS.theme,r.dataset.theme);sync();});})();
 (function(){const b=$('#burger'),n=$('#nav');if(!b||!n)return;
 b.addEventListener('click',()=>{const open=n.classList.toggle('open');b.setAttribute('aria-expanded',String(open));});})();
