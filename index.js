@@ -51,16 +51,18 @@ view.innerHTML='<section class="hero"><h1>墨与朱印</h1><p class="hero-sub">�
 (tag?'<a class="btn btn--ghost" href="#/">清除标签</a>':'')+'</div>'+
 (list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(p=>cardHTML(p,false)).join('')+'</div>'
 :emptyHTML(tag?'该标签下暂无文章':'还没有文章，去管理页写第一篇吧。'));
-const q=$('#q');if(q)q.addEventListener('input',()=>{const v=q.value.trim();
-$$('.card',view).forEach(c=>{c.style.display='none';});
-let matched;if(v){const fuse=buildFuseIndex(pub);if(fuse){const r=fuse.search(v);matched=r.map(x=>x.item);
-$$('.card',view).forEach(c=>{const n=+c.dataset.number;if(matched.some(m=>m.number===n)){c.style.display='';
-const h2=c.querySelector('h2');if(h2)h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(c.dataset.title,v)+'</a>';}}));
-}else{matched=pub.filter(p=>(p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0;
-$$('.card',view).forEach(c=>{const n=+c.dataset.number;if(matched.some(m=>m.number===n))c.style.display='';});}}
-else{$$('.card',view).forEach(c=>{c.style.display='';
-const h2=c.querySelector('h2');const n=+c.dataset.number;const p=pub.find(x=>x.number===n);
-if(h2&&p)h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';}});});}
+const q=$('#q');
+if(q){q.addEventListener('input',function(){
+const v=q.value.trim();
+const cards=$$('.card',view);
+if(!v){cards.forEach(function(c){c.style.display='';const n=+c.dataset.number;const p=pub.find(function(x){return x.number===n;});const h2=c.querySelector('h2');if(h2&&p){h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';}});return;}
+let matched=null;const fuse=buildFuseIndex(pub);
+if(fuse){matched=fuse.search(v).map(function(r){return r.item;});
+cards.forEach(function(c){const n=+c.dataset.number;if(matched.some(function(m){return m.number===n;})){c.style.display='';const h2=c.querySelector('h2');if(h2){h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(c.dataset.title,v)+'</a>';}}}});
+}else{matched=pub.filter(function(p){return (p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0;});
+cards.forEach(function(c){const n=+c.dataset.number;c.style.display=matched.some(function(m){return m.number===n;})?'':'none';});}
+});}
+}
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(p=>!isDraft(p));const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
