@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>博客 · 基于 GitHub Issues</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" id="brand" href="./index.html"><span class="brand-icon">📝</span><span id="blog-title">我的博客</span></a>
+    <nav class="nav">
+      <a href="./index.html" class="nav-link active">首页</a>
+      <a href="./admin.html" class="nav-link">管理</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- 首次使用：配置仓库 -->
+  <section id="setup-view" class="card setup-card hidden">
+    <h2>欢迎 👋</h2>
+    <p>本博客以 GitHub Issues 作为数据库。请填写要读取的仓库（<code>owner/repo</code>），无需 Token，公开可读。</p>
+    <div class="field">
+      <label for="setup-repo">仓库（owner/repo）</label>
+      <input type="text" id="setup-repo" placeholder="例如：octocat/my-blog" autocomplete="off" spellcheck="false">
+    </div>
+    <button id="setup-save" class="btn btn-primary">保存并开始</button>
+    <p class="hint">该设置仅保存在你的浏览器 localStorage 中。之后可随时在 URL 后加 <code>?repo=owner/repo</code> 覆盖，或到「管理」页修改。</p>
+  </section>
+
+  <!-- 列表视图 -->
+  <section id="list-view" class="hidden">
+    <div class="list-head">
+      <h1 id="page-title" class="page-title">全部文章</h1>
+      <input type="search" id="search-input" class="search-input" placeholder="搜索标题…" autocomplete="off">
+    </div>
+    <div id="post-list" class="post-list"></div>
+    <div id="load-more-wrap" class="center hidden">
+      <button id="load-more" class="btn">加载更多</button>
+    </div>
+  </section>
+
+  <!-- 详情视图 -->
+  <article id="detail-view" class="detail hidden">
+    <a href="./index.html" class="back-link">← 返回首页</a>
+    <div id="detail-body" class="card prose"></div>
+    <div class="detail-footer">
+      <a id="detail-comments" href="#" target="_blank" rel="noopener" class="btn">在 GitHub 上评论 💬</a>
+    </div>
+  </article>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    Powered by GitHub Issues · <a href="./admin.html">管理入口</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="./app.js"></script>
+<script src="./index.js"></script>
+</body>
+</html>
