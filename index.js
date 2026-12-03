@@ -27,7 +27,7 @@ const days=Math.max(1,Math.ceil((Date.now()-new Date(first))/864e5));
 const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t===tag?' chip--on':'')+'" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+' <span>'+tc[t]+'</span></a>').join('');
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
-view.innerHTML='<section class="hero"><h1>消灭人类暴政，世界属于三体！</h1><p class="hero-sub">最初，没有人在意这场灾难，直到这场灾难和每个人息息相关。</p>'+
+view.innerHTML='<section class="hero"><h1>野生狗奶</h1><p class="hero-sub">粤西特供</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> 文章</span><span><b>'+words.toLocaleString()+'</b> 总字数</span><span><b>'+days+'</b> 运行天数</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题…" aria-label="搜索标题">'+
