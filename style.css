@@ -54,7 +54,7 @@ select.input{width:auto}
 .crumb{padding:24px 0 0}
 .crumb a{color:var(--muted);text-decoration:none}
 .post-head h1{font-size:clamp(26px,4.6vw,40px);font-weight:900;margin:18px 0 10px}
-.post-wrap{display:grid;grid-template-columns:200px 1fr;gap:32px;margin-top:26px}
+.post-wrap{display:grid;grid-template-columns:1fr;gap:32px;margin-top:26px}.post-wrap:has(.toc){grid-template-columns:200px 1fr}
 @media(max-width:900px){.post-wrap{grid-template-columns:1fr}.toc{position:static;display:flex;flex-wrap:wrap;gap:8px}.toc b{width:100%}.toc a{padding:4px 10px;border:1px solid var(--border);border-radius:999px}}
 .toc{position:sticky;top:76px;align-self:start;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .toc b{margin-bottom:6px}
