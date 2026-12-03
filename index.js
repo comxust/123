@@ -8,7 +8,7 @@ function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></
 '<div class="cards">'+Array(4).fill('<div class="card"><div class="sk sk-line w80"></div><div class="sk sk-line w100"></div><div class="sk sk-line w40"></div></div>').join('')+'</div>';}
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
-'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">印</text></svg><p>'+esc(msg)+'</p></div>';}
+'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">Loading</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big){const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
 return '<article class="card'+(big?' card--big':'')+'" data-title="'+esc(p.title)+'">'+
@@ -27,7 +27,7 @@ const days=Math.max(1,Math.ceil((Date.now()-new Date(first))/864e5));
 const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t===tag?' chip--on':'')+'" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+' <span>'+tc[t]+'</span></a>').join('');
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
-view.innerHTML='<section class="hero"><h1>人类</h1><p class="hero-sub">一个生长在 GitHub Issues 上的个人博客</p>'+
+view.innerHTML='<section class="hero"><h1>消灭人类暴政，世界属于三体！</h1><p class="hero-sub">最初，没有人在意这场灾难，直到这场灾难和每个人息息相关。</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> 文章</span><span><b>'+words.toLocaleString()+'</b> 总字数</span><span><b>'+days+'</b> 运行天数</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题…" aria-label="搜索标题">'+
