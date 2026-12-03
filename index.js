@@ -8,7 +8,7 @@ function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></
 '<div class="cards">'+Array(4).fill('<div class="card"><div class="sk sk-line w80"></div><div class="sk sk-line w100"></div><div class="sk sk-line w40"></div></div>').join('')+'</div>';}
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
-'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">Loading</text></svg><p>'+esc(msg)+'</p></div>';}
+'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">印</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big){const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
 return '<article class="card'+(big?' card--big':'')+'" data-title="'+esc(p.title)+'">'+
@@ -27,7 +27,7 @@ const days=Math.max(1,Math.ceil((Date.now()-new Date(first))/864e5));
 const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t===tag?' chip--on':'')+'" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+' <span>'+tc[t]+'</span></a>').join('');
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
-view.innerHTML='<section class="hero"><h1>野生狗奶</h1><p class="hero-sub">粤西特供</p>'+
+view.innerHTML='<section class="hero"><h1>墨与朱印</h1><p class="hero-sub">一个生长在 GitHub Issues 上的个人博客</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> 文章</span><span><b>'+words.toLocaleString()+'</b> 总字数</span><span><b>'+days+'</b> 运行天数</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题…" aria-label="搜索标题">'+
@@ -36,6 +36,28 @@ view.innerHTML='<section class="hero"><h1>野生狗奶</h1><p class="hero-sub">�
 :emptyHTML(tag?'该标签下暂无文章':'还没有文章，去管理页写第一篇吧。'));
 const q=$('#q');if(q)q.addEventListener('input',()=>{const v=q.value.trim();
 $$('.card',view).forEach(c=>{c.style.display=c.dataset.title.indexOf(v)>=0?'':'none';});});}
+async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
+let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
+const pub=posts.filter(p=>!isDraft(p));const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
+const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
+if(!keys.length){view.innerHTML='<h1 class="page-title">标签</h1>'+emptyHTML('还没有任何标签，发布文章时加标签即可');return;}
+const max=tc[keys[0]];
+view.innerHTML='<h1 class="page-title">标签</h1><p class="hero-sub">共 '+keys.length+' 个标签 · '+pub.length+' 篇文章</p>'+
+'<div class="tagcloud">'+keys.map(t=>{const r=tc[t]/max;const size=Math.round(15+r*20);const pct=Math.round(35+r*65);
+return '<a href="#/tag/'+encodeURIComponent(t)+'" style="font-size:'+size+'px;color:color-mix(in srgb, var(--accent) '+pct+'%, var(--muted))">'+esc(t)+'<span class="tag-count">'+tc[t]+'</span></a>';}).join('')+'</div>';}
+async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
+let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
+const pub=posts.filter(p=>!isDraft(p)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+if(!pub.length){view.innerHTML='<h1 class="page-title">归档</h1>'+emptyHTML('还没有文章');return;}
+const tree={};pub.forEach(p=>{const d=new Date(p.created_at);const y=d.getFullYear();const m=d.getMonth()+1;
+tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
+const years=Object.keys(tree).sort((a,b)=>b-a);
+let html='<h1 class="page-title">归档</h1><p class="hero-sub">共 '+pub.length+' 篇文章</p>'+
+'<div class="arch-nav">'+years.map(y=>'<a href="#y-'+y+'">'+y+'</a>').join('')+'</div>';
+years.forEach(y=>{html+='<section class="arch-year" id="y-'+y+'"><b>'+y+'</b><span class="seal-mini">印</span></section>';
+Object.keys(tree[y]).sort((a,b)=>b-a).forEach(m=>{html+='<div class="arch-month"><div class="arch-month-name">'+y+' 年 '+m+' 月</div>'+
+tree[y][m].map(p=>'<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>').join('')+'</div>';});});
+view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(p=>!isDraft(p)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
 const p=pub.find(x=>x.number===n);
@@ -51,7 +73,7 @@ view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span></div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+'</header>'+
-'<div class="post-wrap">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
+'<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
 (prev?'<a class="btn btn--ghost" href="#/post/'+prev.number+'">← '+esc(prev.title)+'</a>':'<span></span>')+
 (next?'<a class="btn btn--ghost" href="#/post/'+next.number+'">'+esc(next.title)+' →</a>':'<span></span>')+'</div>'+
@@ -63,6 +85,8 @@ const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavio
 function router(){const h=location.hash||'#/';
 if(h.indexOf('#/post/')===0)return renderPost(+h.slice(7));
 if(h.indexOf('#/tag/')===0)return renderHome(decodeURIComponent(h.slice(6)));
+if(h==='#/tags')return renderTags();
+if(h==='#/archive')return renderArchive();
 return renderHome(null);}
 addEventListener('hashchange',router);
 router();
