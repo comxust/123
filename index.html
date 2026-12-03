@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>群星闪耀时</title>
-<meta name="description" content="人类">
+<title>我的博客 · 墨与朱印</title>
+<meta name="description" content="一个生长在 GitHub Issues 上的个人博客">
 <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,7 +17,7 @@
 <div class="progress" id="progress" hidden></div>
 <header class="nav" id="nav">
   <div class="nav-inner">
-    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">博</span><span class="brand-name">客</span></a>
+    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">印</span><span class="brand-name">我的博客</span></a>
     <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks">
       <a href="index.html" class="active" aria-current="page">首页</a>
@@ -29,12 +29,20 @@
   </div>
 </header>
 <main id="view" class="container"></main>
-<footer class="foot">Powered by GitHub Issues · <a href="admin.html">管理入口</a></footer>
+<footer class="foot">Powered by GitHub Issues · <a href="admin.html">管理入口</a> <span class="foot-hint">按 <kbd>⌘K</kbd> 呼出命令面板</span></footer>
 <div class="lightbox" id="lightbox" hidden><img alt="放大查看图片"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <button class="totop" id="totop" hidden aria-label="回到顶部">↑</button>
+<div class="cmdk-overlay" id="cmdk" hidden role="dialog" aria-modal="true" aria-label="命令面板">
+  <div class="cmdk-panel">
+    <div class="cmdk-input-row"><span class="icon">🔍</span><input id="cmdk-input" placeholder="搜索文章或命令…"><span class="cmdk-kbd">Esc</span></div>
+    <div class="cmdk-results" id="cmdk-results" role="listbox"></div>
+    <div class="cmdk-footer"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
 <script src="app.js"></script>
 <script src="index.js"></script>
 </body>

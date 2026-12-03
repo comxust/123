@@ -11,11 +11,12 @@ function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" widt
 '<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">印</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big){const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
-return '<article class="card'+(big?' card--big':'')+'" data-title="'+esc(p.title)+'">'+
+return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span></div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
+window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(p=>!isDraft(p)):[];};
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p></div>';return;}
@@ -30,12 +31,20 @@ const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
 view.innerHTML='<section class="hero"><h1>墨与朱印</h1><p class="hero-sub">一个生长在 GitHub Issues 上的个人博客</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> 文章</span><span><b>'+words.toLocaleString()+'</b> 总字数</span><span><b>'+days+'</b> 运行天数</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
-'<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题…" aria-label="搜索标题">'+
+'<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题或正文（Fuse.js）…" aria-label="全文搜索">'+
 (tag?'<a class="btn btn--ghost" href="#/">清除标签</a>':'')+'</div>'+
 (list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(p=>cardHTML(p,false)).join('')+'</div>'
 :emptyHTML(tag?'该标签下暂无文章':'还没有文章，去管理页写第一篇吧。'));
 const q=$('#q');if(q)q.addEventListener('input',()=>{const v=q.value.trim();
-$$('.card',view).forEach(c=>{c.style.display=c.dataset.title.indexOf(v)>=0?'':'none';});});}
+$$('.card',view).forEach(c=>{c.style.display='none';});
+let matched;if(v){const fuse=buildFuseIndex(pub);if(fuse){const r=fuse.search(v);matched=r.map(x=>x.item);
+$$('.card',view).forEach(c=>{const n=+c.dataset.number;if(matched.some(m=>m.number===n)){c.style.display='';
+const h2=c.querySelector('h2');if(h2)h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(c.dataset.title,v)+'</a>';}}));
+}else{matched=pub.filter(p=>(p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0);
+$$('.card',view).forEach(c=>{const n=+c.dataset.number;if(matched.some(m=>m.number===n))c.style.display='';});}}
+else{$$('.card',view).forEach(c=>{c.style.display='';
+const h2=c.querySelector('h2');const n=+c.dataset.number;const p=pub.find(x=>x.number===n);
+if(h2&&p)h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';}});});}
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(p=>!isDraft(p));const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
