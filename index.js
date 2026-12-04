@@ -119,7 +119,7 @@ const idx=pub.indexOf(p),prev=pub[idx-1],next=pub[idx+1];
 const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice(0,3);
 view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+'</header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
