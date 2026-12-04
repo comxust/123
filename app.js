@@ -100,7 +100,7 @@ let html='',lastKind='';CMDK.items.forEach((it,i)=>{
 if(it.kind!==lastKind){lastKind=it.kind;html+='<div class="cmdk-group-title">'+(it.kind==='article'?'文章':'快捷动作')+'</div>';}
 html+='<a class="cmdk-item'+(i===CMDK.selected?' selected':'')+'" role="option" aria-selected="'+(i===CMDK.selected)+'" data-idx="'+i+'" data-href="'+(it.href||'')+'" data-act="'+(it.act||'')+'"><span>'+highlightText(it.title,q)+'</span><span class="sub">'+esc(it.sub)+'</span></a>';});
 CMDK.results.innerHTML=html;
-CMDK.results.querySelectorAll('.cmdk-item').forEach(el=>{el.addEventListener('click',ev=>{ev.preventDefault();activateItem(+el.dataset.idx);});}
+CMDK.results.querySelectorAll('.cmdk-item').forEach(el=>{el.addEventListener('click',ev=>{ev.preventDefault();activateItem(+el.dataset.idx);});});}
 function activateItem(i){const it=CMDK.items[i];if(!it)return;
 if(it.act==='toggle-theme'){document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';lsSet(LS.theme,document.documentElement.dataset.theme);$('#themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';closeCmdK();return;}
 if(it.act==='goto-admin'){location.href='admin.html';return;}
