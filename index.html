@@ -22,21 +22,23 @@
     <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name">我的博客</span></a>
     <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks">
-      <a href="index.html" class="active" aria-current="page">首页</a>
-      <a href="index.html#/tags">标签</a>
-      <a href="index.html#/archive">归档</a>
-      <a href="index.html#/about">关于</a>
-      <a href="admin.html">管理</a>
+      <a href="index.html" class="active" aria-current="page" data-i18n="home">首页</a>
+      <a href="index.html#/tags" data-i18n="tags">标签</a>
+      <a href="index.html#/archive" data-i18n="archive">归档</a>
+      <a href="index.html#/about" data-i18n="about">关于</a>
+      <a href="admin.html" data-i18n="admin">管理</a>
       <button id="themeToggle" class="icon-btn" aria-label="切换暗亮主题">🌙</button>
       <button id="termToggle" class="icon-btn" aria-label="切换终端模式">▮</button>
       <button id="customToggle" class="icon-btn" aria-label="主题自定义">🎨</button>
       <button id="randBtn" class="icon-btn" aria-label="随机文章">🎲</button>
       <button id="helpBtn" class="icon-btn" aria-label="快捷键帮助">?</button>
+      <button id="langBtn" class="icon-btn" aria-label="切换界面语言">EN</button>
+      <button id="favBtn" class="icon-btn" aria-label="我的收藏">☆</button>
     </nav>
   </div>
 </header>
 <main id="view" class="container"></main>
-<footer class="foot">Powered by GitHub Issues · <a href="admin.html">管理入口</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends">友链</a> <span class="foot-hint">按 <kbd>⌘K</kbd> 呼出命令面板</span> <span id="heartbeat" class="heartbeat"></span></footer>
+<footer class="foot">Powered by GitHub Issues · <a href="admin.html">管理入口</a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends">友链</a> <span class="foot-hint">按 <kbd>⌘K</kbd> 呼出命令面板</span> <span class="bv" id="busuanzi_container_site_pv" hidden><span data-i18n="visits">访问</span> <span id="busuanzi_value_site_pv">…</span></span> <span class="bv" id="busuanzi_container_site_uv" hidden><span data-i18n="visitors">访客</span> <span id="busuanzi_value_site_uv">…</span></span> <span id="heartbeat" class="heartbeat"></span></footer>
 <div class="custom-panel" id="customPanel" hidden>
   <div class="custom-inner">
     <h3>主题自定义</h3>
@@ -55,6 +57,14 @@
     <div class="cmdk-footer"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
   </div>
 </div>
+<div class="fav-drawer" id="favDrawer" hidden role="dialog" aria-modal="true" aria-label="我的收藏">
+  <div class="fav-panel">
+    <h3>我的收藏</h3>
+    <div id="favList"></div>
+    <button class="btn btn--ghost" id="favClose">关闭</button>
+  </div>
+</div>
+<button class="zen-exit btn btn--primary" id="zenExit" hidden>退出沉浸</button>
 <div class="help-overlay" id="helpOverlay" hidden role="dialog" aria-modal="true" aria-label="键盘快捷键帮助">
   <div class="help-panel">
     <h3>键盘快捷键</h3>
@@ -73,6 +83,7 @@
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script src="app.js"></script>
 <script src="index.js"></script>
 </body>

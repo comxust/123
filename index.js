@@ -4,7 +4,7 @@ const CACHE={posts:null,repo:null};
 const COMMENT_REPO='comxust/123-comments';
 async function loadPosts(force){
 if(!force&&CACHE.posts&&CACHE.repo===getRepo())return CACHE.posts;
-view.innerHTML=skeletonHTML();CACHE.repo=getRepo();CACHE.posts=await fetchPosts(getRepo());return CACHE.posts;}
+view.innerHTML=skeletonHTML();CACHE.repo=getRepo();CACHE.posts=await fetchPosts(getRepo(),force);return CACHE.posts;}
 function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></div><div class="sk sk-line w40"></div></div>'+
 '<div class="cards">'+Array(4).fill('<div class="card"><div class="sk sk-line w80"></div><div class="sk sk-line w100"></div><div class="sk sk-line w40"></div></div>').join('')+'</div>';}
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
@@ -13,6 +13,7 @@ function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" widt
 function cardHTML(p,big){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
 return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
+'<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+'</div>'+
@@ -120,7 +121,8 @@ const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice
 view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+'</div>'+
-(rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+'</header>'+
+(rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
+'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ 收藏</button><button class="btn btn--ghost" id="zenBtn">🕯 沉浸</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
 (prev?'<a class="btn btn--ghost" href="#/post/'+prev.number+'">← '+esc(prev.title)+'</a>':'<span></span>')+
@@ -211,7 +213,7 @@ if(!viewEl){return;}
 const seen=new WeakSet();
 const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
 function decode(h1){
-const finalText=h1.textContent;
+const finalText=(typeof getLang==='function'&&getLang()==='en')?t('site'):h1.textContent;
 let iteration=0;
 const timer=setInterval(function(){
 h1.textContent=finalText.split('').map(function(c,i){
@@ -235,3 +237,92 @@ decode(h1);
 new MutationObserver(scan).observe(viewEl,{childList:true,subtree:true});
 scan();
 })();
+/* ========== Batch C: 状态条/收藏/沉浸/本地化 ========== */
+function favs(){try{return JSON.parse(lsGet('favs')||'[]');}catch(e){return [];}}
+function setFavs(a){lsSet('favs',JSON.stringify(a));}
+function syncFavs(){
+var a=favs();
+document.querySelectorAll('[data-fav]').forEach(function(b){
+var on=a.indexOf(+b.getAttribute('data-fav'))>=0;
+b.classList.toggle('on',on);
+if(b.classList.contains('fav-star')){b.textContent=on?'★':'☆';}
+else{b.textContent=(on?'★ ':'☆ ')+t('fav');}
+b.setAttribute('aria-pressed',String(on));
+});
+var fb=$('#favBtn');
+if(fb){fb.textContent='☆'+(a.length||'');}
+}
+function renderFavDrawer(){
+var box=$('#favList');
+if(!box){return;}
+var a=favs();
+var ps=(typeof window.getPublishedPosts==='function'?window.getPublishedPosts():[]).filter(function(p){return a.indexOf(p.number)>=0;});
+box.innerHTML=ps.length?ps.map(function(p){return '<div class="fav-item"><a href="#/post/'+p.number+'">'+esc(p.title)+'</a><button class="icon-btn" data-fav-rm="'+p.number+'" aria-label="移除">✕</button></div>';}).join(''):'<div class="empty"><p>还没有收藏，点卡片右上角 ☆</p></div>';
+}
+var EMPTY_EN={'还没有文章，去管理页写第一篇吧。':'No posts yet. Write your first one in admin.','该标签下暂无文章':'No posts under this tag.','还没有任何标签，发布文章时加标签即可':'No tags yet. Add labels when publishing.','还没有文章':'No posts yet.','文章不存在或尚未发布':'Post not found or unpublished.','还没有收藏，点卡片右上角 ☆':'No bookmarks yet. Tap ☆ on a card.'};
+function localize(){
+if(getLang()==='zh'){return;}
+var sub=document.querySelector('.hero .hero-sub');
+if(sub){sub.textContent=t('sub');}
+var ss=document.querySelectorAll('.stats > span');
+['posts','words','days'].forEach(function(k,i){
+var s=ss[i];
+if(!s){return;}
+var b=s.querySelector('b');
+var want=(b?b.textContent:'')+' '+t(k);
+if(s.textContent!==want){s.innerHTML=(b?b.outerHTML:'')+' '+t(k);}
+});
+var q=document.getElementById('q');
+if(q){q.placeholder=t('search');}
+var titles={'标签':'tagsTitle','归档':'archiveTitle','关于':'aboutTitle','Now':'nowTitle','友链':'friendsTitle'};
+document.querySelectorAll('#view h1.page-title').forEach(function(el){var k=titles[el.textContent];if(k){el.textContent=t(k);}});
+document.querySelectorAll('#view .meta span').forEach(function(s){
+var x=s.textContent.replace(/分钟$/,'min').replace(/字$/,'words');
+if(x!==s.textContent){s.textContent=x;}
+});
+document.querySelectorAll('#view .empty p').forEach(function(p){var en=EMPTY_EN[p.textContent];if(en){p.textContent=en;}});
+var ct=document.querySelector('#view a.btn[href="#/"]');
+if(ct&&ct.textContent==='清除标签'){ct.textContent=t('clearTag');}
+}
+function maybeStatus(){
+if(!document.querySelector('.hero')){window.__statusTried=false;return;}
+if(window.__statusTried||document.querySelector('.status-bar')){return;}
+window.__statusTried=true;
+cachedGet('/repos/'+getRepo()+'/issues?state=open&labels='+encodeURIComponent('meta:status')+'&per_page=1',300000).then(function(l){
+if(!l.length){return;}
+var lines=(l[0].body||'').split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
+if(!lines.length){return;}
+var txt=lines.join(' · ');
+var bar=document.createElement('div');
+bar.className='status-bar';
+bar.innerHTML='<span class="status-dot"></span><div class="status-track"><span>'+esc(txt)+'</span><span aria-hidden="true">'+esc(txt)+'</span></div>';
+var hero=document.querySelector('.hero');
+if(hero&&hero.parentNode){hero.parentNode.insertBefore(bar,hero);}
+}).catch(function(){});
+}
+new MutationObserver(function(){localize();syncFavs();maybeStatus();}).observe(view,{childList:true,subtree:true});
+localize();syncFavs();maybeStatus();
+document.addEventListener('click',function(e){
+var f=e.target.closest('[data-fav]');
+if(f){
+e.preventDefault();
+var n=+f.getAttribute('data-fav');
+var a=favs();
+var i=a.indexOf(n);
+if(i>=0){a.splice(i,1);toast('已取消收藏');}else{a.push(n);toast('已收藏');}
+setFavs(a);syncFavs();renderFavDrawer();
+return;
+}
+if(e.target.closest('#zenBtn')){document.body.classList.add('zen');var ze=$('#zenExit');if(ze){ze.hidden=false;}return;}
+if(e.target.closest('#zenExit')){document.body.classList.remove('zen');var ze2=$('#zenExit');if(ze2){ze2.hidden=true;}return;}
+var fr=e.target.closest('[data-fav-rm]');
+if(fr){var n2=+fr.getAttribute('data-fav-rm');setFavs(favs().filter(function(x){return x!==n2;}));syncFavs();renderFavDrawer();return;}
+if(e.target.closest('.fav-item a')){var fd=$('#favDrawer');if(fd){fd.hidden=true;}}
+});
+var favBtn=$('#favBtn');
+if(favBtn){favBtn.addEventListener('click',function(){renderFavDrawer();var fd=$('#favDrawer');if(fd){fd.hidden=false;}});}
+var favClose=$('#favClose');
+if(favClose){favClose.addEventListener('click',function(){var fd=$('#favDrawer');if(fd){fd.hidden=true;}});}
+var favDrawer=$('#favDrawer');
+if(favDrawer){favDrawer.addEventListener('click',function(e){if(e.target===favDrawer){favDrawer.hidden=true;}});}
+addEventListener('langchange',function(){window.__statusTried=false;router();});

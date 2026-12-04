@@ -34,7 +34,7 @@ $('#newPost').addEventListener('click',function(){openEditor(null);});
 filterSel.addEventListener('change',function(){renderList();});
 async function loadList(){
 listBox.innerHTML='<div class="sk sk-line w60"></div>';
-try{POSTS=await fetchPosts(getRepo());}catch(e){POSTS=[];toast('加载失败: '+e.message,'err');}
+try{POSTS=await fetchPosts(getRepo(),true);}catch(e){POSTS=[];toast('加载失败: '+e.message,'err');}
 renderList();
 }
 function renderList(){
@@ -231,7 +231,7 @@ if(!window.JSZip){toast('JSZip 未加载，请检查网络','err');return;}
 const status=$('#bkStatus');
 status.textContent='正在拉取文章与评论…';
 try{
-const posts=await fetchPosts(getRepo());
+const posts=await fetchPosts(getRepo(),true);
 const zip=new JSZip();
 const index=[];
 for(let i=0;i<posts.length;i++){
@@ -266,7 +266,7 @@ async function renderDash(){
 const box=$('#dashBox');
 box.innerHTML='<div class="sk sk-line w60"></div>';
 let posts;
-try{posts=await fetchPosts(getRepo());}catch(e){box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';return;}
+try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';return;}
 const pub=posts.filter(function(p){return !isDraft(p);});
 const drafts=posts.filter(isDraft);
 const words=posts.reduce(function(s,p){return s+wordCount(p.body);},0);

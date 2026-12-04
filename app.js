@@ -26,8 +26,25 @@ const res=await fetch('https://api.github.com'+path,{method:opts.method,headers:
 if(!res.ok){let m='API '+res.status;try{const j=await res.json();m=j.message||m;}catch(e){}
 const err=new Error(m);err.status=res.status;throw err;}
 return res.status===204?null:res.json();}
-async function fetchPosts(repo){const list=await api('/repos/'+repo+'/issues?state=open&per_page=100&sort=created&direction=desc');
-return list.filter(i=>!i.pull_request);}
+async function cachedGet(path,ttl,force){
+const key='cache:'+path;
+let box=null;
+const raw=lsGet(key);
+if(raw){try{box=JSON.parse(raw);}catch(e){box=null;}}
+if(!force&&box&&Date.now()-box.t<(ttl||300000)){return box.d;}
+try{
+const data=await api(path);
+lsSet(key,JSON.stringify({t:Date.now(),d:data}));
+return data;
+}catch(e){
+if(box){return box.d;}
+throw e;
+}
+}
+async function fetchPosts(repo,force){
+const list=await cachedGet('/repos/'+repo+'/issues?state=open&per_page=100&sort=created&direction=desc',300000,force);
+return list.filter(function(i){return !i.pull_request;});
+}
 const SYS_LABELS=['draft','pinned'];
 const isDraft=i=>i.labels.some(l=>l.name==='draft');
 const isPinned=i=>i.labels.some(l=>l.name==='pinned');
@@ -47,8 +64,8 @@ return wrap;}
 function openLightbox(src){const lb=$('#lightbox');if(!lb)return;lb.querySelector('img').src=src;lb.hidden=false;}
 (function(){const lb=$('#lightbox');if(lb)lb.addEventListener('click',()=>{lb.hidden=true;});})();
 const REACT_EMO={'+1':'👍','-1':'👎',laugh:'😄',hooray:'🎉',confused:'😕',heart:'❤️',rocket:'🚀',eyes:'👀'};
-async function fetchReactions(repo,n){try{const r=await api('/repos/'+repo+'/issues/'+n+'/reactions?per_page=100');
-const m={};r.forEach(x=>{m[x.content]=(m[x.content]||0)+1;});return m;}catch(e){return {};}}
+async function fetchReactions(repo,n){try{const r=await cachedGet('/repos/'+repo+'/issues/'+n+'/reactions?per_page=100',300000);
+const m={};r.forEach(function(x){m[x.content]=(m[x.content]||0)+1;});return m;}catch(e){return {};}}
 (function(){const b=$('#totop');if(!b)return;b.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
 addEventListener('scroll',()=>{b.hidden=scrollY<600;},{passive:true});})();
 function bindProgress(){const p=$('#progress');if(!p)return;p.hidden=false;
@@ -73,6 +90,7 @@ const actions=[
 {kind:'action',title:'标签页',sub:'#/tags',act:'goto',href:'#/tags'},
 {kind:'action',title:'归档页',sub:'#/archive',act:'goto',href:'#/archive'},
 {kind:'action',title:'管理后台',sub:'admin',act:'goto-admin'},
+{kind:'action',title:'透明数据',sub:'data',act:'goto',href:'data.html'},
 {kind:'action',title:'随机文章',sub:'random',act:'random'}];
 const filtered=q?actions.filter(a=>(a.title+a.sub).toLowerCase().indexOf(q.toLowerCase())>=0):actions;
 CMDK.items=out.concat(filtered);CMDK.selected=CMDK.items.length?0:-1;renderCmdKResults();}
@@ -325,6 +343,8 @@ if(e.key==='Escape'){
 closeHelp();
 var cp=$('#customPanel');if(cp){cp.hidden=true;}
 var lb=$('#lightbox');if(lb){lb.hidden=true;}
+var fd=$('#favDrawer');if(fd){fd.hidden=true;}
+if(document.body.classList.contains('zen')){document.body.classList.remove('zen');var ze=$('#zenExit');if(ze){ze.hidden=true;}}
 var ck=$('#cmdk');if(ck&&!ck.hidden&&typeof closeCmdK==='function'){closeCmdK();}
 selIdx=-1;markSel();
 return;
@@ -366,3 +386,45 @@ if(c){var a=c.querySelector('h2 a');if(a){a.click();}}
 }
 });
 })();
+/* ========== Batch C: 统计 watcher & 界面中英 ========== */
+(function(){
+var pv=document.getElementById('busuanzi_value_site_pv');
+if(!pv){return;}
+var n=0;
+var timer=setInterval(function(){
+n++;
+var v=pv.textContent.trim();
+if(v!==''&&v!=='…'){
+var c1=document.getElementById('busuanzi_container_site_pv');
+var c2=document.getElementById('busuanzi_container_site_uv');
+if(c1){c1.hidden=false;}
+if(c2){c2.hidden=false;}
+clearInterval(timer);
+}
+if(n>15){clearInterval(timer);}
+},1000);
+})();
+var LANG=lsGet('lang')||'zh';
+var I18N={
+zh:{home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',site:'群星闪耀',sub:'一个生长在 GitHub Issues 上的个人博客',posts:'文章',words:'总字数',days:'运行天数',search:'搜索标题或正文（Fuse.js）…',min:'分钟',chars:'字',clearTag:'清除标签',tagsTitle:'标签',archiveTitle:'归档',aboutTitle:'关于',nowTitle:'Now',friendsTitle:'友链',fav:'收藏',zen:'沉浸',visits:'访问',visitors:'访客'},
+en:{home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',site:'Stars Ablaze',sub:'A personal blog growing on GitHub Issues',posts:'posts',words:'words',days:'days',search:'Search titles or body (Fuse.js)…',min:'min',chars:'words',clearTag:'Clear tag',tagsTitle:'Tags',archiveTitle:'Archive',aboutTitle:'About',nowTitle:'Now',friendsTitle:'Friends',fav:'Bookmark',zen:'Zen',visits:'visits',visitors:'visitors'}
+};
+function getLang(){return LANG;}
+function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k;}
+function applyLang(){
+document.documentElement.lang=LANG==='en'?'en':'zh-CN';
+$$('[data-i18n]').forEach(function(el){el.textContent=t(el.getAttribute('data-i18n'));});
+var b=$('#langBtn');
+if(b){b.textContent=LANG==='en'?'中':'EN';}
+}
+(function(){
+var b=$('#langBtn');
+if(!b){return;}
+b.addEventListener('click',function(){
+LANG=LANG==='en'?'zh':'en';
+lsSet('lang',LANG);
+applyLang();
+dispatchEvent(new CustomEvent('langchange'));
+});
+})();
+applyLang();

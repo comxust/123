@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>透明数据 · 群星闪耀</title>
+<script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip-link" href="index.html">返回首页</a>
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name">透明数据</span></a>
+    <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="index.html" data-i18n="home">首页</a>
+      <a href="data.html" class="active" aria-current="page" data-i18n="data">数据</a>
+      <a href="admin.html" data-i18n="admin">管理</a>
+      <button id="themeToggle" class="icon-btn" aria-label="切换暗亮主题">🌙</button>
+      <button id="langBtn" class="icon-btn" aria-label="切换界面语言">EN</button>
+    </nav>
+  </div>
+</header>
+<main class="container" id="main"><div id="dataBox"></div></main>
+<footer class="foot">Powered by GitHub Issues · <a href="index.html">阅读入口</a></footer>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="app.js"></script>
+<script>
+function dc(n,l){return '<div class="dash-card"><div class="dash-num">'+n+'</div><div class="dash-label">'+l+'</div></div>';}
+async function render(){
+var box=$('#dataBox');
+box.innerHTML='<div class="sk sk-line w60"></div>';
+try{
+var repo=await cachedGet('/repos/'+getRepo(),300000);
+var posts=await fetchPosts(getRepo());
+var pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
+var drafts=posts.filter(isDraft);
+var words=posts.reduce(function(s,p){return s+wordCount(p.body);},0);
+var comments=posts.reduce(function(s,p){return s+p.comments;},0);
+var rxSum=0;
+var top=[];
+for(var i=0;i<posts.length;i++){
+var r=await fetchReactions(getRepo(),posts[i].number);
+var sum=Object.keys(r).reduce(function(s,k){return s+r[k];},0);
+rxSum+=sum;
+top.push({p:posts[i],sum:sum});
+}
+var run=null;
+try{var rr=await cachedGet('/repos/'+getRepo()+'/actions/runs?per_page=1',120000);run=rr.workflow_runs&&rr.workflow_runs[0];}catch(e){}
+top.sort(function(a,b){return b.sum-a.sum;});
+box.innerHTML='<h1 class="page-title">'+t('data')+'</h1>'+
+'<div class="dash-cards">'+dc(repo.stargazers_count,'Stars')+dc(repo.forks_count,'Forks')+dc(pub.length,t('posts'))+dc(drafts.length,'草稿')+dc(words.toLocaleString(),t('words'))+dc(comments,'评论')+dc(rxSum,'反应')+'</div>'+
+'<div class="panel"><h3>仓库状态</h3><p class="muted">最近推送：'+fmtDate(repo.pushed_at)+'</p>'+
+(run?'<p class="muted">最近构建：'+esc(run.name||'site-gen')+' · '+esc(run.conclusion||run.status)+'</p>':'')+'</div>'+
+'<h3>反应 Top5</h3>'+
+(top.filter(function(x){return x.sum>0;}).slice(0,5).map(function(x,i){return '<div class="fav-item"><span class="top5-rank">'+(i+1)+'</span><a href="index.html#/post/'+x.p.number+'">'+esc(x.p.title)+'</a><span class="top5-count">'+x.sum+'</span></div>';}).join('')||'<div class="empty"><p>暂无反应</p></div>')+
+'<h3>最近更新</h3>'+
+posts.slice().sort(function(a,b){return new Date(b.updated_at)-new Date(a.updated_at);}).slice(0,5).map(function(p){return '<div class="fav-item"><a href="index.html#/post/'+p.number+'">'+esc(p.title)+'</a><span class="top5-count">'+fmtDate(p.updated_at)+'</span></div>';}).join('');
+}catch(e){
+box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';
+}
+}
+render();
+addEventListener('langchange',render);
+</script>
+</body>
+</html>

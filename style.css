@@ -233,3 +233,28 @@ body.crt::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:99
 .help-list li{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px dashed var(--border);font-size:14px}
 .help-list li span{margin-left:auto;color:var(--muted)}
 .help-list kbd{background:var(--paper);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-family:var(--mono);font-size:12px}
+/* ---------- Batch C 内容与运营 ---------- */
+.status-bar{display:flex;align-items:center;gap:10px;border:1px dashed var(--border);border-radius:999px;padding:6px 14px;margin:18px 0 0;overflow:hidden;background:var(--card)}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite;flex:none}
+.status-track{display:flex;gap:48px;white-space:nowrap;animation:marquee 24s linear infinite;font-size:13.5px;color:var(--muted)}
+.status-track span{flex:none}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.status-track{animation:none}}
+.fav-star{position:absolute;top:10px;right:10px;z-index:2;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:2px 8px;cursor:pointer;color:var(--muted);font-size:14px}
+.fav-star.on{color:var(--accent);border-color:var(--accent)}
+.post-tools{margin-top:12px}
+.fav-drawer{position:fixed;inset:0;z-index:240;background:rgba(0,0,0,.5);display:flex;justify-content:flex-end}
+.fav-drawer[hidden]{display:none!important}
+.fav-panel{width:min(380px,92vw);height:100%;background:var(--card);border-left:1px solid var(--border);padding:22px;overflow-y:auto}
+.fav-panel h3{font-family:var(--serif);margin:0 0 12px}
+.fav-item{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px dashed var(--border)}
+.fav-item a{flex:1;color:var(--ink);text-decoration:none}
+.fav-item a:hover{color:var(--accent)}
+body.zen{--paper:#F7F2E7;--ink:#2B2620;--card:#FCF8EF;--muted:#8B8272;--border:#E6DDC6;--accent:#B4530A}
+body.zen .nav,body.zen .foot,body.zen .toc,body.zen .comment-section,body.zen .post-foot,body.zen #starfield,body.zen .totop,body.zen .status-bar,body.zen .fav-star{display:none!important}
+body.zen .container{max-width:760px}
+body.zen .post-wrap{grid-template-columns:1fr}
+body.zen .post-body{font-size:18px;line-height:2.15}
+.zen-exit{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:120}
+.bv{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:10px}
+#dataBox h3{font-family:var(--serif);margin:22px 0 8px}
