@@ -19,13 +19,31 @@ b.addEventListener('click',()=>{const open=n.classList.toggle('open');b.setAttri
 function toast(msg,type){const w=$('#toasts');if(!w)return;const t=document.createElement('div');
 t.className='toast toast--'+(type||'info');t.textContent=msg;w.appendChild(t);
 setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);},2600);}
-async function api(path,opts){opts=opts||{};const h=opts.headers||{};const tk=getToken();
-if(tk&&!h.Authorization)h.Authorization='Bearer '+tk;
+async function api(path,opts){
+opts=opts||{};
+const h=opts.headers||{};
+const tk=getToken();
+if(tk&&!h.Authorization){h.Authorization='Bearer '+tk;}
 if(opts.json){h['Content-Type']='application/json';opts.body=JSON.stringify(opts.json);delete opts.json;}
-const res=await fetch('https://api.github.com'+path,{method:opts.method,headers:h,body:opts.body});
-if(!res.ok){let m='API '+res.status;try{const j=await res.json();m=j.message||m;}catch(e){}
-const err=new Error(m);err.status=res.status;throw err;}
-return res.status===204?null:res.json();}
+const ctl=('AbortController' in window)?new AbortController():null;
+const timer=ctl?setTimeout(function(){ctl.abort();},15000):null;
+let res;
+try{
+res=await fetch('https://api.github.com'+path,{method:opts.method,headers:h,body:opts.body,signal:ctl?ctl.signal:undefined});
+}catch(e){
+if(timer){clearTimeout(timer);}
+throw new Error(e&&e.name==='AbortError'?'网络超时（15 秒）':('网络错误: '+e.message));
+}
+if(timer){clearTimeout(timer);}
+if(!res.ok){
+let m='API '+res.status;
+try{const j=await res.json();m=j.message||m;}catch(e){}
+const err=new Error(m);
+err.status=res.status;
+throw err;
+}
+return res.status===204?null:res.json();
+}
 async function cachedGet(path,ttl,force){
 const key='cache:'+path;
 let box=null;

@@ -35,7 +35,7 @@ box.appendChild(s);
 window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载超时（请确认已安装 utterances App 到评论仓库）。');},6000);}
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
-view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p></div>';return;}
+view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p><button class="btn btn--primary" id="retryBtn">重试</button></div>';return;}
 const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
 const list=(tag?pub.filter(p=>tagsOf(p).indexOf(tag)>=0):pub).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 const words=pub.reduce((s,p)=>s+wordCount(p.body),0);
@@ -303,7 +303,11 @@ var hero=document.querySelector('.hero');
 if(hero&&hero.parentNode){hero.parentNode.insertBefore(bar,hero);}
 }).catch(function(){});
 }
-new MutationObserver(function(){localize();syncFavs();maybeStatus();}).observe(view,{childList:true,subtree:true});
+new MutationObserver(function(){
+if(window.__cTick){return;}
+window.__cTick=true;
+requestAnimationFrame(function(){window.__cTick=false;localize();syncFavs();maybeStatus();});
+}).observe(view,{childList:true,subtree:true});
 localize();syncFavs();maybeStatus();
 document.addEventListener('click',function(e){
 var f=e.target.closest('[data-fav]');
@@ -329,3 +333,6 @@ if(favClose){favClose.addEventListener('click',function(){var fd=$('#favDrawer')
 var favDrawer=$('#favDrawer');
 if(favDrawer){favDrawer.addEventListener('click',function(e){if(e.target===favDrawer){favDrawer.hidden=true;}});}
 addEventListener('langchange',function(){window.__statusTried=false;router();});
+document.addEventListener('click',function(e){
+if(e.target.closest('#retryBtn')){CACHE.posts=null;router();}
+});
