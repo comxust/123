@@ -166,8 +166,25 @@ const s=Math.floor((diff%6e4)/1e3);
 hb.textContent='已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒';
 }catch(e){hb.textContent='';}
 }
-tick();
-setInterval(tick,1000);
+let firstDate=null;
+function render(){
+if(!firstDate){hb.textContent='刚刚诞生';return;}
+const diff=Date.now()-firstDate.getTime();
+const d=Math.floor(diff/864e5);
+const h=Math.floor((diff%864e5)/36e5);
+const m=Math.floor((diff%36e5)/6e4);
+const s=Math.floor((diff%6e4)/1e3);
+hb.textContent='已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒';
+}
+(async function(){
+try{
+const posts=await fetchPosts(getRepo());
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
+if(pub.length){firstDate=new Date(pub[pub.length-1].created_at);}
+}catch(e){}
+render();
+})();
+setInterval(render,1000);
 })();
 (function(){
 const btn=$('#customToggle');

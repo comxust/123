@@ -163,73 +163,75 @@ if(h==='#/archive')return renderArchive();
 return renderHome(null);}
 addEventListener('hashchange',router);
 router();
-/* ========== Batch A: 星空 & 解码 ========== */
+/* ========== Batch A: 星空 & 解码（修复版） ========== */
 (function(){
 const canvas=$('#starfield');
 if(!canvas){return;}
 const ctx=canvas.getContext('2d');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let stars=[];
-let w,h;
-let mx=0,my=0;
-let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let w=0,h=0,mx=0,my=0;
 function resize(){
 w=canvas.width=innerWidth;
 h=canvas.height=innerHeight;
 stars=[];
-const count=Math.floor((w*h)/8000);
+const count=Math.min(220,Math.floor((w*h)/9000));
 for(let i=0;i<count;i++){
-stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random(),s:Math.random()*.02+.005});
+stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+0.3,a:Math.random()*6.28,s:Math.random()*0.02+0.005});
 }
+}
+function paint(){
+ctx.clearRect(0,0,w,h);
+if(document.documentElement.dataset.theme!=='dark'){return;}
+for(let i=0;i<stars.length;i++){
+const s=stars[i];
+const alpha=0.25+Math.abs(Math.sin(s.a))*0.75;
+ctx.beginPath();
+ctx.arc(s.x+mx*18,s.y+my*18,s.r,0,6.283);
+ctx.fillStyle='rgba(255,255,255,'+alpha.toFixed(2)+')';
+ctx.fill();
+}
+}
+function loop(){
+if(!document.hidden){
+for(let i=0;i<stars.length;i++){stars[i].a+=stars[i].s;}
+paint();
+}
+requestAnimationFrame(loop);
 }
 resize();
-addEventListener('resize',resize);
+addEventListener('resize',function(){resize();paint();});
 addEventListener('mousemove',function(e){mx=(e.clientX-w/2)/w;my=(e.clientY-h/2)/h;});
-function draw(){
-ctx.clearRect(0,0,w,h);
-const isDark=document.documentElement.dataset.theme==='dark';
-if(!isDark){return;}
-stars.forEach(function(s){
-s.a+=s.s;
-const alpha=.3+Math.abs(Math.sin(s.a))*.7;
-const px=s.x+mx*20;
-const py=s.y+my*20;
-ctx.beginPath();
-ctx.arc(px,py,s.r,0,Math.PI*2);
-ctx.fillStyle='rgba(255,255,255,'+alpha+')';
-ctx.fill();
-});
-if(!reduced){requestAnimationFrame(draw);}
-}
-draw();
+addEventListener('themechange',paint);
+if(reduced){paint();}else{requestAnimationFrame(loop);}
 })();
 (function(){
+const viewEl=$('#view');
+if(!viewEl){return;}
+const seen=new WeakSet();
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+function decode(h1){
+const finalText=h1.textContent;
+let iteration=0;
+const timer=setInterval(function(){
+h1.textContent=finalText.split('').map(function(c,i){
+if(i<iteration){return finalText[i];}
+if(c===' '){return ' ';}
+return chars[Math.floor(Math.random()*chars.length)];
+}).join('');
+iteration+=0.2;
+if(iteration>=finalText.length){clearInterval(timer);h1.textContent=finalText;}
+},50);
+}
+function scan(){
 const h1=document.querySelector('.hero h1');
-if(!h1){return;}
-// 暴力关掉可能残留的 CSS 动画
+if(!h1||seen.has(h1)){return;}
+seen.add(h1);
 h1.style.animation='none';
 h1.style.filter='none';
 h1.style.opacity='1';
-
-const finalText=h1.textContent;
-const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
-let iteration=0;
-const length=finalText.length;
-
-// 放慢速度：每 50 毫秒跳一次，每次还原 0.2 个字（即 5 帧还原 1 个字）
-const frameRate=500; 
-const interval=setInterval(function(){
-h1.textContent=finalText.split('').map(function(char,index){
-if(index<iteration){
-return finalText[index];
+decode(h1);
 }
-if(char===' '){return ' ';}
-return chars[Math.floor(Math.random()*chars.length)];
-}).join('');
-
-if(iteration>=length){
-clearInterval(interval);
-h1.textContent=finalText;
-}
-iteration+=0.2; 
-},frameRate);
+new MutationObserver(scan).observe(viewEl,{childList:true,subtree:true});
+scan();
 })();

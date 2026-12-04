@@ -203,7 +203,8 @@ body.crt .card:hover{box-shadow:0 0 18px rgba(57,255,106,.25)}
 body.crt::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
 @media(prefers-reduced-motion:reduce){.stamp-anim{animation-duration:.01s}}
 /* ---------- Batch A 视觉氛围 ---------- */
-#starfield{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#starfield{position:fixed;inset:0;z-index:0;pointer-events:none}
+.container,.foot{position:relative;z-index:1}
 .heartbeat{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:12px;opacity:.8}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
 .heartbeat::before{content:'♥';color:var(--accent);margin-right:4px;animation:pulse 1.5s infinite}
