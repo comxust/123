@@ -42,7 +42,7 @@ const f=filterSel.value;
 let list=POSTS.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
 if(f==='pub'){list=list.filter(function(p){return !isDraft(p);});}
 if(f==='draft'){list=list.filter(isDraft);}
-listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>这里还没有文章</p></div>';
+listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>'+t('noPosts')+'</p></div>';
 }
 function rowHTML(p){const d=isDraft(p);
 return '<div class="panel row-card"><div class="row-main">'+
@@ -65,7 +65,7 @@ let labels=p.labels.map(function(l){return l.name;});
 if(toDraft){labels.push('draft');}else{labels=labels.filter(function(x){return x!=='draft';});}
 try{
 await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});
-toast(toDraft?'已转为草稿':'已发布');
+toast(toDraft?t('toDraft'):t('toPub'));
 loadList();
 }catch(e){toast('操作失败: '+e.message,'err');}
 return;
@@ -130,12 +130,12 @@ editorBox.hidden=false;
 const tags=p?tagsOf(p).join(', '):'';
 const pinned=p?isPinned(p):false;
 const saved=readDraft();
-const stageV=saved?saved.stage:(p?stageOf(p):null);
 const title=saved?saved.title:(p?p.title:'');
 const tagsV=saved?saved.tags:tags;
 const pin=saved?saved.pin:pinned;
 const body=saved?saved.body:(p?p.body:'');
-editorBox.innerHTML='<h3>'+(p?'编辑文章':'新建文章')+'</h3>'+
+const stageV=saved?saved.stage:(p?stageOf(p):null);
+editorBox.innerHTML='<h3>'+(p?t('edit')+'：'+esc(p.title):t('newPost'))+'</h3>'+
 '<div class="field"><label for="eTitle">标题</label><input id="eTitle" class="input" value="'+esc(title)+'"></div>'+
 '<div class="field"><label for="eTags">标签（逗号分隔）</label><input id="eTags" class="input" value="'+esc(tagsV)+'"></div>'+
 '<div class="field"><label class="check"><input type="checkbox" id="ePin"'+(pin?' checked':'')+'> 置顶（首页大卡展示）</label><span id="autosave-hint" class="autosave-hint"></span></div>'+
@@ -153,8 +153,8 @@ editorBox.innerHTML='<h3>'+(p?'编辑文章':'新建文章')+'</h3>'+
 '</div>'+
 '<div class="editor-split"><textarea id="eBody" class="input input--mono">'+esc(body)+'</textarea><div id="ePreview" class="preview-pane post-body"></div></div>'+
 '<div class="img-tip">插图方法：把图片拖进任意 GitHub Issue 评论框可获得 user-images 链接，复制后以 ![描述](链接) 粘贴到正文。</div>'+
-'<div class="row gap"><button class="btn btn--primary" id="ePub">发布</button>'+
-'<button class="btn btn--ghost" id="eDraft">存为草稿</button>'+
+'<div class="row gap"><button class="btn btn--primary" id="ePub">'+t('toPub')+'</button>'+
+'<button class="btn btn--ghost" id="eDraft">'+t('draft')+'</button>'+
 '<button class="btn btn--ghost" id="eCancel">取消</button></div>';
 $$('.md-toolbar button',editorBox).forEach(function(b){b.addEventListener('click',function(){applyMd(b.dataset.md);});});
 $('#eBody').addEventListener('input',function(){updatePreview();autosave();});
@@ -189,7 +189,7 @@ await api('/repos/'+getRepo()+'/issues/'+editing.number,{method:'PATCH',json:{ti
 await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:bodyTxt,labels:labels}});
 }
 clearDraft();
-toast(asDraft?'已存为草稿':'已发布');
+toast(asDraft?t('draft'):t('published'));
 editorBox.hidden=true;
 editing=null;
 loadList();
@@ -278,7 +278,7 @@ rxSum+=sum;
 rxPerPost.push({p:posts[i],sum:sum});
 }
 box.innerHTML='<div class="dash-cards">'+
-dashCard(pub.length,'已发布文章')+dashCard(drafts.length,'草稿')+dashCard(words.toLocaleString(),'总字数')+dashCard(comments,'总评论')+dashCard(rxSum,'总反应')+
+dashCard(pub.length,t('posts'))+dashCard(drafts.length,t('draft'))+dashCard(words.toLocaleString(),t('words'))+dashCard(comments,'评论')+dashCard(rxSum,'反应')+
 '</div><h3>发文热力 · 近一年</h3><div class="heat-wall" id="heatWall"></div><h3>反应 Top5</h3>'+top5HTML(rxPerPost);
 renderHeat(posts);
 }
