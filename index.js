@@ -245,12 +245,15 @@ var a=favs();
 document.querySelectorAll('[data-fav]').forEach(function(b){
 var on=a.indexOf(+b.getAttribute('data-fav'))>=0;
 b.classList.toggle('on',on);
-if(b.classList.contains('fav-star')){b.textContent=on?'★':'☆';}
-else{b.textContent=(on?'★ ':'☆ ')+t('fav');}
+var want=b.classList.contains('fav-star')?(on?'★':'☆'):((on?'★ ':'☆ ')+t('fav'));
+if(b.textContent!==want){b.textContent=want;}
 b.setAttribute('aria-pressed',String(on));
 });
 var fb=$('#favBtn');
-if(fb){fb.textContent='☆'+(a.length||'');}
+if(fb){
+var want2='☆'+(a.length||'');
+if(fb.textContent!==want2){fb.textContent=want2;}
+}
 }
 function renderFavDrawer(){
 var box=$('#favList');
@@ -263,7 +266,7 @@ var EMPTY_EN={'还没有文章，去管理页写第一篇吧。':'No posts yet. 
 function localize(){
 if(getLang()==='zh'){return;}
 var sub=document.querySelector('.hero .hero-sub');
-if(sub){sub.textContent=t('sub');}
+if(sub&&sub.textContent!==t('sub')){sub.textContent=t('sub');}
 var ss=document.querySelectorAll('.stats > span');
 ['posts','words','days'].forEach(function(k,i){
 var s=ss[i];
