@@ -205,17 +205,27 @@ draw();
 (function(){
 const h1=document.querySelector('.hero h1');
 if(!h1){return;}
-const text=h1.textContent;
-const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
-let iter=0;
-const maxIter=10;
+const finalText=h1.textContent;
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
+let iteration=0;
+const length=finalText.length;
+const frameRate=30;
+const totalFrames=15;
+let currentFrame=0;
+
 const interval=setInterval(function(){
-h1.textContent=text.split('').map(function(c,i){
-if(i<iter){return text[i];}
-if(c===' '){return ' ';}
+h1.textContent=finalText.split('').map(function(char,index){
+if(index<iteration){
+return finalText[index];
+}
+if(char===' '){return ' ';}
 return chars[Math.floor(Math.random()*chars.length)];
 }).join('');
-iter+=1/3;
-if(iter>=text.length){clearInterval(interval);h1.textContent=text;}
-},30);
+
+if(iteration>=length){
+clearInterval(interval);
+h1.textContent=finalText;
+}
+iteration+=1/3;
+},frameRate);
 })();

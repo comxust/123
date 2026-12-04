@@ -213,6 +213,3 @@ body.crt::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:99
 .custom-inner h3{margin:0 0 18px;font-family:var(--serif)}
 #hueSlider{width:100%;accent-color:var(--accent)}
 #hueVal{font-family:var(--mono);font-size:13px;color:var(--muted);margin-left:8px}
-/* 标题解码动画 */
-@keyframes scramble{0%{opacity:0;filter:blur(4px)}100%{opacity:1;filter:blur(0)}}
-.hero h1{animation:scramble .8s ease-out}
