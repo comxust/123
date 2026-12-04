@@ -9,7 +9,7 @@ function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></
 '<div class="cards">'+Array(4).fill('<div class="card"><div class="sk sk-line w80"></div><div class="sk sk-line w100"></div><div class="sk sk-line w40"></div></div>').join('')+'</div>';}
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
-'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">印</text></svg><p>'+esc(msg)+'</p></div>';}
+'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">墨</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
 return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
@@ -101,7 +101,7 @@ tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
 const years=Object.keys(tree).sort((a,b)=>b-a);
 let html='<h1 class="page-title">归档</h1><p class="hero-sub">共 '+pub.length+' 篇文章</p>'+
 '<div class="arch-nav">'+years.map(y=>'<a href="#y-'+y+'">'+y+'</a>').join('')+'</div>';
-years.forEach(y=>{html+='<section class="arch-year" id="y-'+y+'"><b>'+y+'</b><span class="seal-mini">印</span></section>';
+years.forEach(y=>{html+='<section class="arch-year" id="y-'+y+'"><b>'+y+'</b><span class="seal-mini">墨</span></section>';
 Object.keys(tree[y]).sort((a,b)=>b-a).forEach(m=>{html+='<div class="arch-month"><div class="arch-month-name">'+y+' 年 '+m+' 月</div>'+
 tree[y][m].map(p=>'<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>').join('')+'</div>';});});
 view.innerHTML=html;}

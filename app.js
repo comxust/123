@@ -141,7 +141,7 @@ const n=(+lsGet('seal-count')||0)+1;
 lsSet('seal-count',String(n));
 const s=document.createElement('span');
 s.className='stamp-anim';
-s.textContent='印';
+s.textContent='墨';
 document.body.appendChild(s);
 setTimeout(function(){s.remove();},900);
 if(n===5){toast('已钤印 · 你与本站同钤');}
