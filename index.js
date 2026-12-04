@@ -205,14 +205,18 @@ draw();
 (function(){
 const h1=document.querySelector('.hero h1');
 if(!h1){return;}
+// 暴力关掉可能残留的 CSS 动画
+h1.style.animation='none';
+h1.style.filter='none';
+h1.style.opacity='1';
+
 const finalText=h1.textContent;
 const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-=[]{}|;:,.<>?';
 let iteration=0;
 const length=finalText.length;
-const frameRate=30;
-const totalFrames=15;
-let currentFrame=0;
 
+// 放慢速度：每 50 毫秒跳一次，每次还原 0.2 个字（即 5 帧还原 1 个字）
+const frameRate=50; 
 const interval=setInterval(function(){
 h1.textContent=finalText.split('').map(function(char,index){
 if(index<iteration){
@@ -226,6 +230,6 @@ if(iteration>=length){
 clearInterval(interval);
 h1.textContent=finalText;
 }
-iteration+=1/3;
+iteration+=0.2; 
 },frameRate);
 })();
