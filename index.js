@@ -219,9 +219,9 @@ if(i<iteration){return finalText[i];}
 if(c===' '){return ' ';}
 return chars[Math.floor(Math.random()*chars.length)];
 }).join('');
-iteration+=0.1;
+iteration+=0.05;
 if(iteration>=finalText.length){clearInterval(timer);h1.textContent=finalText;}
-},60);
+},600);
 }
 function scan(){
 const h1=document.querySelector('.hero h1');
