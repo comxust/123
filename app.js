@@ -424,8 +424,42 @@ if(n>15){clearInterval(timer);}
 })();
 var LANG=lsGet('lang')||'zh';
 var I18N={
-zh:{home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',site:'群星闪耀',sub:'一个生长在 GitHub Issues 上的个人博客',posts:'文章',words:'总字数',days:'运行天数',search:'搜索标题或正文（Fuse.js）…',min:'分钟',chars:'字',clearTag:'清除标签',tagsTitle:'标签',archiveTitle:'归档',aboutTitle:'关于',nowTitle:'Now',friendsTitle:'友链',fav:'收藏',zen:'沉浸',visits:'访问',visitors:'访客',adminEntry:'管理入口',cmdkHint:'按 ⌘K 呼出命令面板',articles:'文章管理',import:'批量导入',backup:'备份导出',dash:'数据看板',random:'随机文章',help:'快捷键',theme:'主题',term:'终端'},
-en:{home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',site:'Stars Ablaze',sub:'A personal blog growing on GitHub Issues',posts:'Posts',words:'Words',days:'Days',search:'Search titles or body…',min:'min',chars:'words',clearTag:'Clear',tagsTitle:'Tags',archiveTitle:'Archive',aboutTitle:'About',nowTitle:'Now',friendsTitle:'Friends',fav:'Fav',zen:'Zen',visits:'Visits',visitors:'Visitors',adminEntry:'Admin',cmdkHint:'Press ⌘K for Commands',articles:'Articles',import:'Import',backup:'Backup',dash:'Dashboard',random:'Random',help:'Help',theme:'Theme',term:'Term'}
+zh:{
+    home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',
+    site:'群星闪耀', siteTitle:'我的博客', sub:'一个生长在 GitHub Issues 上的个人博客',
+    posts:'文章',words:'总字数',days:'运行天数',
+    search:'搜索标题或正文（Fuse.js）…',min:'分钟',chars:'字',
+    clearTag:'清除标签', tagsTitle:'标签', archiveTitle:'归档', aboutTitle:'关于', nowTitle:'Now', friendsTitle:'友链',
+    fav:'收藏', zen:'沉浸', visits:'访问', visitors:'访客',
+    adminEntry:'管理入口', cmdkHint:'按 ⌘K 呼出命令面板',
+    articles:'文章管理', import:'批量导入', backup:'备份导出', dash:'数据看板',
+    random:'随机文章', help:'快捷键', theme:'主题', term:'终端',
+    comments:'评论', allPosts:'全部文章', zenMode:'沉浸',
+    published:'已发布', draft:'草稿', toDraft:'转草稿', toPub:'发布',
+    edit:'编辑', delete:'删除', newPost:'新建文章',
+    filterPub:'已发布', filterDraft:'草稿', filterAll:'全部（含草稿）',
+    readEntry:'阅读入口', friends:'友链',
+    noPosts:'还没有文章，去管理页写第一篇吧。', noPostsTag:'该标签下暂无文章。',
+    signIn:'登录以评论'
+},
+en:{
+    home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',
+    site:'Stars Ablaze', siteTitle:'My Blog', sub:'A personal blog growing on GitHub Issues',
+    posts:'Posts',words:'Words',days:'Days',
+    search:'Search titles or body…',min:'min',chars:'words',
+    clearTag:'Clear', tagsTitle:'Tags', archiveTitle:'Archive', aboutTitle:'About', nowTitle:'Now', friendsTitle:'Friends',
+    fav:'Fav', zen:'Zen', visits:'Visits', visitors:'Visitors',
+    adminEntry:'Admin', cmdkHint:'Press ⌘K for Commands',
+    articles:'Articles', import:'Import', backup:'Backup', dash:'Dashboard',
+    random:'Random', help:'Help', theme:'Theme', term:'Term',
+    comments:'Comments', allPosts:'All Posts', zenMode:'Zen Mode',
+    published:'Published', draft:'Draft', toDraft:'To Draft', toPub:'Publish',
+    edit:'Edit', delete:'Delete', newPost:'New Post',
+    filterPub:'Published', filterDraft:'Draft', filterAll:'All (incl. Draft)',
+    readEntry:'Read', friends:'Friends',
+    noPosts:'No posts yet. Write your first one in admin.', noPostsTag:'No posts under this tag.',
+    signIn:'Sign in to comment'
+}
 };
 function getLang(){return LANG;}
 function t(k){return (I18N[LANG]&&I18N[LANG][k])||I18N.zh[k]||k;}

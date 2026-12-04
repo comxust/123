@@ -30,6 +30,7 @@ const s=document.createElement('script');s.src='https://utteranc.es/client.js';
 s.setAttribute('repo',COMMENT_REPO);s.setAttribute('issue-term','title');s.setAttribute('label','comment');
 s.setAttribute('theme',document.documentElement.dataset.theme==='dark'?'github-dark':'github-light');
 s.setAttribute('crossorigin','anonymous');s.async=true;
+s.setAttribute('lang', getLang()==='en'?'en':'zh-CN');
 s.addEventListener('error',()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载失败（网络受限或被拦截）。');});
 box.appendChild(s);
 window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载超时（请确认已安装 utterances App 到评论仓库）。');},6000);}
@@ -118,18 +119,18 @@ const rx=await fetchReactions(getRepo(),n);
 const rxHTML=Object.keys(rx).map(k=>'<a class="chip" href="'+p.html_url+'" target="_blank" rel="noopener">'+(REACT_EMO[k]||k)+' '+rx[k]+'</a>').join('');
 const idx=pub.indexOf(p),prev=pub[idx-1],next=pub[idx+1];
 const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice(0,3);
-view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
+view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
-'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ 收藏</button><button class="btn btn--ghost" id="zenBtn">🕯 沉浸</button></div></header>'+
+'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ 收藏</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
 (prev?'<a class="btn btn--ghost" href="#/post/'+prev.number+'">← '+esc(prev.title)+'</a>':'<span></span>')+
 (next?'<a class="btn btn--ghost" href="#/post/'+next.number+'">'+esc(next.title)+' →</a>':'<span></span>')+'</div>'+
 (rel.length?'<div class="rel"><b>相关文章</b><div class="chips">'+rel.map(r=>'<a class="chip" href="#/post/'+r.number+'">'+esc(r.title)+'</a>').join('')+'</div></div>':'')+
 '</footer></article>'+
-'<section class="comment-section"><h2 class="comment-title">评论</h2><div id="utterances-box" class="utterances-box"></div></section>';
+'<section class="comment-section"><h2 class="comment-title">'+t('comments')+'</h2><div id="utterances-box" class="utterances-box"></div></section>';
 $('.post-main',view).appendChild(body);
 $$('.toc a',view).forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();
 const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));

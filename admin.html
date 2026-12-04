@@ -16,7 +16,7 @@
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="nav" id="nav">
   <div class="nav-inner">
-    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name">博客管理</span></a>
+    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name" data-i18n="admin">博客管理</span></a>
     <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks">
       <a href="index.html" data-i18n="home">首页</a>
@@ -60,11 +60,11 @@
     </div>
     <div id="tab-articles">
       <div class="toolbar">
-        <h2 class="tb-title">文章管理</h2>
+        <h2 class="tb-title" data-i18n="articles">文章管理</h2>
         <select id="filter" class="input" aria-label="筛选文章">
-          <option value="pub">已发布</option><option value="draft">草稿</option><option value="all">全部（含草稿）</option>
+          <option value="pub" data-i18n="filterPub">已发布</option><option value="draft" data-i18n="filterDraft">草稿</option><option value="all" data-i18n="filterAll">全部（含草稿）</option>
         </select>
-        <button class="btn btn--primary" id="newPost">＋ 新建文章</button>
+        <button class="btn btn--primary" id="newPost">＋ <span data-i18n="newPost">新建文章</span></button>
       </div>
       <div id="list"></div>
       <section id="editor" class="panel" hidden></section>
@@ -86,7 +86,7 @@
     <div id="tab-dash" hidden><div id="dashBox"></div></div>
   </section>
 </main>
-<footer class="foot">Powered by GitHub Issues · <a href="index.html">阅读入口</a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends">友链</a></footer>
+<footer class="foot">Powered by GitHub Issues · <a href="index.html"><span data-i18n="readEntry">阅读入口</span></a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends"><span data-i18n="friends">友链</span></a></footer>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="help-overlay" id="helpOverlay" hidden role="dialog" aria-modal="true" aria-label="键盘快捷键帮助">
   <div class="help-panel">
