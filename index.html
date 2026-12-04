@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<canvas id="starfield" aria-hidden="true"></canvas>
 <div class="progress" id="progress" hidden></div>
 <header class="nav" id="nav">
   <div class="nav-inner">
@@ -27,11 +28,20 @@
       <a href="admin.html">管理</a>
       <button id="themeToggle" class="icon-btn" aria-label="切换暗亮主题">🌙</button>
       <button id="termToggle" class="icon-btn" aria-label="切换终端模式">▮</button>
+      <button id="customToggle" class="icon-btn" aria-label="主题自定义">🎨</button>
     </nav>
   </div>
 </header>
 <main id="view" class="container"></main>
-<footer class="foot">Powered by GitHub Issues · <a href="admin.html">管理入口</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends">友链</a> <span class="foot-hint">按 <kbd>⌘K</kbd> 呼出命令面板</span></footer>
+<footer class="foot">Powered by GitHub Issues · <a href="admin.html">管理入口</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends">友链</a> <span class="foot-hint">按 <kbd>⌘K</kbd> 呼出命令面板</span> <span id="heartbeat" class="heartbeat"></span></footer>
+<div class="custom-panel" id="customPanel" hidden>
+  <div class="custom-inner">
+    <h3>主题自定义</h3>
+    <div class="field"><label for="hueSlider">主色色相 (0-360)</label><input id="hueSlider" type="range" min="0" max="360" value="12"><span id="hueVal">12</span></div>
+    <div class="field"><label class="check"><input type="checkbox" id="satToggle"> 降低饱和度（柔和模式）</label></div>
+    <button class="btn btn--ghost" id="customClose">关闭</button>
+  </div>
+</div>
 <div class="lightbox" id="lightbox" hidden><img alt="放大查看图片"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <button class="totop" id="totop" hidden aria-label="回到顶部">↑</button>

@@ -147,3 +147,55 @@ setTimeout(function(){s.remove();},900);
 if(n===5){toast('已钤墨 · 你与本站同钤');}
 });
 })();
+/* ========== Batch A: 心跳 & 自定义器 ========== */
+(function(){
+const hb=$('#heartbeat');
+if(!hb){return;}
+async function tick(){
+try{
+const posts=await fetchPosts(getRepo());
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
+if(!pub.length){hb.textContent='刚刚诞生';return;}
+const first=new Date(pub[pub.length-1].created_at);
+const now=new Date();
+const diff=now-first;
+const d=Math.floor(diff/864e5);
+const h=Math.floor((diff%864e5)/36e5);
+const m=Math.floor((diff%36e5)/6e4);
+const s=Math.floor((diff%6e4)/1e3);
+hb.textContent='已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒';
+}catch(e){hb.textContent='';}
+}
+tick();
+setInterval(tick,1000);
+})();
+(function(){
+const btn=$('#customToggle');
+const panel=$('#customPanel');
+const slider=$('#hueSlider');
+const val=$('#hueVal');
+const sat=$('#satToggle');
+const KEY='custom-theme';
+if(!btn||!panel){return;}
+function apply(){
+const raw=lsGet(KEY);
+if(!raw){return;}
+const data=JSON.parse(raw);
+document.documentElement.style.setProperty('--accent','hsl('+data.hue+', '+data.sat+'%, 45%)');
+document.documentElement.style.setProperty('--accent-rgb',data.hue+', '+data.sat+'%, 45%');
+slider.value=data.hue;
+val.textContent=data.hue;
+sat.checked=data.sat<50;
+}
+apply();
+btn.addEventListener('click',function(){panel.hidden=false;});
+$('#customClose').addEventListener('click',function(){panel.hidden=true;});
+panel.addEventListener('click',function(e){if(e.target===panel){panel.hidden=true;}});
+function save(){
+const data={hue:+slider.value,sat:sat.checked?30:70};
+lsSet(KEY,JSON.stringify(data));
+document.documentElement.style.setProperty('--accent','hsl('+data.hue+', '+data.sat+'%, 45%)');
+}
+slider.addEventListener('input',function(){val.textContent=slider.value;save();});
+sat.addEventListener('change',save);
+})();

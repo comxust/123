@@ -163,3 +163,59 @@ if(h==='#/archive')return renderArchive();
 return renderHome(null);}
 addEventListener('hashchange',router);
 router();
+/* ========== Batch A: 星空 & 解码 ========== */
+(function(){
+const canvas=$('#starfield');
+if(!canvas){return;}
+const ctx=canvas.getContext('2d');
+let stars=[];
+let w,h;
+let mx=0,my=0;
+let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){
+w=canvas.width=innerWidth;
+h=canvas.height=innerHeight;
+stars=[];
+const count=Math.floor((w*h)/8000);
+for(let i=0;i<count;i++){
+stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+.3,a:Math.random(),s:Math.random()*.02+.005});
+}
+}
+resize();
+addEventListener('resize',resize);
+addEventListener('mousemove',function(e){mx=(e.clientX-w/2)/w;my=(e.clientY-h/2)/h;});
+function draw(){
+ctx.clearRect(0,0,w,h);
+const isDark=document.documentElement.dataset.theme==='dark';
+if(!isDark){return;}
+stars.forEach(function(s){
+s.a+=s.s;
+const alpha=.3+Math.abs(Math.sin(s.a))*.7;
+const px=s.x+mx*20;
+const py=s.y+my*20;
+ctx.beginPath();
+ctx.arc(px,py,s.r,0,Math.PI*2);
+ctx.fillStyle='rgba(255,255,255,'+alpha+')';
+ctx.fill();
+});
+if(!reduced){requestAnimationFrame(draw);}
+}
+draw();
+})();
+(function(){
+const h1=document.querySelector('.hero h1');
+if(!h1){return;}
+const text=h1.textContent;
+const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+let iter=0;
+const maxIter=10;
+const interval=setInterval(function(){
+h1.textContent=text.split('').map(function(c,i){
+if(i<iter){return text[i];}
+if(c===' '){return ' ';}
+return chars[Math.floor(Math.random()*chars.length)];
+}).join('');
+iter+=1/3;
+if(iter>=text.length){clearInterval(interval);h1.textContent=text;}
+},30);
+})();

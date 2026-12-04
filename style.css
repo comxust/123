@@ -202,3 +202,17 @@ body.crt .seal{background:var(--accent);color:#000}
 body.crt .card:hover{box-shadow:0 0 18px rgba(57,255,106,.25)}
 body.crt::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
 @media(prefers-reduced-motion:reduce){.stamp-anim{animation-duration:.01s}}
+/* ---------- Batch A 视觉氛围 ---------- */
+#starfield{position:fixed;inset:0;z-index:-1;pointer-events:none}
+.heartbeat{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:12px;opacity:.8}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.heartbeat::before{content:'♥';color:var(--accent);margin-right:4px;animation:pulse 1.5s infinite}
+.custom-panel{position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center}
+.custom-panel[hidden]{display:none!important}
+.custom-inner{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;min-width:320px;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+.custom-inner h3{margin:0 0 18px;font-family:var(--serif)}
+#hueSlider{width:100%;accent-color:var(--accent)}
+#hueVal{font-family:var(--mono);font-size:13px;color:var(--muted);margin-left:8px}
+/* 标题解码动画 */
+@keyframes scramble{0%{opacity:0;filter:blur(4px)}100%{opacity:1;filter:blur(0)}}
+.hero h1{animation:scramble .8s ease-out}
