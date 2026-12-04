@@ -191,7 +191,7 @@ mark{background:var(--accent);color:#fff;padding:1px 4px;border-radius:3px}
 /* ---------- P2 生长阶段徽章 ---------- */
 .stage{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
 .meta-body{margin-top:8px}
-/* ---------- P2 印章彩蛋 ---------- */
+/* ---------- P2 墨章彩蛋 ---------- */
 .stamp-anim{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--serif);font-size:120px;font-weight:900;color:var(--accent);opacity:0;z-index:300;pointer-events:none;text-shadow:0 0 24px color-mix(in srgb,var(--accent) 60%,transparent);animation:stamp .9s ease-out forwards}
 @keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-18deg)}30%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-6deg)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.06) rotate(-6deg)}}
 /* ---------- P2 终端模式 ---------- */

@@ -114,7 +114,7 @@ __fuseIndexPosts=posts;return __fuseIndex;}
 function highlightText(text,q){if(!q||!text)return esc(text);const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
 return esc(text).replace(re,'<mark>$1</mark>');}
 window.buildFuseIndex=buildFuseIndex;window.highlightText=highlightText;
-/* ========== P2: 生长阶段 / 终端模式 / 印章彩蛋 ========== */
+/* ========== P2: 生长阶段 / 终端模式 / 墨章彩蛋 ========== */
 const STAGES=[{id:'seedling',emoji:'🌱',name:'幼苗'},{id:'growing',emoji:'🌿',name:'生长'},{id:'evergreen',emoji:'🌲',name:'常青'}];
 function stageOf(i){
 return STAGES.find(function(s){return i.labels.some(function(l){return l.name===s.id;});})||null;
@@ -144,6 +144,6 @@ s.className='stamp-anim';
 s.textContent='墨';
 document.body.appendChild(s);
 setTimeout(function(){s.remove();},900);
-if(n===5){toast('已钤印 · 你与本站同钤');}
+if(n===5){toast('已钤墨 · 你与本站同钤');}
 });
 })();
