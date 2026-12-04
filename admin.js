@@ -87,7 +87,7 @@ try{const raw=localStorage.getItem(draftKey());return raw?JSON.parse(raw):null;}
 }
 function clearDraft(){localStorage.removeItem(draftKey());}
 function autosave(){
-const data={t:Date.now(),title:$('#eTitle').value,tags:$('#eTags').value,pin:$('#ePin').checked,body:$('#eBody').value};
+const data={t:Date.now(),title:$('#eTitle').value,tags:$('#eTags').value,pin:$('#ePin').checked,body:$('#eBody').value,stage:$('#eStage').value};
 localStorage.setItem(draftKey(),JSON.stringify(data));
 const d=new Date();
 $('#autosave-hint').textContent='✓ 已暂存 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -119,12 +119,20 @@ ta.selectionStart=ta.selectionEnd=s+ins.length;
 updatePreview();
 autosave();
 }
+function stageOptions(cur){
+let html='<option value="none"'+(cur?'':' selected')+'>未分类</option>';
+STAGES.forEach(function(s){
+html+='<option value="'+s.id+'"'+((cur&&cur.id===s.id)?' selected':'')+'>'+s.emoji+' '+s.name+'</option>';
+});
+return html;
+}
 function openEditor(p){
 editing=p;
 editorBox.hidden=false;
 const tags=p?tagsOf(p).join(', '):'';
 const pinned=p?isPinned(p):false;
 const saved=readDraft();
+const stageV=saved?saved.stage:(p?stageOf(p):null);
 const title=saved?saved.title:(p?p.title:'');
 const tagsV=saved?saved.tags:tags;
 const pin=saved?saved.pin:pinned;
@@ -133,6 +141,7 @@ editorBox.innerHTML='<h3>'+(p?'编辑文章':'新建文章')+'</h3>'+
 '<div class="field"><label for="eTitle">标题</label><input id="eTitle" class="input" value="'+esc(title)+'"></div>'+
 '<div class="field"><label for="eTags">标签（逗号分隔）</label><input id="eTags" class="input" value="'+esc(tagsV)+'"></div>'+
 '<div class="field"><label class="check"><input type="checkbox" id="ePin"'+(pin?' checked':'')+'> 置顶（首页大卡展示）</label><span id="autosave-hint" class="autosave-hint"></span></div>'+
+'<div class="field"><label for="eStage">生长阶段</label><select id="eStage" class="input">'+stageOptions(stageV)+'</select></div>'+
 '<div class="md-toolbar">'+
 '<button type="button" data-md="h2">H2</button>'+
 '<button type="button" data-md="h3">H3</button>'+
@@ -154,6 +163,7 @@ $('#eBody').addEventListener('input',function(){updatePreview();autosave();});
 $('#eTitle').addEventListener('input',autosave);
 $('#eTags').addEventListener('input',autosave);
 $('#ePin').addEventListener('change',autosave);
+$('#eStage').addEventListener('change',autosave);
 $('#eCancel').addEventListener('click',function(){editorBox.hidden=true;editing=null;});
 $('#ePub').addEventListener('click',function(){save(false);});
 $('#eDraft').addEventListener('click',function(){save(true);});
@@ -170,6 +180,8 @@ const bodyTxt=$('#eBody').value;
 if(!title){toast('标题不能为空','err');return;}
 let labels=$('#eTags').value.split(/[,，\s]+/).filter(Boolean);
 if($('#ePin').checked){labels.push('pinned');}
+labels=labels.filter(function(x){return !STAGES.some(function(s){return s.id===x;});});
+if($('#eStage').value!=='none'){labels.push($('#eStage').value);}
 if(asDraft){labels.push('draft');}
 labels=Array.from(new Set(labels));
 try{

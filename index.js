@@ -10,14 +10,14 @@ function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
 '<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">印</text></svg><p>'+esc(msg)+'</p></div>';}
-function cardHTML(p,big){const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
+function cardHTML(p,big){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
 return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span></div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
-window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(p=>!isDraft(p)):[];};
+window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
 ' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">在 GitHub 讨论 →</a></div>';}
 function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
@@ -35,7 +35,7 @@ window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))comment
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p></div>';return;}
-const pub=posts.filter(p=>!isDraft(p));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
 const list=(tag?pub.filter(p=>tagsOf(p).indexOf(tag)>=0):pub).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 const words=pub.reduce((s,p)=>s+wordCount(p.body),0);
 const first=pub.length?pub.map(p=>p.created_at).sort()[0]:new Date().toISOString();
@@ -85,7 +85,7 @@ h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';
 }
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(p=>!isDraft(p));const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
 if(!keys.length){view.innerHTML='<h1 class="page-title">标签</h1>'+emptyHTML('还没有任何标签，发布文章时加标签即可');return;}
 const max=tc[keys[0]];
@@ -94,7 +94,7 @@ view.innerHTML='<h1 class="page-title">标签</h1><p class="hero-sub">共 '+keys
 return '<a href="#/tag/'+encodeURIComponent(t)+'" style="font-size:'+size+'px;color:color-mix(in srgb, var(--accent) '+pct+'%, var(--muted))">'+esc(t)+'<span class="tag-count">'+tc[t]+'</span></a>';}).join('')+'</div>';}
 async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(p=>!isDraft(p)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 if(!pub.length){view.innerHTML='<h1 class="page-title">归档</h1>'+emptyHTML('还没有文章');return;}
 const tree={};pub.forEach(p=>{const d=new Date(p.created_at);const y=d.getFullYear();const m=d.getMonth()+1;
 tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
@@ -106,10 +106,11 @@ Object.keys(tree[y]).sort((a,b)=>b-a).forEach(m=>{html+='<div class="arch-month"
 tree[y][m].map(p=>'<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>').join('')+'</div>';});});
 view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(p=>!isDraft(p)).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
 const p=pub.find(x=>x.number===n);
 if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML('文章不存在或尚未发布');return;}
 bindProgress();scrollTo(0,0);
+const stg=stageOf(p);
 const body=renderMD(p.body||'');
 const hs=$$('h2,h3',body).map(h=>'<a class="toc-'+h.tagName.toLowerCase()+'" href="#'+h.id+'" data-sec="'+h.id+'">'+esc(h.textContent)+'</a>').join('');
 const rx=await fetchReactions(getRepo(),n);
@@ -118,7 +119,7 @@ const idx=pub.indexOf(p),prev=pub[idx-1],next=pub[idx+1];
 const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice(0,3);
 view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span></div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+'</header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
@@ -131,10 +132,33 @@ $('.post-main',view).appendChild(body);
 $$('.toc a',view).forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();
 const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));
 mountUtterances(p.title);}
+async function renderMeta(label,title){
+const bar=$('#progress');
+if(bar){bar.hidden=true;}
+scrollTo(0,0);
+let issue=null;
+try{
+const list=await api('/repos/'+getRepo()+'/issues?state=open&labels='+encodeURIComponent(label)+'&per_page=1');
+if(list.length){issue=list[0];}
+}catch(e){view.innerHTML=emptyHTML('加载失败: '+e.message);return;}
+if(!issue){
+view.innerHTML='<h1 class="page-title">'+esc(title)+'</h1>'+emptyHTML('尚未创建：在管理页新建文章、标签填 '+label+'（或直接在 GitHub 建带该标签的 Issue），正文 Markdown 即本页内容。');
+return;
+}
+const body=renderMD(issue.body||'');
+view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
+'<article class="post"><header class="post-head"><h1>'+esc(issue.title)+'</h1>'+
+'<div class="meta"><time>'+fmtDate(issue.updated_at)+'</time><span>同步自 Issue #'+issue.number+'</span></div></header>'+
+'<div class="post-main meta-body"></div></article>';
+$('.post-main',view).appendChild(body);
+}
 function router(){const h=location.hash||'#/';
 if(h.indexOf('#/post/')===0)return renderPost(+h.slice(7));
 if(h.indexOf('#/tag/')===0)return renderHome(decodeURIComponent(h.slice(6)));
 if(h==='#/tags')return renderTags();
+if(h==='#/about')return renderMeta('meta:about','关于');
+if(h==='#/now')return renderMeta('meta:now','Now');
+if(h==='#/friends')return renderMeta('meta:friends','友链');
 if(h==='#/archive')return renderArchive();
 return renderHome(null);}
 addEventListener('hashchange',router);

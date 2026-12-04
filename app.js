@@ -31,7 +31,7 @@ return list.filter(i=>!i.pull_request);}
 const SYS_LABELS=['draft','pinned'];
 const isDraft=i=>i.labels.some(l=>l.name==='draft');
 const isPinned=i=>i.labels.some(l=>l.name==='pinned');
-const tagsOf=i=>i.labels.map(l=>l.name).filter(n=>SYS_LABELS.indexOf(n)<0);
+const tagsOf=i=>i.labels.map(l=>l.name).filter(n=>SYS_LABELS.indexOf(n)<0&&n.indexOf('meta:')!==0&&!STAGES.some(s=>s.id===n));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function wordCount(t){t=t||'';return (t.match(/[\u4e00-\u9fa5]/g)||[]).length+(t.match(/[a-zA-Z0-9_]+/g)||[]).length}
 function readMin(t){return Math.max(1,Math.round(wordCount(t)/400))}
@@ -114,3 +114,36 @@ __fuseIndexPosts=posts;return __fuseIndex;}
 function highlightText(text,q){if(!q||!text)return esc(text);const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
 return esc(text).replace(re,'<mark>$1</mark>');}
 window.buildFuseIndex=buildFuseIndex;window.highlightText=highlightText;
+/* ========== P2: 生长阶段 / 终端模式 / 印章彩蛋 ========== */
+const STAGES=[{id:'seedling',emoji:'🌱',name:'幼苗'},{id:'growing',emoji:'🌿',name:'生长'},{id:'evergreen',emoji:'🌲',name:'常青'}];
+function stageOf(i){
+return STAGES.find(function(s){return i.labels.some(function(l){return l.name===s.id;});})||null;
+}
+function isMeta(i){
+return i.labels.some(function(l){return l.name.indexOf('meta:')===0;});
+}
+(function(){
+const KEY='term';
+const b=$('#termToggle');
+function apply(on){
+document.body.classList.toggle('crt',on);
+if(b){b.textContent=on?'🖥':'▮';b.setAttribute('aria-pressed',String(on));}
+}
+apply(lsGet(KEY)==='1');
+if(b){b.addEventListener('click',function(){const on=!document.body.classList.contains('crt');lsSet(KEY,on?'1':'0');apply(on);});}
+})();
+(function(){
+const seal=document.querySelector('.seal');
+if(!seal){return;}
+seal.style.cursor='pointer';
+seal.addEventListener('click',function(){
+const n=(+lsGet('seal-count')||0)+1;
+lsSet('seal-count',String(n));
+const s=document.createElement('span');
+s.className='stamp-anim';
+s.textContent='印';
+document.body.appendChild(s);
+setTimeout(function(){s.remove();},900);
+if(n===5){toast('已钤印 · 你与本站同钤');}
+});
+})();

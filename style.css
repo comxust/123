@@ -188,3 +188,17 @@ mark{background:var(--accent);color:#fff;padding:1px 4px;border-radius:3px}
 .top5-count{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap}
 #tab-dash h3{font-family:var(--serif);margin:22px 0 8px}
 @media(max-width:720px){.editor-split{grid-template-columns:1fr}.preview-pane{min-height:200px;max-height:360px}}
+/* ---------- P2 生长阶段徽章 ---------- */
+.stage{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.meta-body{margin-top:8px}
+/* ---------- P2 印章彩蛋 ---------- */
+.stamp-anim{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:var(--serif);font-size:120px;font-weight:900;color:var(--accent);opacity:0;z-index:300;pointer-events:none;text-shadow:0 0 24px color-mix(in srgb,var(--accent) 60%,transparent);animation:stamp .9s ease-out forwards}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4) rotate(-18deg)}30%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-6deg)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.06) rotate(-6deg)}}
+/* ---------- P2 终端模式 ---------- */
+body.crt{--paper:#0A0F0A;--ink:#39FF6A;--card:#0D140D;--muted:#5FA876;--border:#1E3A26;--accent:#39FF6A;--code-bg:#000000;--code-ink:#39FF6A;background:var(--paper);color:var(--ink)}
+body.crt h1,body.crt h2,body.crt h3,body.crt h4,body.crt .brand-name,body.crt .arch-year b{font-family:var(--mono)}
+body.crt a{color:var(--accent)}
+body.crt .seal{background:var(--accent);color:#000}
+body.crt .card:hover{box-shadow:0 0 18px rgba(57,255,106,.25)}
+body.crt::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
+@media(prefers-reduced-motion:reduce){.stamp-anim{animation-duration:.01s}}
