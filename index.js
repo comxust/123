@@ -18,7 +18,6 @@ return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span></div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(p=>!isDraft(p)):[];};
-/* ========== P1-3: utterances 评论 ========== */
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
 ' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">在 GitHub 讨论 →</a></div>';}
 function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
@@ -52,16 +51,37 @@ view.innerHTML='<section class="hero"><h1>墨与朱印</h1><p class="hero-sub">�
 (list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(p=>cardHTML(p,false)).join('')+'</div>'
 :emptyHTML(tag?'该标签下暂无文章':'还没有文章，去管理页写第一篇吧。'));
 const q=$('#q');
-if(q){q.addEventListener('input',function(){
+if(q){
+q.addEventListener('input',function(){
 const v=q.value.trim();
 const cards=$$('.card',view);
-if(!v){cards.forEach(function(c){c.style.display='';const n=+c.dataset.number;const p=pub.find(function(x){return x.number===n;});const h2=c.querySelector('h2');if(h2&&p){h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';}});return;}
-let matched=null;const fuse=buildFuseIndex(pub);
-if(fuse){matched=fuse.search(v).map(function(r){return r.item;});
-cards.forEach(function(c){const n=+c.dataset.number;if(matched.some(function(m){return m.number===n;})){c.style.display='';const h2=c.querySelector('h2');if(h2){h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(c.dataset.title,v)+'</a>';}}});
-}else{matched=pub.filter(function(p){return (p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0;});
-cards.forEach(function(c){const n=+c.dataset.number;c.style.display=matched.some(function(m){return m.number===n;})?'':'none';});}
-});}
+let matchedNumbers=null;
+if(v){
+const fuse=buildFuseIndex(pub);
+let matchedPosts;
+if(fuse){
+matchedPosts=fuse.search(v).map(function(r){return r.item;});
+}else{
+matchedPosts=pub.filter(function(p){return (p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0;});
+}
+matchedNumbers=matchedPosts.map(function(p){return p.number;});
+}
+cards.forEach(function(c){
+const n=+c.dataset.number;
+const show=!v||matchedNumbers.indexOf(n)>=0;
+c.style.display=show?'':'none';
+const h2=c.querySelector('h2');
+if(!h2){return;}
+const p=pub.find(function(x){return x.number===n;});
+if(!p){return;}
+if(v&&show){
+h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(p.title,v)+'</a>';
+}else{
+h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';
+}
+});
+});
+}
 }
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
