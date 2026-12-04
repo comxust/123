@@ -43,7 +43,7 @@ const days=Math.max(1,Math.ceil((Date.now()-new Date(first))/864e5));
 const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t===tag?' chip--on':'')+'" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+' <span>'+tc[t]+'</span></a>').join('');
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
-view.innerHTML='<section class="hero"><h1>群星闪耀</h1><p class="hero-sub">一个生长在 GitHub Issues 上的个人博客</p>'+
+view.innerHTML='<section class="hero"><h1>群星闪耀</h1><p class="hero-sub">他说我本愿将心单单向月明 奈何那明月却只照沟渠</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> 文章</span><span><b>'+words.toLocaleString()+'</b> 总字数</span><span><b>'+days+'</b> 运行天数</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题或正文（Fuse.js）…" aria-label="全文搜索">'+
