@@ -44,16 +44,14 @@ if(f==='pub'){list=list.filter(function(p){return !isDraft(p);});}
 if(f==='draft'){list=list.filter(isDraft);}
 listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>这里还没有文章</p></div>';
 }
-function rowHTML(p){
-const d=isDraft(p);
+function rowHTML(p){const d=isDraft(p);
 return '<div class="panel row-card"><div class="row-main">'+
 '<span class="badge '+(d?'badge--draft':'badge--pub')+'">'+(d?t('draft'):t('published'))+'</span>'+
 '<h3><a href="index.html#/post/'+p.number+'" target="_blank" rel="noopener">'+esc(p.title)+'</a></h3>'+
 '<div class="meta"><span>#'+p.number+'</span><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span></div></div>'+
-'<div class="row-actions"><button class="btn btn--ghost" data-act="edit" data-n="'+p.number+'">✏️ '+t('edit')</button>'+
+'<div class="row-actions"><button class="btn btn--ghost" data-act="edit" data-n="'+p.number+'">✏️ '+t('edit')+'</button>'+
 '<button class="btn btn--ghost" data-act="draft" data-n="'+p.number+'">'+(d?'🚀 '+t('toPub'):'📥 '+t('toDraft'))+'</button>'+
-'<button class="btn btn--danger" data-act="del" data-n="'+p.number+'">🗑 '+t('delete')</button></div></div>';
-}
+'<button class="btn btn--danger" data-act="del" data-n="'+p.number+'">🗑 '+t('delete')+'</button></div></div>';}
 listBox.addEventListener('click',async function(ev){
 const b=ev.target.closest('button[data-act]');
 if(!b){return;}
