@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <title>墨与朱印</title>
+  <title>群星闪耀</title>
   <subtitle>以 GitHub Issues 为数据库的纯静态博客</subtitle>
   <link href="https://comxust.github.io/123/" rel="alternate" />
   <link href="https://comxust.github.io/123/feed.xml" rel="self" />
