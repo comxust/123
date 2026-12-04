@@ -16,11 +16,11 @@ return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' 分钟</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
-' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">在 GitHub 讨论 →</a></div>';}
+' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">'+t('signIn')+' →</a></div>';}
 function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
 box.innerHTML='';if(window.__utterTimer)clearTimeout(window.__utterTimer);
 if(!window.__utterThemeBound){window.__utterThemeBound=true;
@@ -29,8 +29,8 @@ if(f&&f.contentWindow)f.contentWindow.postMessage({type:'set-theme',theme:e.deta
 const s=document.createElement('script');s.src='https://utteranc.es/client.js';
 s.setAttribute('repo',COMMENT_REPO);s.setAttribute('issue-term','title');s.setAttribute('label','comment');
 s.setAttribute('theme',document.documentElement.dataset.theme==='dark'?'github-dark':'github-light');
+s.setAttribute('lang',getLang()==='en'?'en':'zh-CN');
 s.setAttribute('crossorigin','anonymous');s.async=true;
-s.setAttribute('lang', getLang()==='en'?'en':'zh-CN');
 s.addEventListener('error',()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载失败（网络受限或被拦截）。');});
 box.appendChild(s);
 window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载超时（请确认已安装 utterances App 到评论仓库）。');},6000);}
@@ -45,13 +45,13 @@ const days=Math.max(1,Math.ceil((Date.now()-new Date(first))/864e5));
 const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t===tag?' chip--on':'')+'" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+' <span>'+tc[t]+'</span></a>').join('');
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
-view.innerHTML='<section class="hero"><h1>群星闪耀</h1><p class="hero-sub">他说我本愿将心单单向月明 奈何那明月却只照沟渠</p>'+
-'<div class="stats"><span><b>'+pub.length+'</b> 文章</span><span><b>'+words.toLocaleString()+'</b> 总字数</span><span><b>'+days+'</b> 运行天数</span></div>'+
+view.innerHTML='<section class="hero"><h1>'+(typeof getLang==='function'&&getLang()==='en'?t('site'):'群星闪耀')+'</h1><p class="hero-sub">'+t('sub')+'</p>'+
+'<div class="stats"><span><b>'+pub.length+'</b> '+t('posts')+'</span><span><b>'+words.toLocaleString()+'</b> '+t('words')+'</span><span><b>'+days+'</b> '+t('days')+'</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
-'<div class="toolbar"><input id="q" class="input" type="search" placeholder="搜索标题或正文（Fuse.js）…" aria-label="全文搜索">'+
-(tag?'<a class="btn btn--ghost" href="#/">清除标签</a>':'')+'</div>'+
+'<div class="toolbar"><input id="q" class="input" type="search" placeholder="'+t('search')+'" aria-label="全文搜索">'+
+(tag?'<a class="btn btn--ghost" href="#/">'+t('clearTag')+'</a>':'')+'</div>'+
 (list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(p=>cardHTML(p,false)).join('')+'</div>'
-:emptyHTML(tag?'该标签下暂无文章':'还没有文章，去管理页写第一篇吧。'));
+:emptyHTML(tag?t('noPostsTag'):t('noPosts')));
 const q=$('#q');
 if(q){
 q.addEventListener('input',function(){
@@ -89,46 +89,46 @@ async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scro
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
-if(!keys.length){view.innerHTML='<h1 class="page-title">标签</h1>'+emptyHTML('还没有任何标签，发布文章时加标签即可');return;}
+if(!keys.length){view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1>'+emptyHTML(t('noPostsTag'));return;}
 const max=tc[keys[0]];
-view.innerHTML='<h1 class="page-title">标签</h1><p class="hero-sub">共 '+keys.length+' 个标签 · '+pub.length+' 篇文章</p>'+
+view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1><p class="hero-sub">'+keys.length+' '+t('tags')+' · '+pub.length+' '+t('posts')+'</p>'+
 '<div class="tagcloud">'+keys.map(t=>{const r=tc[t]/max;const size=Math.round(15+r*20);const pct=Math.round(35+r*65);
 return '<a href="#/tag/'+encodeURIComponent(t)+'" style="font-size:'+size+'px;color:color-mix(in srgb, var(--accent) '+pct+'%, var(--muted))">'+esc(t)+'<span class="tag-count">'+tc[t]+'</span></a>';}).join('')+'</div>';}
 async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-if(!pub.length){view.innerHTML='<h1 class="page-title">归档</h1>'+emptyHTML('还没有文章');return;}
+if(!pub.length){view.innerHTML='<h1 class="page-title">'+t('archiveTitle')+'</h1>'+emptyHTML(t('noPosts'));return;}
 const tree={};pub.forEach(p=>{const d=new Date(p.created_at);const y=d.getFullYear();const m=d.getMonth()+1;
 tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
 const years=Object.keys(tree).sort((a,b)=>b-a);
-let html='<h1 class="page-title">归档</h1><p class="hero-sub">共 '+pub.length+' 篇文章</p>'+
+let html='<h1 class="page-title">'+t('archiveTitle')+'</h1><p class="hero-sub">'+pub.length+' '+t('posts')+'</p>'+
 '<div class="arch-nav">'+years.map(y=>'<a href="#y-'+y+'">'+y+'</a>').join('')+'</div>';
 years.forEach(y=>{html+='<section class="arch-year" id="y-'+y+'"><b>'+y+'</b><span class="seal-mini">墨</span></section>';
-Object.keys(tree[y]).sort((a,b)=>b-a).forEach(m=>{html+='<div class="arch-month"><div class="arch-month-name">'+y+' 年 '+m+' 月</div>'+
+Object.keys(tree[y]).sort((a,b)=>b-a).forEach(m=>{html+='<div class="arch-month"><div class="arch-month-name">'+y+' '+t('archiveTitle')+' '+m+'</div>'+
 tree[y][m].map(p=>'<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>').join('')+'</div>';});});
 view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
 const p=pub.find(x=>x.number===n);
-if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML('文章不存在或尚未发布');return;}
+if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML(t('noPosts'));return;}
 bindProgress();scrollTo(0,0);
-const stg=stageOf(p);
 const body=renderMD(p.body||'');
 const hs=$$('h2,h3',body).map(h=>'<a class="toc-'+h.tagName.toLowerCase()+'" href="#'+h.id+'" data-sec="'+h.id+'">'+esc(h.textContent)+'</a>').join('');
 const rx=await fetchReactions(getRepo(),n);
 const rxHTML=Object.keys(rx).map(k=>'<a class="chip" href="'+p.html_url+'" target="_blank" rel="noopener">'+(REACT_EMO[k]||k)+' '+rx[k]+'</a>').join('');
 const idx=pub.indexOf(p),prev=pub[idx-1],next=pub[idx+1];
 const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice(0,3);
-view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')</a></nav>'+
+const stg=stageOf(p);
+view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' 分钟</span><span>'+wordCount(p.body).toLocaleString()+' 字</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
-'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ 收藏</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')</button></div></header>'+
-'<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>目录</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
+'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button></div></header>'+
+'<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('archiveTitle')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
 (prev?'<a class="btn btn--ghost" href="#/post/'+prev.number+'">← '+esc(prev.title)+'</a>':'<span></span>')+
 (next?'<a class="btn btn--ghost" href="#/post/'+next.number+'">'+esc(next.title)+' →</a>':'<span></span>')+'</div>'+
-(rel.length?'<div class="rel"><b>相关文章</b><div class="chips">'+rel.map(r=>'<a class="chip" href="#/post/'+r.number+'">'+esc(r.title)+'</a>').join('')+'</div></div>':'')+
+(rel.length?'<div class="rel"><b>'+t('related')+'</b><div class="chips">'+rel.map(r=>'<a class="chip" href="#/post/'+r.number+'">'+esc(r.title)+'</a>').join('')+'</div></div>':'')+
 '</footer></article>'+
 '<section class="comment-section"><h2 class="comment-title">'+t('comments')+'</h2><div id="utterances-box" class="utterances-box"></div></section>';
 $('.post-main',view).appendChild(body);
@@ -149,9 +149,9 @@ view.innerHTML='<h1 class="page-title">'+esc(title)+'</h1>'+emptyHTML('尚未创
 return;
 }
 const body=renderMD(issue.body||'');
-view.innerHTML='<nav class="crumb"><a href="#/">← 全部文章</a></nav>'+
+view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(issue.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(issue.updated_at)+'</time><span>同步自 Issue #'+issue.number+'</span></div></header>'+
+'<div class="meta"><time>'+fmtDate(issue.updated_at)+'</time><span>'+t('syncIssue')+' #'+issue.number+'</span></div></header>'+
 '<div class="post-main meta-body"></div></article>';
 $('.post-main',view).appendChild(body);
 }
@@ -159,10 +159,10 @@ function router(){const h=location.hash||'#/';
 if(h.indexOf('#/post/')===0)return renderPost(+h.slice(7));
 if(h.indexOf('#/tag/')===0)return renderHome(decodeURIComponent(h.slice(6)));
 if(h==='#/tags')return renderTags();
-if(h==='#/about')return renderMeta('meta:about','关于');
-if(h==='#/now')return renderMeta('meta:now','Now');
-if(h==='#/friends')return renderMeta('meta:friends','友链');
 if(h==='#/archive')return renderArchive();
+if(h==='#/about')return renderMeta('meta:about',t('aboutTitle'));
+if(h==='#/now')return renderMeta('meta:now',t('nowTitle'));
+if(h==='#/friends')return renderMeta('meta:friends',t('friendsTitle'));
 return renderHome(null);}
 addEventListener('hashchange',router);
 router();
@@ -214,7 +214,7 @@ if(!viewEl){return;}
 const seen=new WeakSet();
 const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
 function decode(h1){
-const finalText=(typeof getLang==='function'&&getLang()==='en')?t('site'):h1.textContent;
+const finalText=h1.textContent;
 let iteration=0;
 const timer=setInterval(function(){
 h1.textContent=finalText.split('').map(function(c,i){
@@ -222,9 +222,9 @@ if(i<iteration){return finalText[i];}
 if(c===' '){return ' ';}
 return chars[Math.floor(Math.random()*chars.length)];
 }).join('');
-iteration+=0.1;
+iteration+=0.2;
 if(iteration>=finalText.length){clearInterval(timer);h1.textContent=finalText;}
-},200);
+},50);
 }
 function scan(){
 const h1=document.querySelector('.hero h1');
@@ -261,7 +261,7 @@ var box=$('#favList');
 if(!box){return;}
 var a=favs();
 var ps=(typeof window.getPublishedPosts==='function'?window.getPublishedPosts():[]).filter(function(p){return a.indexOf(p.number)>=0;});
-box.innerHTML=ps.length?ps.map(function(p){return '<div class="fav-item"><a href="#/post/'+p.number+'">'+esc(p.title)+'</a><button class="icon-btn" data-fav-rm="'+p.number+'" aria-label="移除">✕</button></div>';}).join(''):'<div class="empty"><p>还没有收藏，点卡片右上角 ☆</p></div>';
+box.innerHTML=ps.length?ps.map(function(p){return '<div class="fav-item"><a href="#/post/'+p.number+'">'+esc(p.title)+'</a><button class="icon-btn" data-fav-rm="'+p.number+'" aria-label="移除">✕</button></div>';}).join(''):'<div class="empty"><p>'+t('noFav')+'</p></div>';
 }
 var EMPTY_EN={'还没有文章，去管理页写第一篇吧。':'No posts yet. Write your first one in admin.','该标签下暂无文章':'No posts under this tag.','还没有任何标签，发布文章时加标签即可':'No tags yet. Add labels when publishing.','还没有文章':'No posts yet.','文章不存在或尚未发布':'Post not found or unpublished.','还没有收藏，点卡片右上角 ☆':'No bookmarks yet. Tap ☆ on a card.'};
 function localize(){
@@ -326,6 +326,7 @@ if(e.target.closest('#zenExit')){document.body.classList.remove('zen');var ze2=$
 var fr=e.target.closest('[data-fav-rm]');
 if(fr){var n2=+fr.getAttribute('data-fav-rm');setFavs(favs().filter(function(x){return x!==n2;}));syncFavs();renderFavDrawer();return;}
 if(e.target.closest('.fav-item a')){var fd=$('#favDrawer');if(fd){fd.hidden=true;}}
+if(e.target.closest('#retryBtn')){CACHE.posts=null;router();}
 });
 var favBtn=$('#favBtn');
 if(favBtn){favBtn.addEventListener('click',function(){renderFavDrawer();var fd=$('#favDrawer');if(fd){fd.hidden=false;}});}
@@ -334,6 +335,3 @@ if(favClose){favClose.addEventListener('click',function(){var fd=$('#favDrawer')
 var favDrawer=$('#favDrawer');
 if(favDrawer){favDrawer.addEventListener('click',function(e){if(e.target===favDrawer){favDrawer.hidden=true;}});}
 addEventListener('langchange',function(){window.__statusTried=false;router();});
-document.addEventListener('click',function(e){
-if(e.target.closest('#retryBtn')){CACHE.posts=null;router();}
-});
