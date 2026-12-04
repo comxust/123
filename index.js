@@ -216,7 +216,7 @@ let iteration=0;
 const length=finalText.length;
 
 // 放慢速度：每 50 毫秒跳一次，每次还原 0.2 个字（即 5 帧还原 1 个字）
-const frameRate=50; 
+const frameRate=500; 
 const interval=setInterval(function(){
 h1.textContent=finalText.split('').map(function(char,index){
 if(index<iteration){
