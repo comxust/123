@@ -261,3 +261,20 @@ body.zen .post-body{font-size:18px;line-height:2.15}
 .nav-links a{white-space:nowrap;flex:none}
 .nav-links{flex-wrap:nowrap}
 .brand-name{white-space:nowrap}
+/* ---------- Batch D Bento & 折叠 & PWA ---------- */
+.card--wide{grid-column:1/-1}
+.card--wide .excerpt{-webkit-line-clamp:4}
+@media(max-width:720px){.card--wide{grid-column:auto}}
+.tagmatrix{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;padding:10px 0 26px}
+.tagtile{border:1px solid var(--border);border-radius:14px;padding:16px 14px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--ink);background:var(--card);transition:.15s}
+.tagtile:hover{border-color:var(--accent);transform:translateY(-2px)}
+.tagtile b{line-height:1.2;word-break:break-all}
+.tagtile .cnt{color:var(--muted);font-family:var(--mono);font-size:12px}
+.tagtile--lg{grid-column:span 2;grid-row:span 2;justify-content:center}
+@media(max-width:720px){.tagtile--lg{grid-column:span 2;grid-row:auto}}
+.arch-year-box{border:1px solid var(--border);border-radius:14px;background:var(--card);margin:14px 0;padding:4px 18px}
+.arch-year-box summary{cursor:pointer;list-style:none;display:flex;align-items:baseline;gap:12px;padding:10px 0}
+.arch-year-box summary::-webkit-details-marker{display:none}
+.arch-year-box summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+.arch-year-box:not([open]) summary::after{content:'▸'}
+.arch-count{color:var(--muted);font-size:13px;font-family:var(--mono)}

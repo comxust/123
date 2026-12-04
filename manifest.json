@@ -1,0 +1,11 @@
+{
+  "name": "群星闪耀 · Stars Ablaze",
+  "short_name": "群星闪耀",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#F7F4EE",
+  "theme_color": "#C8401A",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

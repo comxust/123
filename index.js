@@ -10,9 +10,9 @@ function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
 '<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">墨</text></svg><p>'+esc(msg)+'</p></div>';}
-function cardHTML(p,big){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
+function cardHTML(p,big,wide){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
-return '<article class="card'+(big?' card--big':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
+return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
@@ -50,7 +50,7 @@ view.innerHTML='<section class="hero"><h1>'+(typeof getLang==='function'&&getLan
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="'+t('search')+'" aria-label="全文搜索">'+
 (tag?'<a class="btn btn--ghost" href="#/">'+t('clearTag')+'</a>':'')+'</div>'+
-(list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(p=>cardHTML(p,false)).join('')+'</div>'
+(list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(function(p,i){return cardHTML(p,false,i===0&&rest.length>=3);}).join('')+'</div>'
 :emptyHTML(tag?t('noPostsTag'):t('noPosts')));
 const q=$('#q');
 if(q){
@@ -92,8 +92,12 @@ const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
 if(!keys.length){view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1>'+emptyHTML(t('noPostsTag'));return;}
 const max=tc[keys[0]];
 view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1><p class="hero-sub">'+keys.length+' '+t('tags')+' · '+pub.length+' '+t('posts')+'</p>'+
-'<div class="tagcloud">'+keys.map(t=>{const r=tc[t]/max;const size=Math.round(15+r*20);const pct=Math.round(35+r*65);
-return '<a href="#/tag/'+encodeURIComponent(t)+'" style="font-size:'+size+'px;color:color-mix(in srgb, var(--accent) '+pct+'%, var(--muted))">'+esc(t)+'<span class="tag-count">'+tc[t]+'</span></a>';}).join('')+'</div>';}
+'<div class="tagmatrix">'+keys.map(function(tg,i){
+const r=tc[tg]/max;
+const fs=Math.round(16+r*18);
+const lg=(i<2&&keys.length>4);
+return '<a class="tagtile'+(lg?' tagtile--lg':'')+'" href="#/tag/'+encodeURIComponent(tg)+'"><b style="font-size:'+fs+'px">'+esc(tg)+'</b><span class="cnt">'+tc[tg]+' '+t('posts')+'</span></a>';
+}).join('')+'</div>';}
 async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
@@ -103,9 +107,15 @@ tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
 const years=Object.keys(tree).sort((a,b)=>b-a);
 let html='<h1 class="page-title">'+t('archiveTitle')+'</h1><p class="hero-sub">'+pub.length+' '+t('posts')+'</p>'+
 '<div class="arch-nav">'+years.map(y=>'<a href="#y-'+y+'">'+y+'</a>').join('')+'</div>';
-years.forEach(y=>{html+='<section class="arch-year" id="y-'+y+'"><b>'+y+'</b><span class="seal-mini">墨</span></section>';
-Object.keys(tree[y]).sort((a,b)=>b-a).forEach(m=>{html+='<div class="arch-month"><div class="arch-month-name">'+y+' '+t('archiveTitle')+' '+m+'</div>'+
-tree[y][m].map(p=>'<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>').join('')+'</div>';});});
+years.forEach(function(y){
+const yCount=Object.keys(tree[y]).reduce(function(s,m){return s+tree[y][m].length;},0);
+html+='<details class="arch-year-box" id="y-'+y+'" open><summary class="arch-year"><b>'+y+'</b><span class="seal-mini">墨</span><span class="arch-count">'+yCount+' '+t('posts')+'</span></summary>';
+Object.keys(tree[y]).sort((a,b)=>b-a).forEach(function(m){
+html+='<div class="arch-month"><div class="arch-month-name">'+y+' · '+m+'</div>'+
+tree[y][m].map(function(p){return '<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>';}).join('')+'</div>';
+});
+html+='</details>';
+});
 view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));

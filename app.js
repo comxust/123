@@ -491,3 +491,7 @@ dispatchEvent(new CustomEvent('langchange'));
 });
 })();
 applyLang();
+/* ========== Batch D: PWA 注册 ========== */
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
+}
