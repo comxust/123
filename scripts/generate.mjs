@@ -57,7 +57,7 @@ function genFeed(posts) {
   }).join('\n');
   return '<?xml version="1.0" encoding="utf-8"?>\n' +
     '<feed xmlns="http://www.w3.org/2005/Atom">\n' +
-    '  <title>墨与朱印</title>\n' +
+    '  <title>群星闪耀</title>\n' +
     '  <subtitle>以 GitHub Issues 为数据库的纯静态博客</subtitle>\n' +
     '  <link href="' + SITE_URL + '/" rel="alternate" />\n' +
     '  <link href="' + SITE_URL + '/feed.xml" rel="self" />\n' +
@@ -88,14 +88,14 @@ function snapshot(p) {
     mainEntityOfPage: url, url: url
   });
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
-    '<title>' + esc(p.title) + ' · 墨与朱印</title>\n' +
+    '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
     '<meta name="description" content="' + esc(desc) + '">\n' +
     '<link rel="canonical" href="' + spa + '">\n' +
     '<meta property="og:type" content="article">\n' +
     '<meta property="og:title" content="' + esc(p.title) + '">\n' +
     '<meta property="og:description" content="' + esc(desc) + '">\n' +
     '<meta property="og:url" content="' + url + '">\n' +
-    '<meta property="og:site_name" content="墨与朱印">\n' +
+    '<meta property="og:site_name" content="群星闪耀">\n' +
     '<meta property="article:published_time" content="' + esc(p.created_at) + '">\n' +
     '<meta name="twitter:card" content="summary">\n' +
     '<meta name="twitter:title" content="' + esc(p.title) + '">\n' +
@@ -111,7 +111,7 @@ function tagsPage(posts) {
   const counts = {};
   posts.forEach(p => (p.labels || []).forEach(l => { counts[l.name] = (counts[l.name] || 0) + 1; }));
   const spa = SITE_URL + '/index.html#/tags';
-  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n<title>标签 · 墨与朱印</title>\n' +
+  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n<title>标签 · 群星闪耀</title>\n' +
     '<link rel="canonical" href="' + spa + '">\n<script>location.replace("' + spa + '");</script>\n</head>\n<body>\n<h1>标签</h1>\n<ul>\n' +
     Object.keys(counts).map(t => '<li><a href="' + SITE_URL + '/index.html#/tag/' + encodeURIComponent(t) + '">' + esc(t) + ' (' + counts[t] + ')</a></li>').join('\n') +
     '\n</ul>\n</body>\n</html>\n';
