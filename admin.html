@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>群星闪耀时</title>
+<title>博客管理 · 墨与朱印</title>
 <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<link id="hljs-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hljs-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="nav" id="nav">
   <div class="nav-inner">
-    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">内容</span><span class="brand-name">管理</span></a>
+    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">印</span><span class="brand-name">博客管理</span></a>
     <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks">
       <a href="index.html">首页</a>
@@ -44,19 +46,45 @@
     </details>
   </section>
   <section id="adminRoot" hidden>
-    <div class="toolbar">
-      <h2 class="tb-title">文章管理</h2>
-      <select id="filter" class="input" aria-label="筛选文章">
-        <option value="pub">已发布</option><option value="draft">草稿</option><option value="all">全部（含草稿）</option>
-      </select>
-      <button class="btn btn--primary" id="newPost">＋ 新建文章</button>
+    <div class="admin-tabs">
+      <button class="admin-tab active" data-tab="articles" type="button">文章管理</button>
+      <button class="admin-tab" data-tab="import" type="button">批量导入</button>
+      <button class="admin-tab" data-tab="backup" type="button">备份导出</button>
+      <button class="admin-tab" data-tab="dash" type="button">数据看板</button>
     </div>
-    <div id="list"></div>
-    <section id="editor" class="panel" hidden></section>
+    <div id="tab-articles">
+      <div class="toolbar">
+        <h2 class="tb-title">文章管理</h2>
+        <select id="filter" class="input" aria-label="筛选文章">
+          <option value="pub">已发布</option><option value="draft">草稿</option><option value="all">全部（含草稿）</option>
+        </select>
+        <button class="btn btn--primary" id="newPost">＋ 新建文章</button>
+      </div>
+      <div id="list"></div>
+      <section id="editor" class="panel" hidden></section>
+    </div>
+    <div id="tab-import" class="panel" hidden>
+      <h2>批量导入</h2>
+      <p class="muted">多选 .md / .txt 文件：文件名作标题、文件内容作正文，限速顺序发布（约 1 秒/篇）。</p>
+      <div class="field"><input id="impFile" type="file" accept=".md,.markdown,.txt" multiple class="input"></div>
+      <div class="progress-bar"><div></div></div>
+      <button class="btn btn--primary" id="impStart">开始导入</button>
+      <pre id="impLog" class="imp-log"></pre>
+    </div>
+    <div id="tab-backup" class="panel" hidden>
+      <h2>备份导出</h2>
+      <p class="muted">打包全部文章（含草稿）为 zip：每篇输出 Markdown（带 front-matter）+ JSON（含评论与反应），附 index.json 清单。已删除文章不包含。</p>
+      <button class="btn btn--primary" id="bkStart">生成并下载备份</button>
+      <p id="bkStatus" class="muted"></p>
+    </div>
+    <div id="tab-dash" hidden><div id="dashBox"></div></div>
   </section>
 </main>
 <footer class="foot">Powered by GitHub Issues · <a href="index.html">阅读入口</a></footer>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="app.js"></script>
 <script src="admin.js"></script>
 </body>

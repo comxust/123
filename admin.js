@@ -3,63 +3,304 @@ const connectCard=$('#connectCard'),adminRoot=$('#adminRoot'),listBox=$('#list')
 filterSel=$('#filter'),repoInput=$('#repoInput'),tokenInput=$('#tokenInput');
 let POSTS=[],editing=null;
 function showConnect(){connectCard.hidden=false;adminRoot.hidden=true;}
-function showManage(){connectCard.hidden=true;adminRoot.hidden=false;loadList();}
-repoInput.value=lsGet(LS.repo)||DEFAULT_REPO;tokenInput.value=getToken();
-$('#eye').addEventListener('click',()=>{tokenInput.type=tokenInput.type==='password'?'text':'password';});
-$('#clearToken').addEventListener('click',()=>{lsDel(LS.token);tokenInput.value='';toast('已清除本机 Token');showConnect();});
-$('#saveConnect').addEventListener('click',async()=>{
-const r=repoInput.value.trim();if(!/^[^/\s]+\/[^/\s]+$/.test(r))return toast('仓库格式应为 owner/repo','err');
+function showManage(){connectCard.hidden=true;adminRoot.hidden=false;switchTab('articles');loadList();}
+repoInput.value=lsGet(LS.repo)||DEFAULT_REPO;
+tokenInput.value=getToken();
+$('#eye').addEventListener('click',function(){tokenInput.type=tokenInput.type==='password'?'text':'password';});
+$('#clearToken').addEventListener('click',function(){lsDel(LS.token);tokenInput.value='';toast('已清除本机 Token');showConnect();});
+$('#saveConnect').addEventListener('click',async function(){
+const r=repoInput.value.trim();
+if(!/^[^/\s]+\/[^/\s]+$/.test(r)){toast('仓库格式应为 owner/repo','err');return;}
 const t=tokenInput.value.trim();
-if(t){try{await api('/user',{headers:{Authorization:'Bearer '+t}});}catch(e){return toast('Token 校验失败：'+e.message,'err');}}
-try{await api('/repos/'+r);}catch(e){return toast('仓库不可访问：'+e.message,'err');}
-lsSet(LS.repo,r);if(t)lsSet(LS.token,t);toast('已连接');showManage();});
-$('#newPost').addEventListener('click',()=>openEditor(null));
-filterSel.addEventListener('change',()=>renderList());
-async function loadList(){listBox.innerHTML='<div class="sk sk-line w60"></div>';
-try{POSTS=await fetchPosts(getRepo());}catch(e){POSTS=[];toast('加载失败：'+e.message,'err');}
-renderList();}
-function renderList(){const f=filterSel.value;
-let list=POSTS.slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
-if(f==='pub')list=list.filter(p=>!isDraft(p));if(f==='draft')list=list.filter(isDraft);
-listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>这里还没有文章</p></div>';}
-function rowHTML(p){const d=isDraft(p);
+if(t){
+try{await api('/user',{headers:{Authorization:'Bearer '+t}});}catch(e){toast('Token 校验失败: '+e.message,'err');return;}
+}
+try{await api('/repos/'+r);}catch(e){toast('仓库不可访问: '+e.message,'err');return;}
+lsSet(LS.repo,r);
+if(t){lsSet(LS.token,t);}
+toast('已连接');
+showManage();
+});
+function switchTab(name){
+$$('.admin-tab',adminRoot).forEach(function(t){t.classList.toggle('active',t.dataset.tab===name);});
+$('#tab-articles').hidden=(name!=='articles');
+$('#tab-import').hidden=(name!=='import');
+$('#tab-backup').hidden=(name!=='backup');
+$('#tab-dash').hidden=(name!=='dash');
+if(name==='dash'){renderDash();}
+}
+$$('.admin-tab',adminRoot).forEach(function(t){t.addEventListener('click',function(){switchTab(t.dataset.tab);});});
+$('#newPost').addEventListener('click',function(){openEditor(null);});
+filterSel.addEventListener('change',function(){renderList();});
+async function loadList(){
+listBox.innerHTML='<div class="sk sk-line w60"></div>';
+try{POSTS=await fetchPosts(getRepo());}catch(e){POSTS=[];toast('加载失败: '+e.message,'err');}
+renderList();
+}
+function renderList(){
+const f=filterSel.value;
+let list=POSTS.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+if(f==='pub'){list=list.filter(function(p){return !isDraft(p);});}
+if(f==='draft'){list=list.filter(isDraft);}
+listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>这里还没有文章</p></div>';
+}
+function rowHTML(p){
+const d=isDraft(p);
 return '<div class="panel row-card"><div class="row-main">'+
 '<span class="badge '+(d?'badge--draft':'badge--pub')+'">'+(d?'草稿':'已发布')+'</span>'+
 '<h3><a href="index.html#/post/'+p.number+'" target="_blank" rel="noopener">'+esc(p.title)+'</a></h3>'+
 '<div class="meta"><span>#'+p.number+'</span><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span></div></div>'+
 '<div class="row-actions"><button class="btn btn--ghost" data-act="edit" data-n="'+p.number+'">✏️ 编辑</button>'+
 '<button class="btn btn--ghost" data-act="draft" data-n="'+p.number+'">'+(d?'🚀 发布':'📥 转草稿')+'</button>'+
-'<button class="btn btn--danger" data-act="del" data-n="'+p.number+'">🗑 删除</button></div></div>';}
-listBox.addEventListener('click',async ev=>{const b=ev.target.closest('button[data-act]');if(!b)return;
-const n=+b.dataset.n,p=POSTS.find(x=>x.number===n);if(!p)return;
-if(b.dataset.act==='edit')return openEditor(p);
-if(b.dataset.act==='draft'){const toDraft=!isDraft(p);
-let labels=p.labels.map(l=>l.name);labels=toDraft?labels.concat(['draft']):labels.filter(x=>x!=='draft');
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels}});toast(toDraft?'已转为草稿':'已发布');loadList();}catch(e){toast('操作失败：'+e.message,'err');}return;}
-if(b.dataset.act==='del'){if(!confirm('确认删除《'+p.title+'》？将关闭对应 Issue 且不再展示。'))return;
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});toast('已删除');loadList();}catch(e){toast('删除失败：'+e.message,'err');}}});
-function openEditor(p){editing=p;editorBox.hidden=false;
-const tags=p?tagsOf(p).join(', '):'';const pinned=p?isPinned(p):false;
+'<button class="btn btn--danger" data-act="del" data-n="'+p.number+'">🗑 删除</button></div></div>';
+}
+listBox.addEventListener('click',async function(ev){
+const b=ev.target.closest('button[data-act]');
+if(!b){return;}
+const n=+b.dataset.n;
+const p=POSTS.find(function(x){return x.number===n;});
+if(!p){return;}
+if(b.dataset.act==='edit'){openEditor(p);return;}
+if(b.dataset.act==='draft'){
+const toDraft=!isDraft(p);
+let labels=p.labels.map(function(l){return l.name;});
+if(toDraft){labels.push('draft');}else{labels=labels.filter(function(x){return x!=='draft';});}
+try{
+await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});
+toast(toDraft?'已转为草稿':'已发布');
+loadList();
+}catch(e){toast('操作失败: '+e.message,'err');}
+return;
+}
+if(b.dataset.act==='del'){
+if(!confirm('确认删除《'+p.title+'》？将关闭对应 Issue 且不再展示。')){return;}
+try{
+await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});
+toast('已删除');
+loadList();
+}catch(e){toast('删除失败: '+e.message,'err');}
+}
+});
+function draftKey(){return 'admin-draft-'+(editing?editing.number:'new');}
+function readDraft(){
+try{const raw=localStorage.getItem(draftKey());return raw?JSON.parse(raw):null;}catch(e){return null;}
+}
+function clearDraft(){localStorage.removeItem(draftKey());}
+function autosave(){
+const data={t:Date.now(),title:$('#eTitle').value,tags:$('#eTags').value,pin:$('#ePin').checked,body:$('#eBody').value};
+localStorage.setItem(draftKey(),JSON.stringify(data));
+const d=new Date();
+$('#autosave-hint').textContent='✓ 已暂存 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function updatePreview(){
+const box=$('#ePreview');
+const src=$('#eBody').value||'';
+if(window.marked){box.innerHTML=marked.parse(src);}else{box.textContent=src;}
+$$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
+}
+function applyMd(kind){
+const ta=$('#eBody');
+const s=ta.selectionStart;
+const e=ta.selectionEnd;
+const sel=ta.value.slice(s,e);
+let ins='';
+if(kind==='h2'){ins='\n## '+(sel||'小标题')+'\n';}
+else if(kind==='h3'){ins='\n### '+(sel||'小标题')+'\n';}
+else if(kind==='bold'){ins='**'+(sel||'加粗文字')+'**';}
+else if(kind==='italic'){ins='*'+(sel||'斜体文字')+'*';}
+else if(kind==='code'){ins='`'+(sel||'代码')+'`';}
+else if(kind==='pre'){ins='\n```\n'+(sel||'代码块')+'\n```\n';}
+else if(kind==='link'){ins='['+(sel||'链接文字')+'](https://)';}
+else if(kind==='quote'){ins='\n> '+(sel||'引用')+'\n';}
+else if(kind==='list'){ins='\n- '+(sel||'列表项')+'\n';}
+ta.value=ta.value.slice(0,s)+ins+ta.value.slice(e);
+ta.focus();
+ta.selectionStart=ta.selectionEnd=s+ins.length;
+updatePreview();
+autosave();
+}
+function openEditor(p){
+editing=p;
+editorBox.hidden=false;
+const tags=p?tagsOf(p).join(', '):'';
+const pinned=p?isPinned(p):false;
+const saved=readDraft();
+const title=saved?saved.title:(p?p.title:'');
+const tagsV=saved?saved.tags:tags;
+const pin=saved?saved.pin:pinned;
+const body=saved?saved.body:(p?p.body:'');
 editorBox.innerHTML='<h3>'+(p?'编辑文章':'新建文章')+'</h3>'+
-'<div class="field"><label for="eTitle">标题</label><input id="eTitle" class="input" value="'+esc(p?p.title:'')+'"></div>'+
-'<div class="field"><label for="eTags">标签（逗号分隔）</label><input id="eTags" class="input" value="'+esc(tags)+'"></div>'+
-'<div class="field"><label class="check"><input type="checkbox" id="ePin"'+(pinned?' checked':'')+'> 置顶（首页大卡展示）</label></div>'+
-'<div class="field"><label for="eBody">正文（Markdown）</label><textarea id="eBody" class="input input--mono">'+esc(p?p.body:'')+'</textarea></div>'+
+'<div class="field"><label for="eTitle">标题</label><input id="eTitle" class="input" value="'+esc(title)+'"></div>'+
+'<div class="field"><label for="eTags">标签（逗号分隔）</label><input id="eTags" class="input" value="'+esc(tagsV)+'"></div>'+
+'<div class="field"><label class="check"><input type="checkbox" id="ePin"'+(pin?' checked':'')+'> 置顶（首页大卡展示）</label><span id="autosave-hint" class="autosave-hint"></span></div>'+
+'<div class="md-toolbar">'+
+'<button type="button" data-md="h2">H2</button>'+
+'<button type="button" data-md="h3">H3</button>'+
+'<button type="button" data-md="bold">加粗</button>'+
+'<button type="button" data-md="italic">斜体</button>'+
+'<button type="button" data-md="code">行内码</button>'+
+'<button type="button" data-md="pre">代码块</button>'+
+'<button type="button" data-md="link">链接</button>'+
+'<button type="button" data-md="quote">引用</button>'+
+'<button type="button" data-md="list">列表</button>'+
+'</div>'+
+'<div class="editor-split"><textarea id="eBody" class="input input--mono">'+esc(body)+'</textarea><div id="ePreview" class="preview-pane post-body"></div></div>'+
+'<div class="img-tip">插图方法：把图片拖进任意 GitHub Issue 评论框可获得 user-images 链接，复制后以 ![描述](链接) 粘贴到正文。</div>'+
 '<div class="row gap"><button class="btn btn--primary" id="ePub">发布</button>'+
 '<button class="btn btn--ghost" id="eDraft">存为草稿</button>'+
 '<button class="btn btn--ghost" id="eCancel">取消</button></div>';
-$('#eCancel').addEventListener('click',()=>{editorBox.hidden=true;editing=null;});
-$('#ePub').addEventListener('click',()=>save(false));
-$('#eDraft').addEventListener('click',()=>save(true));
-editorBox.scrollIntoView({behavior:'smooth',block:'start'});}
-async function save(asDraft){const title=$('#eTitle').value.trim(),bodyTxt=$('#eBody').value;
-if(!title)return toast('标题不能为空','err');
+$$('.md-toolbar button',editorBox).forEach(function(b){b.addEventListener('click',function(){applyMd(b.dataset.md);});});
+$('#eBody').addEventListener('input',function(){updatePreview();autosave();});
+$('#eTitle').addEventListener('input',autosave);
+$('#eTags').addEventListener('input',autosave);
+$('#ePin').addEventListener('change',autosave);
+$('#eCancel').addEventListener('click',function(){editorBox.hidden=true;editing=null;});
+$('#ePub').addEventListener('click',function(){save(false);});
+$('#eDraft').addEventListener('click',function(){save(true);});
+updatePreview();
+if(saved){
+const d=new Date(saved.t);
+$('#autosave-hint').textContent='已恢复暂存 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+editorBox.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function save(asDraft){
+const title=$('#eTitle').value.trim();
+const bodyTxt=$('#eBody').value;
+if(!title){toast('标题不能为空','err');return;}
 let labels=$('#eTags').value.split(/[,，\s]+/).filter(Boolean);
-if($('#ePin').checked)labels.push('pinned');
-if(asDraft)labels.push('draft');
-labels=[...new Set(labels)];
-try{if(editing){await api('/repos/'+getRepo()+'/issues/'+editing.number,{method:'PATCH',json:{title,body:bodyTxt,labels}});}
-else{await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title,body:bodyTxt,labels}});}
-toast(asDraft?'已存为草稿':'已发布');editorBox.hidden=true;editing=null;loadList();}
-catch(e){toast('保存失败：'+e.message,'err');}}
-if(getToken())showManage();else showConnect();
+if($('#ePin').checked){labels.push('pinned');}
+if(asDraft){labels.push('draft');}
+labels=Array.from(new Set(labels));
+try{
+if(editing){
+await api('/repos/'+getRepo()+'/issues/'+editing.number,{method:'PATCH',json:{title:title,body:bodyTxt,labels:labels}});
+}else{
+await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:bodyTxt,labels:labels}});
+}
+clearDraft();
+toast(asDraft?'已存为草稿':'已发布');
+editorBox.hidden=true;
+editing=null;
+loadList();
+}catch(e){toast('保存失败: '+e.message,'err');}
+}
+$('#impStart').addEventListener('click',async function(){
+const input=$('#impFile');
+const files=Array.from(input.files||[]);
+if(!files.length){toast('请先选择 .md 文件','err');return;}
+const bar=$('#impBar')?$('#impBar'):document.querySelector('#tab-import .progress-bar');
+const fill=bar.firstElementChild;
+const log=$('#impLog');
+log.textContent='';
+let ok=0,fail=0;
+for(let i=0;i<files.length;i++){
+const f=files[i];
+fill.style.width=Math.round(i/files.length*100)+'%';
+const title=f.name.replace(/\.(md|markdown|txt)$/i,'');
+try{
+const text=await f.text();
+await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:text,labels:[]}});
+ok++;
+log.textContent+='✓ '+title+'\n';
+}catch(e){
+fail++;
+log.textContent+='✗ '+title+' : '+e.message+'\n';
+}
+await new Promise(function(r){setTimeout(r,1000);});
+}
+fill.style.width='100%';
+toast('导入完成：成功 '+ok+' / 失败 '+fail);
+input.value='';
+loadList();
+});
+$('#bkStart').addEventListener('click',async function(){
+if(!window.JSZip){toast('JSZip 未加载，请检查网络','err');return;}
+const status=$('#bkStatus');
+status.textContent='正在拉取文章与评论…';
+try{
+const posts=await fetchPosts(getRepo());
+const zip=new JSZip();
+const index=[];
+for(let i=0;i<posts.length;i++){
+const p=posts[i];
+status.textContent='打包 '+(i+1)+'/'+posts.length+'：'+p.title;
+let comments=[];
+let reactions=[];
+try{comments=await api('/repos/'+getRepo()+'/issues/'+p.number+'/comments?per_page=100');}catch(e){}
+try{reactions=await api('/repos/'+getRepo()+'/issues/'+p.number+'/reactions?per_page=100');}catch(e){}
+const slug=String(p.number).padStart(4,'0')+'-'+p.title.replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40);
+const fm='---\ntitle: '+JSON.stringify(p.title)+'\ndate: '+p.created_at+'\nlabels: ['+tagsOf(p).map(function(t){return JSON.stringify(t);}).join(', ')+']\nstate: '+(isDraft(p)?'draft':'published')+'\nnumber: '+p.number+'\n---\n\n';
+zip.file('posts/'+slug+'.md',fm+(p.body||''));
+zip.file('json/'+slug+'.json',JSON.stringify({issue:p,comments:comments,reactions:reactions},null,2));
+index.push({number:p.number,title:p.title,file:slug});
+}
+zip.file('index.json',JSON.stringify(index,null,2));
+const blob=await zip.generateAsync({type:'blob'});
+const a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='blog-backup-'+fmtDate(new Date().toISOString())+'.zip';
+document.body.appendChild(a);
+a.click();
+a.remove();
+status.textContent='备份完成：共 '+posts.length+' 篇';
+toast('备份 zip 已下载');
+}catch(e){
+status.textContent='备份失败: '+e.message;
+toast('备份失败: '+e.message,'err');
+}
+});
+async function renderDash(){
+const box=$('#dashBox');
+box.innerHTML='<div class="sk sk-line w60"></div>';
+let posts;
+try{posts=await fetchPosts(getRepo());}catch(e){box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';return;}
+const pub=posts.filter(function(p){return !isDraft(p);});
+const drafts=posts.filter(isDraft);
+const words=posts.reduce(function(s,p){return s+wordCount(p.body);},0);
+const comments=posts.reduce(function(s,p){return s+p.comments;},0);
+const rxPerPost=[];
+let rxSum=0;
+for(let i=0;i<posts.length;i++){
+const r=await fetchReactions(getRepo(),posts[i].number);
+const sum=Object.keys(r).reduce(function(s,k){return s+r[k];},0);
+rxSum+=sum;
+rxPerPost.push({p:posts[i],sum:sum});
+}
+box.innerHTML='<div class="dash-cards">'+
+dashCard(pub.length,'已发布文章')+dashCard(drafts.length,'草稿')+dashCard(words.toLocaleString(),'总字数')+dashCard(comments,'总评论')+dashCard(rxSum,'总反应')+
+'</div><h3>发文热力 · 近一年</h3><div class="heat-wall" id="heatWall"></div><h3>反应 Top5</h3>'+top5HTML(rxPerPost);
+renderHeat(posts);
+}
+function dashCard(num,label){return '<div class="dash-card"><div class="dash-num">'+num+'</div><div class="dash-label">'+label+'</div></div>';}
+function top5HTML(list){
+const top=list.slice().sort(function(a,b){return b.sum-a.sum;}).filter(function(x){return x.sum>0;}).slice(0,5);
+if(!top.length){return '<div class="empty"><p>暂无反应数据</p></div>';}
+return '<ol class="top5-list">'+top.map(function(x,i){return '<li><span class="top5-rank">'+(i+1)+'</span><a href="index.html#/post/'+x.p.number+'" target="_blank" rel="noopener">'+esc(x.p.title)+'</a><span class="top5-count">'+x.sum+' 个反应</span></li>';}).join('')+'</ol>';
+}
+function renderHeat(posts){
+const wall=$('#heatWall');
+if(!wall){return;}
+const counts={};
+posts.forEach(function(p){const k=fmtDate(p.created_at);counts[k]=(counts[k]||0)+1;});
+const today=new Date();
+const start=new Date(today);
+start.setDate(start.getDate()-364);
+start.setDate(start.getDate()-start.getDay());
+const days=[];
+const cur=new Date(start);
+while(cur<=today){days.push(new Date(cur));cur.setDate(cur.getDate()+1);}
+let html='';
+for(let i=0;i<days.length;i+=7){
+html+='<div class="heat-col">';
+for(let j=i;j<i+7&&j<days.length;j++){
+const k=fmtDate(days[j]);
+const c=counts[k]||0;
+const lv=c===0?'':(c===1?' heat-l1':(c===2?' heat-l2':(c<5?' heat-l3':' heat-l4')));
+html+='<div class="heat-cell'+lv+'" title="'+k+'：'+c+' 篇"></div>';
+}
+html+='</div>';
+}
+wall.innerHTML=html;
+}
+if(getToken()){showManage();}else{showConnect();}
