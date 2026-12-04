@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip-link" href="#main">跳到主要内容</a>
 <header class="nav" id="nav">
   <div class="nav-inner">
     <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name">博客管理</span></a>
@@ -23,10 +24,12 @@
       <a href="admin.html" class="active" aria-current="page">管理</a>
       <button id="themeToggle" class="icon-btn" aria-label="切换暗亮主题">🌙</button>
       <button id="termToggle" class="icon-btn" aria-label="切换终端模式">▮</button>
+      <button id="randBtn" class="icon-btn" aria-label="随机文章">🎲</button>
+      <button id="helpBtn" class="icon-btn" aria-label="快捷键帮助">?</button>
     </nav>
   </div>
 </header>
-<main class="container">
+<main class="container" id="main">
   <section id="connectCard" class="panel" hidden>
     <h2>连接 GitHub</h2>
     <p class="muted">Token 仅保存在当前浏览器 localStorage 中，<b>绝不会</b>写入代码或提交到仓库。</p>
@@ -84,6 +87,21 @@
 </main>
 <footer class="foot">Powered by GitHub Issues · <a href="index.html">阅读入口</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends">友链</a></footer>
 <div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="help-overlay" id="helpOverlay" hidden role="dialog" aria-modal="true" aria-label="键盘快捷键帮助">
+  <div class="help-panel">
+    <h3>键盘快捷键</h3>
+    <ul class="help-list">
+      <li><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd><span>命令面板</span></li>
+      <li><kbd>/</kbd><span>聚焦搜索</span></li>
+      <li><kbd>j</kbd> / <kbd>k</kbd><span>下 / 上一张卡片</span></li>
+      <li><kbd>Enter</kbd><span>打开选中文章</span></li>
+      <li><kbd>t</kbd><span>切换暗亮主题</span></li>
+      <li><kbd>?</kbd><span>打开 / 关闭本帮助</span></li>
+      <li><kbd>Esc</kbd><span>关闭所有弹层</span></li>
+    </ul>
+    <button class="btn btn--ghost" id="helpClose">关闭</button>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>

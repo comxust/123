@@ -80,7 +80,7 @@ function renderCmdKResults(){const q=CMDK.input.value.trim();
 if(!CMDK.items.length){CMDK.results.innerHTML='<div class="cmdk-empty">'+(q?'没有匹配结果':'暂无内容，先发布一篇文章')+'</div>';return;}
 let html='',lastKind='';CMDK.items.forEach((it,i)=>{
 if(it.kind!==lastKind){lastKind=it.kind;html+='<div class="cmdk-group-title">'+(it.kind==='article'?'文章':'快捷动作')+'</div>';}
-html+='<a class="cmdk-item'+(i===CMDK.selected?' selected':'')+'" data-idx="'+i+'" data-href="'+(it.href||'')+'" data-act="'+(it.act||'')+'"><span>'+highlightText(it.title,q)+'</span><span class="sub">'+esc(it.sub)+'</span></a>';});
+html+='<a class="cmdk-item'+(i===CMDK.selected?' selected':'')+'" role="option" aria-selected="'+(i===CMDK.selected)+'" data-idx="'+i+'" data-href="'+(it.href||'')+'" data-act="'+(it.act||'')+'"><span>'+highlightText(it.title,q)+'</span><span class="sub">'+esc(it.sub)+'</span></a>';
 CMDK.results.innerHTML=html;
 CMDK.results.querySelectorAll('.cmdk-item').forEach(el=>{el.addEventListener('click',ev=>{ev.preventDefault();activateItem(+el.dataset.idx);});});}
 function activateItem(i){const it=CMDK.items[i];if(!it)return;
@@ -215,4 +215,154 @@ document.documentElement.style.setProperty('--accent','hsl('+data.hue+', '+data.
 }
 slider.addEventListener('input',function(){val.textContent=slider.value;save();});
 sat.addEventListener('change',save);
+})();
+/* ========== Batch B: 交互与无障碍 ========== */
+(function(){
+var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var hoverable=matchMedia('(hover: hover)').matches;
+var tiltEl=null;
+if(hoverable&&!reduced){
+document.addEventListener('mousemove',function(e){
+var card=(e.target&&e.target.closest)?e.target.closest('.card'):null;
+if(card!==tiltEl){
+if(tiltEl){tiltEl.style.transform='';}
+tiltEl=card;
+}
+if(!card){return;}
+var r=card.getBoundingClientRect();
+var px=(e.clientX-r.left)/r.width-0.5;
+var py=(e.clientY-r.top)/r.height-0.5;
+card.style.transform='perspective(900px) rotateX('+(-py*6).toFixed(2)+'deg) rotateY('+(px*8).toFixed(2)+'deg) translateY(-4px)';
+card.style.setProperty('--gx',((px+0.5)*100).toFixed(1)+'%');
+card.style.setProperty('--gy',((py+0.5)*100).toFixed(1)+'%');
+},{passive:true});
+document.addEventListener('mouseout',function(e){
+if(tiltEl&&!tiltEl.contains(e.relatedTarget)){tiltEl.style.transform='';tiltEl=null;}
+});
+}
+var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){
+es.forEach(function(en){
+if(en.isIntersecting){
+en.target.classList.add('in');
+en.target.style.transitionDelay='';
+io.unobserve(en.target);
+}
+});
+},{threshold:0.06}):null;
+function revealScan(){
+var els=document.querySelectorAll('.card:not([data-rv]),.arch-month:not([data-rv]),.dash-card:not([data-rv])');
+var i=0;
+els.forEach(function(el){
+el.setAttribute('data-rv','1');
+el.classList.add('reveal');
+if(reduced||!io){el.classList.add('in');return;}
+el.style.transitionDelay=(i%6)*70+'ms';
+io.observe(el);
+i++;
+});
+}
+new MutationObserver(revealScan).observe(document.body,{childList:true,subtree:true});
+revealScan();
+var spyTick=false;
+function spy(){
+var links=document.querySelectorAll('.toc a[data-sec]');
+if(!links.length){return;}
+var cur=null;
+links.forEach(function(a){
+var el=document.getElementById(a.getAttribute('data-sec'));
+if(el&&el.getBoundingClientRect().top<=130){cur=a;}
+});
+links.forEach(function(a){a.classList.toggle('active',a===cur);});
+}
+addEventListener('scroll',function(){
+if(spyTick){return;}
+spyTick=true;
+requestAnimationFrame(function(){spyTick=false;spy();});
+},{passive:true});
+var randBtn=$('#randBtn');
+if(randBtn){
+randBtn.addEventListener('click',async function(){
+var ps=(typeof window.getPublishedPosts==='function')?window.getPublishedPosts():[];
+if(!ps.length){
+try{ps=(await fetchPosts(getRepo())).filter(function(p){return !isDraft(p)&&!isMeta(p);});}catch(e){toast('加载失败: '+e.message,'err');return;}
+}
+if(!ps.length){toast('还没有文章','err');return;}
+var p=ps[Math.floor(Math.random()*ps.length)];
+if(location.pathname.indexOf('admin.html')>=0){location.href='index.html#/post/'+p.number;}
+else{location.hash='/post/'+p.number;}
+});
+}
+var help=$('#helpOverlay');
+function openHelp(){if(!help){return;}help.hidden=false;var b=$('#helpClose');if(b){b.focus();}}
+function closeHelp(){if(help){help.hidden=true;}}
+var helpBtn=$('#helpBtn');
+if(helpBtn){helpBtn.addEventListener('click',openHelp);}
+var helpClose=$('#helpClose');
+if(helpClose){helpClose.addEventListener('click',closeHelp);}
+if(help){help.addEventListener('click',function(e){if(e.target===help){closeHelp();}});}
+function trap(container,e){
+var f=container.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex="-1"])');
+if(!f.length){return;}
+var first=f[0];
+var last=f[f.length-1];
+if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+}
+var selIdx=-1;
+function cards(){
+return Array.prototype.slice.call(document.querySelectorAll('#view .card')).filter(function(c){return c.style.display!=='none';});
+}
+function markSel(){
+var cs=cards();
+cs.forEach(function(c,i){c.classList.toggle('kbd-sel',i===selIdx);});
+if(cs[selIdx]){cs[selIdx].scrollIntoView({block:'nearest',behavior:'smooth'});}
+}
+addEventListener('hashchange',function(){selIdx=-1;});
+document.addEventListener('keydown',function(e){
+var t=e.target;
+var editable=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);
+if(e.key==='Escape'){
+closeHelp();
+var cp=$('#customPanel');if(cp){cp.hidden=true;}
+var lb=$('#lightbox');if(lb){lb.hidden=true;}
+var ck=$('#cmdk');if(ck&&!ck.hidden&&typeof closeCmdK==='function'){closeCmdK();}
+selIdx=-1;markSel();
+return;
+}
+if(e.key==='Tab'){
+if(help&&!help.hidden){trap(help,e);return;}
+var ck2=$('#cmdk');if(ck2&&!ck2.hidden){trap(ck2,e);return;}
+var cp2=$('#customPanel');if(cp2&&!cp2.hidden){trap(cp2,e);return;}
+return;
+}
+if(editable||e.metaKey||e.ctrlKey||e.altKey){return;}
+var ck3=$('#cmdk');if(ck3&&!ck3.hidden){return;}
+if(e.key==='?'){
+e.preventDefault();
+if(help&&!help.hidden){closeHelp();}else{openHelp();}
+return;
+}
+if(help&&!help.hidden){return;}
+if(e.key==='t'){var tb=$('#themeToggle');if(tb){tb.click();}return;}
+if(e.key==='/'){
+e.preventDefault();
+var q=$('#q');
+if(q){q.focus();}else if(typeof openCmdK==='function'){openCmdK();}
+return;
+}
+if(e.key==='j'||e.key==='k'){
+var cs=cards();
+if(!cs.length){return;}
+e.preventDefault();
+if(e.key==='j'){selIdx=Math.min(cs.length-1,selIdx+1);}else{selIdx=Math.max(0,selIdx-1);}
+markSel();
+return;
+}
+if(e.key==='Enter'&&selIdx>=0){
+if(t&&t.closest&&t.closest('a,button,input,select,textarea')){return;}
+var cs2=cards();
+var c=cs2[selIdx];
+if(c){var a=c.querySelector('h2 a');if(a){a.click();}}
+}
+});
 })();

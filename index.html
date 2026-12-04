@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip-link" href="#view">跳到主要内容</a>
 <canvas id="starfield" aria-hidden="true"></canvas>
 <div class="progress" id="progress" hidden></div>
 <header class="nav" id="nav">
@@ -29,6 +30,8 @@
       <button id="themeToggle" class="icon-btn" aria-label="切换暗亮主题">🌙</button>
       <button id="termToggle" class="icon-btn" aria-label="切换终端模式">▮</button>
       <button id="customToggle" class="icon-btn" aria-label="主题自定义">🎨</button>
+      <button id="randBtn" class="icon-btn" aria-label="随机文章">🎲</button>
+      <button id="helpBtn" class="icon-btn" aria-label="快捷键帮助">?</button>
     </nav>
   </div>
 </header>
@@ -42,7 +45,7 @@
     <button class="btn btn--ghost" id="customClose">关闭</button>
   </div>
 </div>
-<div class="lightbox" id="lightbox" hidden><img alt="放大查看图片"></div>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-label="图片放大查看"><img alt="放大查看图片"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <button class="totop" id="totop" hidden aria-label="回到顶部">↑</button>
 <div class="cmdk-overlay" id="cmdk" hidden role="dialog" aria-modal="true" aria-label="命令面板">
@@ -50,6 +53,21 @@
     <div class="cmdk-input-row"><span class="icon">🔍</span><input id="cmdk-input" placeholder="搜索文章或命令…"><span class="cmdk-kbd">Esc</span></div>
     <div class="cmdk-results" id="cmdk-results" role="listbox"></div>
     <div class="cmdk-footer"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></div>
+  </div>
+</div>
+<div class="help-overlay" id="helpOverlay" hidden role="dialog" aria-modal="true" aria-label="键盘快捷键帮助">
+  <div class="help-panel">
+    <h3>键盘快捷键</h3>
+    <ul class="help-list">
+      <li><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd><span>命令面板</span></li>
+      <li><kbd>/</kbd><span>聚焦搜索</span></li>
+      <li><kbd>j</kbd> / <kbd>k</kbd><span>下 / 上一张卡片</span></li>
+      <li><kbd>Enter</kbd><span>打开选中文章</span></li>
+      <li><kbd>t</kbd><span>切换暗亮主题</span></li>
+      <li><kbd>?</kbd><span>打开 / 关闭本帮助</span></li>
+      <li><kbd>Esc</kbd><span>关闭所有弹层</span></li>
+    </ul>
+    <button class="btn btn--ghost" id="helpClose">关闭</button>
   </div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
