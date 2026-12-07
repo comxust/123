@@ -361,6 +361,7 @@ if(labels.indexOf('published')<0){labels.push('published');}
 if(penOf(p)&&labels.indexOf('guest')<0){labels.push('guest');}
 var tm=(p.body||'').match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
 if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);}});}
+try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'published',color:'1D76DB'}});}catch(e){}
 var cleanBody=(p.body||'').replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
 try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels,body:cleanBody}});toast(t('approved'));renderGuest();loadList();}catch(err){toast(t('opFail')+err.message,'err');}
 return;
@@ -404,6 +405,8 @@ addEventListener('langchange',applyNavLang);
 (function(){
 if(!getToken()){return;}
 addEventListener('load',async function(){
+if(sessionStorage.getItem('swept')){return;}
+sessionStorage.setItem('swept','1');
 var any=false;
 try{
 var ps=await fetchPosts(getRepo(),true);
@@ -438,4 +441,4 @@ el.textContent=String(n);
 el.hidden=(n===0);
 }catch(e){}
 }
-setInterval(function(){if(!adminRoot.hidden){refreshGuestCount();}},60000);
+setInterval(function(){if(!adminRoot.hidden){refreshGuestCount();}},120000);

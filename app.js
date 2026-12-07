@@ -66,7 +66,7 @@ return list.filter(function(i){return !i.pull_request;});
 const SYS_LABELS=['draft','pinned'];
 const isDraft=i=>i.labels.some(l=>l.name==='draft');
 const isPinned=i=>i.labels.some(l=>l.name==='pinned');
-const tagsOf=i=>i.labels.map(l=>l.name).filter(n=>SYS_LABELS.indexOf(n)<0&&n.indexOf('meta:')!==0&&!STAGES.some(s=>s.id===n)&&n!=='guest'&&n!=='submission');
+const tagsOf=i=>i.labels.map(l=>l.name).filter(n=>SYS_LABELS.indexOf(n)<0&&n.indexOf('meta:')!==0&&!STAGES.some(s=>s.id===n)&&n!=='guest'&&n!=='submission'&&n!=='published');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function wordCount(t){t=t||'';return (t.match(/[\u4e00-\u9fa5]/g)||[]).length+(t.match(/[a-zA-Z0-9_]+/g)||[]).length}
 function readMin(t){return Math.max(1,Math.round(wordCount(t)/400))}
@@ -641,7 +641,7 @@ function resize(){
 w=canvas.width=innerWidth;
 h=canvas.height=innerHeight;
 stars=[];
-const count=Math.min(220,Math.floor((w*h)/9000));
+const count=Math.min(140,Math.floor((w*h)/12000));
 for(let i=0;i<count;i++){
 stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+0.3,a:Math.random()*6.28,s:Math.random()*0.02+0.005});
 }
@@ -658,8 +658,10 @@ ctx.fillStyle='rgba(255,255,255,'+alpha.toFixed(2)+')';
 ctx.fill();
 }
 }
-function loop(){
-if(!document.hidden){
+let last=0;
+function loop(ts){
+if(!document.hidden&&ts-last>33){
+last=ts;
 for(let i=0;i<stars.length;i++){stars[i].a+=stars[i].s;}
 paint();
 }
