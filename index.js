@@ -179,6 +179,8 @@ addEventListener('hashchange',router);
 router();
 /* ========== Batch A: 星空 & 解码（修复版） ========== */
 (function(){
+if(window.__starfield){return;}
+window.__starfield=true;
 const canvas=$('#starfield');
 if(!canvas){return;}
 const ctx=canvas.getContext('2d');
