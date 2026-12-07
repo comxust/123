@@ -116,7 +116,7 @@ CMDK.items=out.concat(filtered);CMDK.selected=CMDK.items.length?0:-1;renderCmdKR
 function renderCmdKResults(){const q=CMDK.input.value.trim();
 if(!CMDK.items.length){CMDK.results.innerHTML='<div class="cmdk-empty">'+(q?'没有匹配结果':'暂无内容，先发布一篇文章')+'</div>';return;}
 let html='',lastKind='';CMDK.items.forEach((it,i)=>{
-if(it.kind!==lastKind){lastKind=it.kind;html+='<div class="cmdk-group-title">'+(it.kind==='article'?'文章':'快捷动作')+'</div>';}
+if(it.kind!==lastKind){lastKind=it.kind;html+='<div class="cmdk-group-title">'+(it.kind==='article'?t('cmdkArticles'):t('cmdkActions'))+'</div>';}
 html+='<a class="cmdk-item'+(i===CMDK.selected?' selected':'')+'" role="option" aria-selected="'+(i===CMDK.selected)+'" data-idx="'+i+'" data-href="'+(it.href||'')+'" data-act="'+(it.act||'')+'"><span>'+highlightText(it.title,q)+'</span><span class="sub">'+esc(it.sub)+'</span></a>';});
 CMDK.results.innerHTML=html;
 CMDK.results.querySelectorAll('.cmdk-item').forEach(el=>{el.addEventListener('click',ev=>{ev.preventDefault();activateItem(+el.dataset.idx);});});}
@@ -200,18 +200,18 @@ const d=Math.floor(diff/864e5);
 const h=Math.floor((diff%864e5)/36e5);
 const m=Math.floor((diff%36e5)/6e4);
 const s=Math.floor((diff%6e4)/1e3);
-hb.textContent='已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒';
+hb.textContent=(getLang()==='en'?'Shining for '+d+'d '+h+'h '+m+'m '+s+'s':'已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒');
 }catch(e){hb.textContent='';}
 }
 let firstDate=null;
 function render(){
-if(!firstDate){hb.textContent='刚刚诞生';return;}
+if(!firstDate){hb.textContent=(getLang()==='en'?'Just born':'刚刚诞生');return;}
 const diff=Date.now()-firstDate.getTime();
 const d=Math.floor(diff/864e5);
 const h=Math.floor((diff%864e5)/36e5);
 const m=Math.floor((diff%36e5)/6e4);
 const s=Math.floor((diff%6e4)/1e3);
-hb.textContent='已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒';
+hb.textContent=(getLang()==='en'?'Shining for '+d+'d '+h+'h '+m+'m '+s+'s':'已闪耀 '+d+'天 '+h+'时 '+m+'分 '+s+'秒');
 }
 (async function(){
 try{
@@ -564,3 +564,62 @@ if(k){b.textContent=t(k);}
 applyNavLang();
 applyLang();
 addEventListener('langchange',applyNavLang);
+/* ========== 全界面中英收尾 ========== */
+Object.assign(I18N.zh,{
+importTitle:'批量导入',importDesc:'多选 .md / .txt 文件：文件名作标题、文件内容作正文，限速顺序发布（约 1 秒/篇）。',importPick:'选择文件',importNone:'未选择文件',importStart:'开始导入',
+backupTitle:'备份导出',backupDesc:'打包全部文章（含草稿）为 zip：每篇输出 Markdown（带 front-matter）+ JSON（含评论与反应），附 index.json 清单。已删除文章不包含。',backupStart:'生成并下载备份',
+dashHeat:'发文热力 · 近一年',dashTop:'反应 Top5',dashNoRx:'暂无反应数据',comments:'评论',reactions:'反应',
+metaEmpty:'尚未创建：在管理页新建文章、标签填 {label}（或直接在 GitHub 建带该标签的 Issue），正文 Markdown 即本页内容。',
+noFav:'还没有收藏，点卡片右上角 ☆',faved:'已收藏',unfaved:'已取消收藏',connected:'已连接',tokenCleared:'已清除本机 Token',deleted:'已删除',saveFail:'保存失败: ',delConfirm:'确认删除《{t}》？将关闭对应 Issue 且不再展示。',
+cmdkArticles:'文章',cmdkActions:'快捷动作'
+});
+Object.assign(I18N.en,{
+importTitle:'Batch Import',importDesc:'Pick .md / .txt files: filename becomes title, content becomes body; rate-limited sequential publishing (~1s each).',importPick:'Choose files',importNone:'No files chosen',importStart:'Start import',
+backupTitle:'Backup & Export',backupDesc:'Zip all posts (incl. drafts): each as Markdown (front-matter) + JSON (comments & reactions), plus index.json. Deleted posts excluded.',backupStart:'Generate & download',
+dashHeat:'Posting heat · last year',dashTop:'Top 5 reactions',dashNoRx:'No reactions yet',comments:'Comments',reactions:'Reactions',
+metaEmpty:'Not created yet: publish a post labeled {label} in admin (or open a GitHub issue with that label); its Markdown body becomes this page.',
+noFav:'No bookmarks yet. Tap ☆ on a card.',faved:'Bookmarked',unfaved:'Bookmark removed',connected:'Connected',tokenCleared:'Local token cleared',deleted:'Deleted',saveFail:'Save failed: ',delConfirm:'Delete "{t}"? The issue will be closed and hidden.',
+cmdkArticles:'Articles',cmdkActions:'Quick actions'
+});
+function unit(n,kind){
+var en=getLang()==='en';
+if(kind==='tag'){return en?(n+' '+(n===1?'tag':'tags')):(n+' 个标签');}
+return en?(n+' '+(n===1?'post':'posts')):(n+' 篇');
+}
+function sweepStatic(){
+var pairs=[
+['键盘快捷键','Keyboard shortcuts'],['命令面板','Command palette'],['聚焦搜索','Focus search'],['下 / 上一张卡片','Next / previous card'],['打开选中文章','Open selected post'],['切换暗亮主题','Toggle dark / light'],['打开 / 关闭本帮助','Open / close this help'],['关闭所有弹层','Close all overlays'],
+['主题自定义','Theme customizer'],['主色色相 (0-360)','Accent hue (0-360)'],['降低饱和度（柔和模式）','Desaturate (soft mode)'],['我的收藏','My bookmarks'],['退出沉浸','Exit zen'],['关闭','Close']
+];
+var toEn={},toZh={};
+pairs.forEach(function(p){toEn[p[0]]=p[1];toZh[p[1]]=p[0];});
+var map=getLang()==='en'?toEn:toZh;
+['.help-panel','.custom-inner','.fav-panel','#zenExit'].forEach(function(sel){
+var root=document.querySelector(sel);
+if(!root){return;}
+var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
+var nodes=[];
+while(walker.nextNode()){nodes.push(walker.currentNode);}
+nodes.forEach(function(n){
+if(n.parentElement&&n.parentElement.closest('.fav-item,a')){return;}
+var v=n.nodeValue.trim();
+if(map[v]){n.nodeValue=n.nodeValue.replace(v,map[v]);}
+});
+});
+}
+sweepStatic();
+addEventListener('langchange',sweepStatic);
+var impFile=$('#impFile');
+if(impFile){
+impFile.addEventListener('change',function(){
+var nm=$('#impNames');
+if(!nm){return;}
+var fs=Array.from(impFile.files||[]);
+nm.textContent=fs.length?fs.map(function(f){return f.name;}).join(', '):t('importNone');
+});
+}
+addEventListener('langchange',function(){
+var nm=$('#impNames');
+var f=$('#impFile');
+if(nm&&f&&!(f.files||[]).length){nm.textContent=t('importNone');}
+});

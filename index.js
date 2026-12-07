@@ -91,12 +91,12 @@ const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p)
 const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
 if(!keys.length){view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1>'+emptyHTML(t('noPostsTag'));return;}
 const max=tc[keys[0]];
-view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1><p class="hero-sub">'+keys.length+' '+t('tags')+' · '+pub.length+' '+t('posts')+'</p>'+
+view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1><p class="hero-sub">'+unit(keys.length,'tag')+' · '+unit(pub.length,'post')+'</p>'+
 '<div class="tagmatrix">'+keys.map(function(tg,i){
 const r=tc[tg]/max;
-const fs=Math.round(16+r*18);
+const fs=Math.round(15+r*9);
 const lg=(i<2&&keys.length>4);
-return '<a class="tagtile'+(lg?' tagtile--lg':'')+'" href="#/tag/'+encodeURIComponent(tg)+'"><b style="font-size:'+fs+'px">'+esc(tg)+'</b><span class="cnt">'+tc[tg]+' '+t('posts')+'</span></a>';
+return '<a class="tagtile'+(lg?' tagtile--lg':'')+'" href="#/tag/'+encodeURIComponent(tg)+'"><b style="font-size:'+fs+'px">'+esc(tg)+'</b><span class="cnt">'+unit(tc[tg],'post')+'</span></a>';
 }).join('')+'</div>';}
 async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
@@ -155,7 +155,7 @@ const list=await api('/repos/'+getRepo()+'/issues?state=open&labels='+encodeURIC
 if(list.length){issue=list[0];}
 }catch(e){view.innerHTML=emptyHTML('加载失败: '+e.message);return;}
 if(!issue){
-view.innerHTML='<h1 class="page-title">'+esc(title)+'</h1>'+emptyHTML('尚未创建：在管理页新建文章、标签填 '+label+'（或直接在 GitHub 建带该标签的 Issue），正文 Markdown 即本页内容。');
+view.innerHTML='<h1 class="page-title">'+esc(title)+'</h1>'+emptyHTML(t('metaEmpty').replace('{label}',label));
 return;
 }
 const body=renderMD(issue.body||'');
@@ -328,7 +328,7 @@ e.preventDefault();
 var n=+f.getAttribute('data-fav');
 var a=favs();
 var i=a.indexOf(n);
-if(i>=0){a.splice(i,1);toast('已取消收藏');}else{a.push(n);toast('已收藏');}
+if(i>=0){a.splice(i,1);toast(t('unfaved'));}else{a.push(n);toast(t('faved'));}
 setFavs(a);syncFavs();renderFavDrawer();
 return;
 }

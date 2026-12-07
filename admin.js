@@ -7,7 +7,7 @@ function showManage(){connectCard.hidden=true;adminRoot.hidden=false;switchTab('
 repoInput.value=lsGet(LS.repo)||DEFAULT_REPO;
 tokenInput.value=getToken();
 $('#eye').addEventListener('click',function(){tokenInput.type=tokenInput.type==='password'?'text':'password';});
-$('#clearToken').addEventListener('click',function(){lsDel(LS.token);tokenInput.value='';toast('已清除本机 Token');showConnect();});
+$('#clearToken').addEventListener('click',function(){lsDel(LS.token);tokeninput.value='';var nm0=$('#impNames');if(nm0){nm0.textContent=t('importNone');}toast(t('tokenCleared'));showConnect();});
 $('#saveConnect').addEventListener('click',async function(){
 const r=repoInput.value.trim();
 if(!/^[^/\s]+\/[^/\s]+$/.test(r)){toast('仓库格式应为 owner/repo','err');return;}
@@ -18,7 +18,7 @@ try{await api('/user',{headers:{Authorization:'Bearer '+t}});}catch(e){toast('To
 try{await api('/repos/'+r);}catch(e){toast('仓库不可访问: '+e.message,'err');return;}
 lsSet(LS.repo,r);
 if(t){lsSet(LS.token,t);}
-toast('已连接');
+toast(t('connected'));
 showManage();
 });
 function switchTab(name){
@@ -69,16 +69,16 @@ try{
 await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});
 toast(toDraft?t('toDraft'):t('toPub'));
 loadList();
-}catch(e){toast('操作失败: '+e.message,'err');}
+}catch(e){toast(t('opFail')+e.message,'err');}
 return;
 }
 if(b.dataset.act==='del'){
-if(!confirm('确认删除《'+p.title+'》？将关闭对应 Issue 且不再展示。')){return;}
+if(!confirm(t('delConfirm').replace('{t}',p.title))){return;}
 try{
 await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});
-toast('已删除');
+toast(t('deleted'));
 loadList();
-}catch(e){toast('删除失败: '+e.message,'err');}
+}catch(e){toast(t('opFail')+e.message,'err');}
 }
 });
 function draftKey(){return 'admin-draft-'+(editing?editing.number:'new');}
@@ -177,7 +177,7 @@ editorBox.scrollIntoView({behavior:'smooth',block:'start'});
 async function save(asDraft){
 const title=$('#eTitle').value.trim();
 const bodyTxt=$('#eBody').value;
-if(!title){toast('标题不能为空','err');return;}
+if(!title){toast(t('needTitle'),'err');return;}
 let labels=$('#eTags').value.split(/[,，\s]+/).filter(Boolean);
 if($('#ePin').checked){labels.push('pinned');}
 labels=labels.filter(function(x){return !STAGES.some(function(s){return s.id===x;});});
@@ -195,7 +195,7 @@ toast(asDraft?t('draft'):t('published'));
 editorBox.hidden=true;
 editing=null;
 loadList();
-}catch(e){toast('保存失败: '+e.message,'err');}
+}catch(e){toast(t('saveFail')+e.message,'err');}
 }
 $('#impStart').addEventListener('click',async function(){
 const input=$('#impFile');
@@ -223,7 +223,7 @@ await new Promise(function(r){setTimeout(r,1000);});
 }
 fill.style.width='100%';
 toast('导入完成：成功 '+ok+' / 失败 '+fail);
-input.value='';
+input.value='';var nm0=$('#impNames');if(nm0){nm0.textContent=t('importNone');}
 loadList();
 });
 $('#bkStart').addEventListener('click',async function(){
@@ -280,14 +280,14 @@ rxSum+=sum;
 rxPerPost.push({p:posts[i],sum:sum});
 }
 box.innerHTML='<div class="dash-cards">'+
-dashCard(pub.length,t('posts'))+dashCard(drafts.length,t('draft'))+dashCard(words.toLocaleString(),t('words'))+dashCard(comments,'评论')+dashCard(rxSum,'反应')+
-'</div><h3>发文热力 · 近一年</h3><div class="heat-wall" id="heatWall"></div><h3>反应 Top5</h3>'+top5HTML(rxPerPost);
+dashCard(pub.length,t('posts'))+dashCard(drafts.length,t('draft'))+dashCard(words.toLocaleString(),t('words'))+dashCard(comments,t('comments'))+dashCard(rxSum,t('reactions'))+
+'</div><h3>'+t('dashHeat')+'</h3><div class="heat-wall" id="heatWall"></div><h3>'+t('dashTop')+'</h3>'+top5HTML(rxPerPost);
 renderHeat(posts);
 }
 function dashCard(num,label){return '<div class="dash-card"><div class="dash-num">'+num+'</div><div class="dash-label">'+label+'</div></div>';}
 function top5HTML(list){
 const top=list.slice().sort(function(a,b){return b.sum-a.sum;}).filter(function(x){return x.sum>0;}).slice(0,5);
-if(!top.length){return '<div class="empty"><p>暂无反应数据</p></div>';}
+if(!top.length){return '<div class="empty"><p>'+t('dashNoRx')+'</p></div>';}
 return '<ol class="top5-list">'+top.map(function(x,i){return '<li><span class="top5-rank">'+(i+1)+'</span><a href="index.html#/post/'+x.p.number+'" target="_blank" rel="noopener">'+esc(x.p.title)+'</a><span class="top5-count">'+x.sum+' 个反应</span></li>';}).join('')+'</ol>';
 }
 function renderHeat(posts){

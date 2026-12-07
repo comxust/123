@@ -73,17 +73,17 @@
       <section id="editor" class="panel" hidden></section>
     </div>
     <div id="tab-import" class="panel" hidden>
-      <h2>批量导入</h2>
-      <p class="muted">多选 .md / .txt 文件：文件名作标题、文件内容作正文，限速顺序发布（约 1 秒/篇）。</p>
-      <div class="field"><input id="impFile" type="file" accept=".md,.markdown,.txt" multiple class="input"></div>
+      <h2 data-i18n="importTitle">批量导入</h2>
+      <p class="muted" data-i18n="importDesc">多选 .md / .txt 文件：文件名作标题、文件内容作正文，限速顺序发布（约 1 秒/篇）。</p>
+      <div class="field file-field"><input id="impFile" type="file" accept=".md,.markdown,.txt" multiple class="file-hidden"><label for="impFile" class="btn btn--ghost" data-i18n="importPick">选择文件</label><span id="impNames" class="muted">未选择文件</span></div>
       <div class="progress-bar"><div></div></div>
-      <button class="btn btn--primary" id="impStart">开始导入</button>
+      <button class="btn btn--primary" id="impStart" data-i18n="importStart">开始导入</button>
       <pre id="impLog" class="imp-log"></pre>
     </div>
     <div id="tab-backup" class="panel" hidden>
-      <h2>备份导出</h2>
-      <p class="muted">打包全部文章（含草稿）为 zip：每篇输出 Markdown（带 front-matter）+ JSON（含评论与反应），附 index.json 清单。已删除文章不包含。</p>
-      <button class="btn btn--primary" id="bkStart">生成并下载备份</button>
+      <h2 data-i18n="backupTitle">备份导出</h2>
+      <p class="muted" data-i18n="backupDesc">打包全部文章（含草稿）为 zip：每篇输出 Markdown（带 front-matter）+ JSON（含评论与反应），附 index.json 清单。已删除文章不包含。</p>
+      <button class="btn btn--primary" id="bkStart" data-i18n="backupStart">生成并下载备份</button>
       <p id="bkStatus" class="muted"></p>
     </div>
     <div id="tab-dash" hidden><div id="dashBox"></div></div>
