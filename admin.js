@@ -367,3 +367,20 @@ addEventListener('langchange',function(){
 if(!$('#tab-guest').hidden){renderGuest();}
 renderList();
 });
+/* ========== 导航/标签页兜底翻译 ========== */
+Object.assign(I18N.zh,{submit:'投稿',guestTab:'投稿箱'});
+Object.assign(I18N.en,{submit:'Submit',guestTab:'Inbox'});
+function applyNavLang(){
+var NAVMAP={'index.html':'home','index.html#/tags':'tags','index.html#/archive':'archive','index.html#/about':'about','index.html#/submit':'submit','admin.html':'admin','data.html':'data'};
+$$('.nav-links a').forEach(function(a){
+var k=NAVMAP[a.getAttribute('href')];
+if(k){a.textContent=t(k);}
+});
+var TABMAP={articles:'articles',import:'import',backup:'backup',dash:'dash',guest:'guestTab'};
+$$('.admin-tab').forEach(function(b){
+var k=TABMAP[b.getAttribute('data-tab')];
+if(k){b.textContent=t(k);}
+});
+}
+applyNavLang();
+addEventListener('langchange',applyNavLang);
