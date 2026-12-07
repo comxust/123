@@ -2,6 +2,13 @@
 const connectCard=$('#connectCard'),adminRoot=$('#adminRoot'),listBox=$('#list'),editorBox=$('#editor'),
 filterSel=$('#filter'),repoInput=$('#repoInput'),tokenInput=$('#tokenInput');
 let POSTS=[],editing=null;
+/* ========== 运行时兜底 ========== */
+function pubOk(p){try{return isPublished(p);}catch(e){return !isDraft(p)&&!isMeta(p)&&!p.labels.some(function(l){return l.name==='submission';});}}
+function unrevOk(p){try{return isUnreviewed(p);}catch(e){return !pubOk(p)&&!isDraft(p)&&!isMeta(p);}}
+try{t('site');}catch(e){window.t=function(k){return k;};}
+try{stageOf({labels:[]});}catch(e){window.stageOf=function(){return null;};}
+try{isGuest({labels:[]});}catch(e){window.isGuest=function(){return false;};}
+try{penOf({body:''});}catch(e){window.penOf=function(){return '';};}
 function showConnect(){connectCard.hidden=false;adminRoot.hidden=true;}
 function showManage(){connectCard.hidden=true;adminRoot.hidden=false;switchTab('articles');loadList();refreshGuestCount();}
 repoInput.value=lsGet(LS.repo)||DEFAULT_REPO;
@@ -44,10 +51,10 @@ const f=filterSel.value;
 let list=POSTS.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
 if(f==='pub'){list=list.filter(isPublished);}
 if(f==='draft'){list=list.filter(isDraft);}
-if(f==='pending'){list=list.filter(isUnreviewed);}
+if(f==='pending'){list=list.filter(unrevOk);}
 listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>'+t('noPosts')+'</p></div>';
 }
-function rowHTML(p){const d=isDraft(p);const pub=isPublished(p);const st=d?'draft':(pub?'pub':'pending');
+function rowHTML(p){const d=isDraft(p);const pub=pubOk(p);const st=d?'draft':(pub?'pub':'pending');
 return '<div class="panel row-card"><div class="row-main">'+
 '<span class="badge '+(st==='pub'?'badge--pub':'badge--draft')+'">'+(st==='draft'?t('draft'):(st==='pub'?t('published'):t('pending')))+'</span>'+
 '<h3><a href="index.html#/post/'+p.number+'" target="_blank" rel="noopener">'+esc(p.title)+'</a></h3>'+
@@ -324,7 +331,7 @@ var box=$('#guestList');
 box.innerHTML='<div class="sk sk-line w60"></div>';
 var posts;
 try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>'+t('loadFail')+esc(e.message)+'</p></div>';return;}
-var pend=posts.filter(isUnreviewed);
+var pend=posts.filter(unrevOk);
 var gc=$('#guestCount');
 if(gc){gc.textContent=String(pend.length);gc.hidden=!pend.length;}
 if(!pend.length){box.innerHTML='<div class="empty"><p>'+t('noPending')+'</p></div>';return;}
@@ -426,7 +433,7 @@ var el=$('#guestCount');
 if(!el){return;}
 try{
 var ps=await fetchPosts(getRepo(),true);
-var n=ps.filter(isUnreviewed).length;
+var n=ps.filter(unrevOk).length;
 el.textContent=String(n);
 el.hidden=(n===0);
 }catch(e){}

@@ -2,6 +2,13 @@
 const view=$('#view');
 const CACHE={posts:null,repo:null};
 const COMMENT_REPO='comxust/123-comments';
+/* ========== 运行时兜底 ========== */
+function pubOk(p){try{return isPublished(p);}catch(e){return !isDraft(p)&&!isMeta(p)&&!p.labels.some(function(l){return l.name==='submission';});}}
+function unrevOk(p){try{return isUnreviewed(p);}catch(e){return !pubOk(p)&&!isDraft(p)&&!isMeta(p);}}
+try{t('site');}catch(e){window.t=function(k){return k;};}
+try{stageOf({labels:[]});}catch(e){window.stageOf=function(){return null;};}
+try{isGuest({labels:[]});}catch(e){window.isGuest=function(){return false;};}
+try{penOf({body:''});}catch(e){window.penOf=function(){return '';};}
 async function loadPosts(force){
 if(!force&&CACHE.posts&&CACHE.repo===getRepo())return CACHE.posts;
 view.innerHTML=skeletonHTML();CACHE.repo=getRepo();CACHE.posts=await fetchPosts(getRepo(),force);return CACHE.posts;}
@@ -18,7 +25,7 @@ return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" d
 '<p class="excerpt">'+esc(ex)+'…</p>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
-window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return isPublished(p);}):[];};
+window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return pubOk(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
 ' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">'+t('signIn')+' →</a></div>';}
 function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
@@ -37,7 +44,7 @@ window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))comment
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p><button class="btn btn--primary" id="retryBtn">重试</button></div>';return;}
-const pub=posts.filter(function(p){return isPublished(p);});
+const pub=posts.filter(function(p){return pubOk(p);});
 const list=(tag?pub.filter(p=>tagsOf(p).indexOf(tag)>=0):pub).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 const words=pub.reduce((s,p)=>s+wordCount(p.body),0);
 const first=pub.length?pub.map(p=>p.created_at).sort()[0]:new Date().toISOString();
@@ -87,7 +94,7 @@ h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';
 }
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(function(p){return isPublished(p);});const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
+const pub=posts.filter(function(p){return pubOk(p);});const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
 if(!keys.length){view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1>'+emptyHTML(t('noPostsTag'));return;}
 const max=tc[keys[0]];
@@ -100,7 +107,7 @@ return '<a class="tagtile'+(lg?' tagtile--lg':'')+'" href="#/tag/'+encodeURIComp
 }).join('')+'</div>';}
 async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(function(p){return isPublished(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+const pub=posts.filter(function(p){return pubOk(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 if(!pub.length){view.innerHTML='<h1 class="page-title">'+t('archiveTitle')+'</h1>'+emptyHTML(t('noPosts'));return;}
 const tree={};pub.forEach(p=>{const d=new Date(p.created_at);const y=d.getFullYear();const m=d.getMonth()+1;
 tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
@@ -118,7 +125,7 @@ html+='</details>';
 });
 view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(function(p){return isPublished(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+const pub=posts.filter(function(p){return pubOk(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
 const p=pub.find(x=>x.number===n);
 if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML(t('noPosts'));return;}
 bindProgress();scrollTo(0,0);
