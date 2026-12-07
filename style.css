@@ -278,3 +278,14 @@ body.zen .post-body{font-size:18px;line-height:2.15}
 .arch-year-box summary::after{content:'▾';margin-left:auto;color:var(--muted)}
 .arch-year-box:not([open]) summary::after{content:'▸'}
 .arch-count{color:var(--muted);font-size:13px;font-family:var(--mono)}
+/* ---------- 访客投稿 ---------- */
+.steps{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}
+.step{flex:1;min-width:150px;border:1px dashed var(--border);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:center;background:var(--card)}
+.step b{width:26px;height:26px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-family:var(--serif)}
+.step span{font-size:13.5px;color:var(--muted)}
+.submit-panel{margin-top:8px}
+.submit-meta{margin:10px 0}
+.submit-done{margin-top:16px;border:1px solid var(--accent);border-radius:12px;padding:16px 18px;background:color-mix(in srgb,var(--accent) 8%,var(--card))}
+.submit-done h3{margin:0 0 8px;font-family:var(--serif)}
+.guest-preview{margin-top:12px;border-top:1px dashed var(--border);padding-top:12px}
+.stage.guest{color:var(--accent);border-color:var(--accent)}

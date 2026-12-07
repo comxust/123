@@ -109,6 +109,7 @@ const actions=[
 {kind:'action',title:'归档页',sub:'#/archive',act:'goto',href:'#/archive'},
 {kind:'action',title:'管理后台',sub:'admin',act:'goto-admin'},
 {kind:'action',title:'透明数据',sub:'data',act:'goto',href:'data.html'},
+{kind:'action',title:'访客投稿',sub:'submit',act:'goto',href:'#/submit'},
 {kind:'action',title:'随机文章',sub:'random',act:'random'}];
 const filtered=q?actions.filter(a=>(a.title+a.sub).toLowerCase().indexOf(q.toLowerCase())>=0):actions;
 CMDK.items=out.concat(filtered);CMDK.selected=CMDK.items.length?0:-1;renderCmdKResults();}
@@ -495,3 +496,9 @@ applyLang();
 if('serviceWorker' in navigator&&location.protocol==='https:'){
 addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});
 }
+/* ========== 访客投稿：公共判定 ========== */
+const PENDING_LABEL='submission';
+const GUEST_LABEL='guest';
+function isPending(i){return i.labels.some(function(l){return l.name===PENDING_LABEL;});}
+function isGuest(i){return i.labels.some(function(l){return l.name===GUEST_LABEL;});}
+function penOf(i){var m=(i.body||'').match(/^<!--\s*投稿人[：:]\s*(.+?)\s*-->/m);return m?m[1].trim():'';}

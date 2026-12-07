@@ -59,6 +59,7 @@
       <button class="admin-tab" data-tab="import" data-i18n="import" type="button">批量导入</button>
       <button class="admin-tab" data-tab="backup" data-i18n="backup" type="button">备份导出</button>
       <button class="admin-tab" data-tab="dash" data-i18n="dash" type="button">数据看板</button>
+      <button class="admin-tab" data-tab="guest" data-i18n="dash" type="Submission">投稿箱</button>
     </div>
     <div id="tab-articles">
       <div class="toolbar">
@@ -86,6 +87,11 @@
       <p id="bkStatus" class="muted"></p>
     </div>
     <div id="tab-dash" hidden><div id="dashBox"></div></div>
+    <div id="tab-guest" class="panel" hidden>
+      <div class="row gap"><h2>投稿箱</h2><button class="btn btn--ghost" id="guestInit">初始化投稿标签</button></div>
+      <p class="muted">访客投稿带 submission 标签，公众不可见；采纳后自动加 guest 标签并公开署名。</p>
+      <div id="guestList"></div>
+    </div>
   </section>
 </main>
 <footer class="foot">Powered by GitHub Issues · <a href="index.html"><span data-i18n="readEntry">阅读入口</span></a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends"><span data-i18n="friends">友链</span></a></footer>

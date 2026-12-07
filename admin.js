@@ -27,7 +27,9 @@ $('#tab-articles').hidden=(name!=='articles');
 $('#tab-import').hidden=(name!=='import');
 $('#tab-backup').hidden=(name!=='backup');
 $('#tab-dash').hidden=(name!=='dash');
+$('#tab-guest').hidden=(name!=='guest');
 if(name==='dash'){renderDash();}
+if(name==='guest'){renderGuest();}
 }
 $$('.admin-tab',adminRoot).forEach(function(t){t.addEventListener('click',function(){switchTab(t.dataset.tab);});});
 $('#newPost').addEventListener('click',function(){openEditor(null);});
@@ -314,3 +316,50 @@ html+='</div>';
 wall.innerHTML=html;
 }
 if(getToken()){showManage();}else{showConnect();}
+/* ========== 投稿箱 ========== */
+async function renderGuest(){
+var box=$('#guestList');
+box.innerHTML='<div class="sk sk-line w60"></div>';
+var posts;
+try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';return;}
+var pend=posts.filter(isPending);
+if(!pend.length){box.innerHTML='<div class="empty"><p>暂无待审投稿</p></div>';return;}
+box.innerHTML=pend.map(function(p){
+return '<div class="panel row-card"><div class="row-main"><span class="badge badge--draft">待审</span><h3>'+esc(p.title)+'</h3><div class="meta"><span>✍️ '+esc(penOf(p)||'访客')+'</span><time>'+fmtDate(p.created_at)+'</time><span>'+wordCount(p.body)+' 字</span></div><div class="guest-preview" id="gp-'+p.number+'" hidden></div></div><div class="row-actions"><button class="btn btn--ghost" data-gact="view" data-n="'+p.number+'">预览</button><button class="btn btn--primary" data-gact="ok" data-n="'+p.number+'">采纳发布</button><button class="btn btn--danger" data-gact="no" data-n="'+p.number+'">拒绝</button></div></div>';
+}).join('');
+}
+document.addEventListener('click',async function(e){
+var b=e.target.closest('button[data-gact]');
+if(!b){return;}
+var n=+b.getAttribute('data-n');
+var act=b.getAttribute('data-gact');
+var p=null;
+try{var posts=await fetchPosts(getRepo());p=posts.find(function(x){return x.number===n;});}catch(err){toast('加载失败: '+err.message,'err');return;}
+if(!p){return;}
+if(act==='view'){
+var box=document.getElementById('gp-'+n);
+if(box){
+if(box.hidden){box.innerHTML='';box.appendChild(renderMD(p.body||''));box.hidden=false;}
+else{box.hidden=true;}
+}
+return;
+}
+if(act==='ok'){
+var labels=p.labels.map(function(l){return l.name;}).filter(function(x){return x!=='submission';});
+if(labels.indexOf('guest')<0){labels.push('guest');}
+try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});toast('已采纳发布');renderGuest();loadList();}catch(err){toast('操作失败: '+err.message,'err');}
+return;
+}
+if(act==='no'){
+if(!confirm('拒绝投稿《'+p.title+'》？将关闭该 Issue。')){return;}
+try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});toast('已拒绝');renderGuest();}catch(err){toast('操作失败: '+err.message,'err');}
+}
+});
+var guestInit=$('#guestInit');
+if(guestInit){
+guestInit.addEventListener('click',async function(){
+try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'submission',color:'FBCA04',description:'访客投稿待审'}});}catch(e){}
+try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'guest',color:'0E8A16',description:'访客已采纳文章'}});}catch(e){}
+toast('投稿标签已就绪');
+});
+}

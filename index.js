@@ -16,9 +16,9 @@ return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" d
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||'访客')+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
-window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}):[];};
+window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
 ' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">'+t('signIn')+' →</a></div>';}
 function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
@@ -37,7 +37,7 @@ window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))comment
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p><button class="btn btn--primary" id="retryBtn">重试</button></div>';return;}
-const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);});
 const list=(tag?pub.filter(p=>tagsOf(p).indexOf(tag)>=0):pub).slice().sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 const words=pub.reduce((s,p)=>s+wordCount(p.body),0);
 const first=pub.length?pub.map(p=>p.created_at).sort()[0]:new Date().toISOString();
@@ -87,7 +87,7 @@ h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';
 }
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);});const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const keys=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]);
 if(!keys.length){view.innerHTML='<h1 class="page-title">'+t('tagsTitle')+'</h1>'+emptyHTML(t('noPostsTag'));return;}
 const max=tc[keys[0]];
@@ -100,7 +100,7 @@ return '<a class="tagtile'+(lg?' tagtile--lg':'')+'" href="#/tag/'+encodeURIComp
 }).join('')+'</div>';}
 async function renderArchive(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);}).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
 if(!pub.length){view.innerHTML='<h1 class="page-title">'+t('archiveTitle')+'</h1>'+emptyHTML(t('noPosts'));return;}
 const tree={};pub.forEach(p=>{const d=new Date(p.created_at);const y=d.getFullYear();const m=d.getMonth()+1;
 tree[y]=tree[y]||{};(tree[y][m]=tree[y][m]||[]).push(p);});
@@ -118,7 +118,7 @@ html+='</details>';
 });
 view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
-const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+const pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
 const p=pub.find(x=>x.number===n);
 if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML(t('noPosts'));return;}
 bindProgress();scrollTo(0,0);
@@ -131,7 +131,7 @@ const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice
 const stg=stageOf(p);
 view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||'访客')+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
 '<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('archiveTitle')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
@@ -169,6 +169,7 @@ function router(){const h=location.hash||'#/';
 if(h.indexOf('#/post/')===0)return renderPost(+h.slice(7));
 if(h.indexOf('#/tag/')===0)return renderHome(decodeURIComponent(h.slice(6)));
 if(h==='#/tags')return renderTags();
+if(h==='#/submit')return renderSubmit();
 if(h==='#/archive')return renderArchive();
 if(h==='#/about')return renderMeta('meta:about',t('aboutTitle'));
 if(h==='#/now')return renderMeta('meta:now',t('nowTitle'));
@@ -345,3 +346,113 @@ if(favClose){favClose.addEventListener('click',function(){var fd=$('#favDrawer')
 var favDrawer=$('#favDrawer');
 if(favDrawer){favDrawer.addEventListener('click',function(e){if(e.target===favDrawer){favDrawer.hidden=true;}});}
 addEventListener('langchange',function(){window.__statusTried=false;router();});
+/* ========== 访客投稿 ========== */
+function readSubmitDraft(){try{var raw=lsGet('guest-draft');return raw?JSON.parse(raw):null;}catch(e){return null;}}
+function writeSubmitDraft(){
+var d={t:Date.now(),pen:$('#sPen').value,title:$('#sTitle').value,tags:$('#sTags').value,body:$('#sBody').value};
+lsSet('guest-draft',JSON.stringify(d));
+var n=new Date();
+var h=$('#sHint');
+if(h){h.textContent='✓ 已暂存 '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+}
+function submitPreview(){
+var box=$('#sPreview');
+var src=$('#sBody').value||'';
+if(window.marked){box.innerHTML=marked.parse(src);}else{box.textContent=src;}
+$$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
+var c=$('#sCount');
+if(c){c.textContent=wordCount(src)+' 字';}
+}
+function submitMd(kind){
+var ta=$('#sBody');
+var s=ta.selectionStart;
+var e=ta.selectionEnd;
+var sel=ta.value.slice(s,e);
+var ins='';
+if(kind==='h2'){ins='\n## '+(sel||'小标题')+'\n';}
+else if(kind==='bold'){ins='**'+(sel||'加粗')+'**';}
+else if(kind==='italic'){ins='*'+(sel||'斜体')+'*';}
+else if(kind==='code'){ins='`'+(sel||'代码')+'`';}
+else if(kind==='pre'){ins='\n```\n'+(sel||'代码块')+'\n```\n';}
+else if(kind==='link'){ins='['+(sel||'链接')+'](https://)';}
+else if(kind==='quote'){ins='\n> '+(sel||'引用')+'\n';}
+else if(kind==='list'){ins='\n- '+(sel||'列表项')+'\n';}
+ta.value=ta.value.slice(0,s)+ins+ta.value.slice(e);
+ta.focus();
+ta.selectionStart=ta.selectionEnd=s+ins.length;
+submitPreview();
+writeSubmitDraft();
+}
+function submitBody(){
+var pen=($('#sPen').value||'').trim()||'访客';
+var tags=($('#sTags').value||'').trim();
+var head='<!-- 投稿人：'+pen+' -->\n';
+if(tags){head+='<!-- 标签：'+tags+' -->\n';}
+return head+'\n'+$('#sBody').value;
+}
+function copyText(txt){
+if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(txt);}
+return new Promise(function(res,rej){
+var ta=document.createElement('textarea');
+ta.value=txt;
+document.body.appendChild(ta);
+ta.select();
+try{document.execCommand('copy');res();}catch(e){rej(e);}
+ta.remove();
+});
+}
+async function renderSubmit(){
+var bar=$('#progress');
+if(bar){bar.hidden=true;}
+scrollTo(0,0);
+var d=readSubmitDraft();
+view.innerHTML='<h1 class="page-title">访客投稿</h1><p class="hero-sub">任何人都可以写文章：在本站起草 → 一键跳转 GitHub 确认 → 站长采纳后公开署名发布。</p>'+
+'<div class="steps"><div class="step"><b>1</b><span>起草与实时预览</span></div><div class="step"><b>2</b><span>GitHub 确认提交</span></div><div class="step"><b>3</b><span>站长采纳发布</span></div></div>'+
+'<section class="panel submit-panel">'+
+'<div class="grid-2"><div class="field"><label for="sPen">笔名</label><input id="sPen" class="input" placeholder="访客" value="'+esc(d?d.pen:'')+'"></div>'+
+'<div class="field"><label for="sTags">标签（逗号分隔，可选）</label><input id="sTags" class="input" value="'+esc(d?d.tags:'')+'"></div></div>'+
+'<div class="field"><label for="sTitle">标题</label><input id="sTitle" class="input" value="'+esc(d?d.title:'')+'"></div>'+
+'<div class="md-toolbar"><button type="button" data-smd="h2">H2</button><button type="button" data-smd="bold">加粗</button><button type="button" data-smd="italic">斜体</button><button type="button" data-smd="code">行内码</button><button type="button" data-smd="pre">代码块</button><button type="button" data-smd="link">链接</button><button type="button" data-smd="quote">引用</button><button type="button" data-smd="list">列表</button></div>'+
+'<div class="editor-split"><textarea id="sBody" class="input input--mono" placeholder="用 Markdown 写正文…">'+esc(d?d.body:'')+'</textarea><div id="sPreview" class="preview-pane post-body"></div></div>'+
+'<div class="row gap submit-meta"><span id="sCount" class="muted">0 字</span><span id="sHint" class="autosave-hint"></span></div>'+
+'<div class="row gap"><button class="btn btn--primary" id="sGo">去 GitHub 提交 →</button><button class="btn btn--ghost" id="sCopy">复制全文</button><button class="btn btn--ghost" id="sDown">下载 .md</button><button class="btn btn--danger" id="sClear">清空草稿</button></div>'+
+'<div class="submit-done" id="sDone" hidden><h3>已打开 GitHub 提交页</h3><p class="muted">在打开的页面检查内容并点击 <b>Submit new issue</b>；站长会在管理页「投稿箱」采纳，采纳后文章出现在首页并署名你的笔名。</p><a class="btn btn--ghost" href="#/">返回首页</a></div>'+
+'</section>';
+$$('.md-toolbar button',view).forEach(function(b){b.addEventListener('click',function(){submitMd(b.getAttribute('data-smd'));});});
+['sPen','sTitle','sTags'].forEach(function(id){$('#'+id).addEventListener('input',writeSubmitDraft);});
+$('#sBody').addEventListener('input',function(){submitPreview();writeSubmitDraft();});
+$('#sCopy').addEventListener('click',function(){copyText(submitBody()).then(function(){toast('全文已复制');}).catch(function(){toast('复制失败','err');});});
+$('#sDown').addEventListener('click',function(){
+var blob=new Blob([submitBody()],{type:'text/markdown'});
+var a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download=($('#sTitle').value||'guest-post')+'.md';
+document.body.appendChild(a);
+a.click();
+a.remove();
+});
+$('#sClear').addEventListener('click',function(){lsDel('guest-draft');renderSubmit();toast('草稿已清空');});
+$('#sGo').addEventListener('click',function(){
+var title=($('#sTitle').value||'').trim();
+var body=$('#sBody').value||'';
+if(!title){toast('标题不能为空','err');return;}
+if(!body.trim()){toast('正文不能为空','err');return;}
+var full=submitBody();
+var base='https://github.com/'+getRepo()+'/issues/new?labels='+encodeURIComponent('submission')+'&title='+encodeURIComponent(title);
+var url=base+'&body='+encodeURIComponent(full);
+if(url.length>6000){
+copyText(full).then(function(){toast('正文过长：已复制，请在 GitHub 正文框粘贴');}).catch(function(){});
+window.open(base,'_blank');
+}else{
+window.open(url,'_blank');
+}
+var done=$('#sDone');
+if(done){done.hidden=false;done.scrollIntoView({behavior:'smooth',block:'nearest'});}
+});
+submitPreview();
+if(d){
+var n=new Date(d.t);
+var h=$('#sHint');
+if(h){h.textContent='已恢复暂存 '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+}
+}
