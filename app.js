@@ -590,12 +590,12 @@ function sweepStatic(){
 var pairs=[
 ['键盘快捷键','Keyboard shortcuts'],['命令面板','Command palette'],['聚焦搜索','Focus search'],['下 / 上一张卡片','Next / previous card'],['打开选中文章','Open selected post'],['切换暗亮主题','Toggle dark / light'],['打开 / 关闭本帮助','Open / close this help'],['关闭所有弹层','Close all overlays'],
 ['主题自定义','Theme customizer'],['主色色相 (0-360)','Accent hue (0-360)'],['降低饱和度（柔和模式）','Desaturate (soft mode)'],['我的收藏','My bookmarks'],['退出沉浸','Exit zen'],['关闭','Close'],
-['批量导入','Batch Import'],['多选 .md / .txt 文件：文件名作标题、文件内容作正文，限速顺序发布（约 1 秒/篇）。','Pick .md / .txt files: filename becomes title, content becomes body; rate-limited sequential publishing (~1s each).'],['选择文件','Choose files'],['未选择文件','No files chosen'],['开始导入','Start import'],['备份导出','Backup & Export'],['打包全部文章（含草稿）为 zip：每篇输出 Markdown（带 front-matter）+ JSON（含评论与反应），附 index.json 清单。已删除文章不包含。','Zip all posts (incl. drafts): each as Markdown (front-matter) + JSON (comments & reactions), plus index.json. Deleted posts excluded.'],['生成并下载备份','Generate & download']
+['批量导入','Batch Import'],['多选 .md / .txt 文件：文件名作标题、文件内容作正文，限速顺序发布（约 1 秒/篇）。','Pick .md / .txt files: filename becomes title, content becomes body; rate-limited sequential publishing (~1s each).'],['选择文件','Choose files'],['未选择文件','No files chosen'],['开始导入','Start import'],['备份导出','Backup & Export'],['打包全部文章（含草稿）为 zip：每篇输出 Markdown（带 front-matter）+ JSON（含评论与反应），附 index.json 清单。已删除文章不包含。','Zip all posts (incl. drafts): each as Markdown (front-matter) + JSON (comments & reactions), plus index.json. Deleted posts excluded.'],['生成并下载备份','Generate & download'],['IP 由投稿页自动记录，仅待审期间存在于 Issue 源码；采纳时自动抹除。','IP is captured on the submit page and lives in the issue source only while pending; it is stripped on approval.']
 ];
 var toEn={},toZh={};
 pairs.forEach(function(p){toEn[p[0]]=p[1];toZh[p[1]]=p[0];});
 var map=getLang()==='en'?toEn:toZh;
-['.help-panel','.custom-inner','.fav-panel','#zenExit','#tab-import','#tab-backup'].forEach(function(sel){
+['.help-panel','.custom-inner','.fav-panel','#zenExit','#tab-import','#tab-backup','#tab-guest'].forEach(function(sel){
 var root=document.querySelector(sel);
 if(!root){return;}
 var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null);
@@ -680,3 +680,6 @@ function isPublished(i){return i.labels.some(function(l){return l.name===PUB_LAB
 function isUnreviewed(i){return !isPublished(i)&&!isDraft(i)&&!isMeta(i);}
 Object.assign(I18N.zh,{filterPending:'待审'});
 Object.assign(I18N.en,{filterPending:'Pending'});
+applyLang();
+applyNavLang();
+sweepStatic();
