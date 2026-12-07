@@ -442,3 +442,12 @@ el.hidden=(n===0);
 }catch(e){}
 }
 setInterval(function(){if(!adminRoot.hidden){refreshGuestCount();}},120000);
+/* ========== ipNote 直写 ========== */
+Object.assign(I18N.zh,{ipNote:'IP 由投稿页自动记录，仅待审期间存在于 Issue 源码；采纳时自动抹除。'});
+Object.assign(I18N.en,{ipNote:'IP is captured on the submit page and lives in the issue source only while pending; it is stripped on approval.'});
+function paintIpNote(){
+var el=$('#ipNoteLine');
+if(el){el.textContent=t('ipNote');}
+}
+paintIpNote();
+addEventListener('langchange',paintIpNote);
