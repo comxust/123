@@ -325,7 +325,7 @@ try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="
 var pend=posts.filter(isPending);
 if(!pend.length){box.innerHTML='<div class="empty"><p>'+t('noPending')+'</p></div>';return;}
 box.innerHTML=pend.map(function(p){
-return '<div class="panel row-card"><div class="row-main"><span class="badge badge--draft">'+t('pending')+'</span><h3>'+esc(p.title)+'</h3><div class="meta"><span>✍️ '+esc(penOf(p)||t('guestDefault'))+'</span><time>'+fmtDate(p.created_at)+'</time><span>'+wordCount(p.body)+' '+t('chars')+'</span></div><div class="guest-preview" id="gp-'+p.number+'" hidden></div></div><div class="row-actions"><button class="btn btn--ghost" data-gact="view" data-n="'+p.number+'">'+t('preview')+'</button><button class="btn btn--primary" data-gact="ok" data-n="'+p.number+'">'+t('approve')+'</button><button class="btn btn--danger" data-gact="no" data-n="'+p.number+'">'+t('reject')+'</button></div></div>';
+return '<div class="panel row-card"><div class="row-main"><span class="badge badge--draft">'+t('pending')+'</span><h3>'+esc(p.title)+'</h3><div class="meta"><span>'+esc(penOf(p)||t('guestDefault'))+'</span><span>IP '+esc(ipOf(p)||'-')+'</span><time>'+fmtDate(p.created_at)+'</time><span>'+wordCount(p.body)+' '+t('chars')+'</span></div><div class="guest-preview" id="gp-'+p.number+'" hidden></div></div><div class="row-actions"><button class="btn btn--ghost" data-gact="view" data-n="'+p.number+'">'+t('preview')+'</button><button class="btn btn--primary" data-gact="ok" data-n="'+p.number+'">'+t('approve')+'</button><button class="btn btn--danger" data-gact="no" data-n="'+p.number+'">'+t('reject')+'</button></div></div>';
 }).join('');
 }
 document.addEventListener('click',async function(e){
@@ -347,7 +347,10 @@ return;
 if(act==='ok'){
 var labels=p.labels.map(function(l){return l.name;}).filter(function(x){return x!=='submission';});
 if(labels.indexOf('guest')<0){labels.push('guest');}
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});toast(t('approved'));renderGuest();loadList();}catch(err){toast(t('opFail')+err.message,'err');}
+var tm=(p.body||'').match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
+if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);}});}
+var cleanBody=(p.body||'').replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
+try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels,body:cleanBody}});toast(t('approved'));renderGuest();loadList();}catch(err){toast(t('opFail')+err.message,'err');}
 return;
 }
 if(act==='no'){
@@ -384,3 +387,30 @@ if(k){b.textContent=t(k);}
 }
 applyNavLang();
 addEventListener('langchange',applyNavLang);
+/* ========== 存量投稿清理 ========== */
+(function(){
+if(!getToken()){return;}
+addEventListener('load',async function(){
+var any=false;
+try{
+var ps=await fetchPosts(getRepo(),true);
+for(var i=0;i<ps.length;i++){
+var p=ps[i];
+var b=p.body||'';
+var changed=false;
+var nb=b.replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
+if(nb!==b){changed=true;}
+var labels=p.labels.map(function(l){return l.name;});
+if(isGuest(p)){
+var tm=b.match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
+if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);changed=true;}});}
+}
+if(changed){
+await api('/repos/'+getRepo()+'/issues/'+p.number,{method:'PATCH',json:{body:nb,labels:labels}});
+any=true;
+}
+}
+if(any){loadList();}
+}catch(e){}
+});
+})();

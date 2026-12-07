@@ -11,12 +11,12 @@ function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" widt
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
 '<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">墨</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big,wide){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
-const ex=(p.body||'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
+const ex=(p.body||'').replace(/<!--[\s\S]*?-->/g,'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
 return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
@@ -131,7 +131,7 @@ const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice
 const stg=stageOf(p);
 view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
 '<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('archiveTitle')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
@@ -383,11 +383,12 @@ ta.selectionStart=ta.selectionEnd=s+ins.length;
 submitPreview();
 writeSubmitDraft();
 }
-function submitBody(){
+function submitBody(ip){
 var pen=($('#sPen').value||'').trim()||t('guestDefault');
 var tags=($('#sTags').value||'').trim();
 var head='<!-- 投稿人：'+pen+' -->\n';
 if(tags){head+='<!-- 标签：'+tags+' -->\n';}
+if(ip){head+='<!-- IP：'+ip+' -->\n';}
 return head+'\n'+$('#sBody').value;
 }
 function copyText(txt){
@@ -432,12 +433,21 @@ a.click();
 a.remove();
 });
 $('#sClear').addEventListener('click',function(){lsDel('guest-draft');renderSubmit();toast(t('draftCleared'));});
-$('#sGo').addEventListener('click',function(){
+$('#sGo').addEventListener('click',async function(){
 var title=($('#sTitle').value||'').trim();
 var body=$('#sBody').value||'';
 if(!title){toast(t('needTitle'),'err');return;}
 if(!body.trim()){toast(t('needBody'),'err');return;}
-var full=submitBody();
+var ip='';
+try{
+var ctl=new AbortController();
+var tm=setTimeout(function(){ctl.abort();},3000);
+var r=await fetch('https://api.ipify.org?format=json',{signal:ctl.signal});
+clearTimeout(tm);
+var j=await r.json();
+ip=j.ip||'';
+}catch(e){}
+var full=submitBody(ip);
 var base='https://github.com/'+getRepo()+'/issues/new?labels='+encodeURIComponent('submission')+'&title='+encodeURIComponent(title);
 var url=base+'&body='+encodeURIComponent(full);
 if(url.length>6000){

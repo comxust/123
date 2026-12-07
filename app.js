@@ -66,7 +66,7 @@ return list.filter(function(i){return !i.pull_request;});
 const SYS_LABELS=['draft','pinned'];
 const isDraft=i=>i.labels.some(l=>l.name==='draft');
 const isPinned=i=>i.labels.some(l=>l.name==='pinned');
-const tagsOf=i=>i.labels.map(l=>l.name).filter(n=>SYS_LABELS.indexOf(n)<0&&n.indexOf('meta:')!==0&&!STAGES.some(s=>s.id===n));
+const tagsOf=i=>i.labels.map(l=>l.name).filter(n=>SYS_LABELS.indexOf(n)<0&&n.indexOf('meta:')!==0&&!STAGES.some(s=>s.id===n)&&n!=='guest'&&n!=='submission');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function wordCount(t){t=t||'';return (t.match(/[\u4e00-\u9fa5]/g)||[]).length+(t.match(/[a-zA-Z0-9_]+/g)||[]).length}
 function readMin(t){return Math.max(1,Math.round(wordCount(t)/400))}
@@ -623,3 +623,7 @@ var nm=$('#impNames');
 var f=$('#impFile');
 if(nm&&f&&!(f.files||[]).length){nm.textContent=t('importNone');}
 });
+/* ========== 投稿 IP ========== */
+function ipOf(i){var m=(i.body||'').match(/^<!--\s*IP[：:]\s*(.+?)\s*-->/m);return m?m[1].trim():'';}
+Object.assign(I18N.zh,{ipNote:'IP 由投稿页自动记录，仅待审期间存在于 Issue 源码；采纳时自动抹除。'});
+Object.assign(I18N.en,{ipNote:'IP is captured on the submit page and lives in the issue source only while pending; it is stripped on approval.'});
