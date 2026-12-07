@@ -109,7 +109,7 @@ const actions=[
 {kind:'action',title:'归档页',sub:'#/archive',act:'goto',href:'#/archive'},
 {kind:'action',title:'管理后台',sub:'admin',act:'goto-admin'},
 {kind:'action',title:'透明数据',sub:'data',act:'goto',href:'data.html'},
-{kind:'action',title:'访客投稿',sub:'submit',act:'goto',href:'#/submit'},
+{kind:'action',title:t('submitTitle'),sub:'submit',act:'goto',href:'#/submit'},
 {kind:'action',title:'随机文章',sub:'random',act:'random'}];
 const filtered=q?actions.filter(a=>(a.title+a.sub).toLowerCase().indexOf(q.toLowerCase())>=0):actions;
 CMDK.items=out.concat(filtered);CMDK.selected=CMDK.items.length?0:-1;renderCmdKResults();}
@@ -502,3 +502,27 @@ const GUEST_LABEL='guest';
 function isPending(i){return i.labels.some(function(l){return l.name===PENDING_LABEL;});}
 function isGuest(i){return i.labels.some(function(l){return l.name===GUEST_LABEL;});}
 function penOf(i){var m=(i.body||'').match(/^<!--\s*投稿人[：:]\s*(.+?)\s*-->/m);return m?m[1].trim():'';}
+/* ========== 投稿功能中英字典 ========== */
+Object.assign(I18N.zh,{
+submit:'投稿',submitTitle:'访客投稿',submitSub:'任何人都可以写文章：在本站起草 → 一键跳转 GitHub 确认 → 站长采纳后公开署名发布。',
+step1:'起草与实时预览',step2:'GitHub 确认提交',step3:'站长采纳发布',
+pen:'笔名',penPh:'访客',tagsOpt:'标签（逗号分隔，可选）',titleLabel:'标题',bodyPh:'用 Markdown 写正文…',
+goGithub:'去 GitHub 提交 →',copyAll:'复制全文',downloadMd:'下载 .md',clearDraft:'清空草稿',
+doneTitle:'已打开 GitHub 提交页',doneDesc:'在打开的页面检查内容并点击 <b>Submit new issue</b>；站长会在管理页「投稿箱」采纳，采纳后文章出现在首页并署名你的笔名。',backHome:'返回首页',
+savedAt:'✓ 已暂存',restoredAt:'已恢复暂存',copied:'全文已复制',copyFail:'复制失败',draftCleared:'草稿已清空',needTitle:'标题不能为空',needBody:'正文不能为空',tooLong:'正文过长：已复制，请在 GitHub 正文框粘贴',guestDefault:'访客',
+guestTab:'投稿箱',guestDesc:'访客投稿带 submission 标签，公众不可见；采纳后自动加 guest 标签并公开署名。',guestInit:'初始化投稿标签',
+pending:'待审',preview:'预览',approve:'采纳发布',reject:'拒绝',noPending:'暂无待审投稿',approved:'已采纳发布',rejected:'已拒绝',rejectConfirm:'拒绝投稿《{t}》？将关闭该 Issue。',labelsReady:'投稿标签已就绪',loadFail:'加载失败: ',opFail:'操作失败: ',
+mdBold:'加粗',mdItalic:'斜体',mdCode:'行内码',mdPre:'代码块',mdLink:'链接',mdQuote:'引用',mdList:'列表'
+});
+Object.assign(I18N.en,{
+submit:'Submit',submitTitle:'Guest Submission',submitSub:'Anyone can write: draft here → confirm on GitHub → publish with your pen name after approval.',
+step1:'Draft & live preview',step2:'Confirm on GitHub',step3:'Editor approves',
+pen:'Pen name',penPh:'Guest',tagsOpt:'Tags (comma separated, optional)',titleLabel:'Title',bodyPh:'Write in Markdown…',
+goGithub:'Submit via GitHub →',copyAll:'Copy all',downloadMd:'Download .md',clearDraft:'Clear draft',
+doneTitle:'GitHub submission page opened',doneDesc:'Review and click <b>Submit new issue</b> on the opened page; the editor approves it in the Inbox, then it appears on the home page with your pen name.',backHome:'Back home',
+savedAt:'✓ Saved',restoredAt:'Restored draft',copied:'Copied',copyFail:'Copy failed',draftCleared:'Draft cleared',needTitle:'Title required',needBody:'Body required',tooLong:'Body too long: copied — paste it into the GitHub body box',guestDefault:'Guest',
+guestTab:'Inbox',guestDesc:'Guest posts carry the submission label and stay hidden; approval adds the guest label and publishes with credit.',guestInit:'Init submission labels',
+pending:'Pending',preview:'Preview',approve:'Approve',reject:'Reject',noPending:'No pending submissions',approved:'Approved & published',rejected:'Rejected',rejectConfirm:'Reject "{t}"? The issue will be closed.',labelsReady:'Labels ready',loadFail:'Load failed: ',opFail:'Operation failed: ',
+mdBold:'Bold',mdItalic:'Italic',mdCode:'Code',mdPre:'Block',mdLink:'Link',mdQuote:'Quote',mdList:'List'
+});
+applyLang();

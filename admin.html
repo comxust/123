@@ -59,7 +59,7 @@
       <button class="admin-tab" data-tab="import" data-i18n="import" type="button">批量导入</button>
       <button class="admin-tab" data-tab="backup" data-i18n="backup" type="button">备份导出</button>
       <button class="admin-tab" data-tab="dash" data-i18n="dash" type="button">数据看板</button>
-      <button class="admin-tab" data-tab="guest" data-i18n="dash" type="Submission">投稿箱</button>
+      <button class="admin-tab" data-tab="guest" data-i18n="guestTab" type="button">投稿箱</button>
     </div>
     <div id="tab-articles">
       <div class="toolbar">
@@ -88,8 +88,8 @@
     </div>
     <div id="tab-dash" hidden><div id="dashBox"></div></div>
     <div id="tab-guest" class="panel" hidden>
-      <div class="row gap"><h2>投稿箱</h2><button class="btn btn--ghost" id="guestInit">初始化投稿标签</button></div>
-      <p class="muted">访客投稿带 submission 标签，公众不可见；采纳后自动加 guest 标签并公开署名。</p>
+      <div class="row gap"><h2 data-i18n="guestTab">投稿箱</h2><button class="btn btn--ghost" id="guestInit" data-i18n="guestInit">初始化投稿标签</button></div>
+      <p class="muted" data-i18n="guestDesc">访客投稿带 submission 标签，公众不可见；采纳后自动加 guest 标签并公开署名。</p>
       <div id="guestList"></div>
     </div>
   </section>

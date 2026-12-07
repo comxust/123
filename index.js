@@ -16,7 +16,7 @@ return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" d
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+esc(ex)+'…</p>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||'访客')+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return !isDraft(p)&&!isMeta(p)&&!isPending(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
@@ -131,7 +131,7 @@ const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice
 const stg=stageOf(p);
 view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||'访客')+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">✍️ '+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
 '<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('archiveTitle')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
@@ -353,7 +353,7 @@ var d={t:Date.now(),pen:$('#sPen').value,title:$('#sTitle').value,tags:$('#sTags
 lsSet('guest-draft',JSON.stringify(d));
 var n=new Date();
 var h=$('#sHint');
-if(h){h.textContent='✓ 已暂存 '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+if(h){h.textContent=t('savedAt')+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
 }
 function submitPreview(){
 var box=$('#sPreview');
@@ -361,7 +361,7 @@ var src=$('#sBody').value||'';
 if(window.marked){box.innerHTML=marked.parse(src);}else{box.textContent=src;}
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
 var c=$('#sCount');
-if(c){c.textContent=wordCount(src)+' 字';}
+if(c){c.textContent=wordCount(src)+' '+t('chars');}
 }
 function submitMd(kind){
 var ta=$('#sBody');
@@ -369,14 +369,14 @@ var s=ta.selectionStart;
 var e=ta.selectionEnd;
 var sel=ta.value.slice(s,e);
 var ins='';
-if(kind==='h2'){ins='\n## '+(sel||'小标题')+'\n';}
-else if(kind==='bold'){ins='**'+(sel||'加粗')+'**';}
-else if(kind==='italic'){ins='*'+(sel||'斜体')+'*';}
-else if(kind==='code'){ins='`'+(sel||'代码')+'`';}
-else if(kind==='pre'){ins='\n```\n'+(sel||'代码块')+'\n```\n';}
-else if(kind==='link'){ins='['+(sel||'链接')+'](https://)';}
-else if(kind==='quote'){ins='\n> '+(sel||'引用')+'\n';}
-else if(kind==='list'){ins='\n- '+(sel||'列表项')+'\n';}
+if(kind==='h2'){ins='\n## '+(sel||'H2')+'\n';}
+else if(kind==='bold'){ins='**'+(sel||t('mdBold'))+'**';}
+else if(kind==='italic'){ins='*'+(sel||t('mdItalic'))+'*';}
+else if(kind==='code'){ins='`'+(sel||t('mdCode'))+'`';}
+else if(kind==='pre'){ins='\n```\n'+(sel||t('mdPre'))+'\n```\n';}
+else if(kind==='link'){ins='['+(sel||t('mdLink'))+'](https://)';}
+else if(kind==='quote'){ins='\n> '+(sel||t('mdQuote'))+'\n';}
+else if(kind==='list'){ins='\n- '+(sel||t('mdList'))+'\n';}
 ta.value=ta.value.slice(0,s)+ins+ta.value.slice(e);
 ta.focus();
 ta.selectionStart=ta.selectionEnd=s+ins.length;
@@ -384,7 +384,7 @@ submitPreview();
 writeSubmitDraft();
 }
 function submitBody(){
-var pen=($('#sPen').value||'').trim()||'访客';
+var pen=($('#sPen').value||'').trim()||t('guestDefault');
 var tags=($('#sTags').value||'').trim();
 var head='<!-- 投稿人：'+pen+' -->\n';
 if(tags){head+='<!-- 标签：'+tags+' -->\n';}
@@ -406,22 +406,22 @@ var bar=$('#progress');
 if(bar){bar.hidden=true;}
 scrollTo(0,0);
 var d=readSubmitDraft();
-view.innerHTML='<h1 class="page-title">访客投稿</h1><p class="hero-sub">任何人都可以写文章：在本站起草 → 一键跳转 GitHub 确认 → 站长采纳后公开署名发布。</p>'+
-'<div class="steps"><div class="step"><b>1</b><span>起草与实时预览</span></div><div class="step"><b>2</b><span>GitHub 确认提交</span></div><div class="step"><b>3</b><span>站长采纳发布</span></div></div>'+
+view.innerHTML='<h1 class="page-title">'+t('submitTitle')+'</h1><p class="hero-sub">'+t('submitSub')+'</p>'+
+'<div class="steps"><div class="step"><b>1</b><span>'+t('step1')+'</span></div><div class="step"><b>2</b><span>'+t('step2')+'</span></div><div class="step"><b>3</b><span>'+t('step3')+'</span></div></div>'+
 '<section class="panel submit-panel">'+
-'<div class="grid-2"><div class="field"><label for="sPen">笔名</label><input id="sPen" class="input" placeholder="访客" value="'+esc(d?d.pen:'')+'"></div>'+
-'<div class="field"><label for="sTags">标签（逗号分隔，可选）</label><input id="sTags" class="input" value="'+esc(d?d.tags:'')+'"></div></div>'+
-'<div class="field"><label for="sTitle">标题</label><input id="sTitle" class="input" value="'+esc(d?d.title:'')+'"></div>'+
-'<div class="md-toolbar"><button type="button" data-smd="h2">H2</button><button type="button" data-smd="bold">加粗</button><button type="button" data-smd="italic">斜体</button><button type="button" data-smd="code">行内码</button><button type="button" data-smd="pre">代码块</button><button type="button" data-smd="link">链接</button><button type="button" data-smd="quote">引用</button><button type="button" data-smd="list">列表</button></div>'+
-'<div class="editor-split"><textarea id="sBody" class="input input--mono" placeholder="用 Markdown 写正文…">'+esc(d?d.body:'')+'</textarea><div id="sPreview" class="preview-pane post-body"></div></div>'+
-'<div class="row gap submit-meta"><span id="sCount" class="muted">0 字</span><span id="sHint" class="autosave-hint"></span></div>'+
-'<div class="row gap"><button class="btn btn--primary" id="sGo">去 GitHub 提交 →</button><button class="btn btn--ghost" id="sCopy">复制全文</button><button class="btn btn--ghost" id="sDown">下载 .md</button><button class="btn btn--danger" id="sClear">清空草稿</button></div>'+
-'<div class="submit-done" id="sDone" hidden><h3>已打开 GitHub 提交页</h3><p class="muted">在打开的页面检查内容并点击 <b>Submit new issue</b>；站长会在管理页「投稿箱」采纳，采纳后文章出现在首页并署名你的笔名。</p><a class="btn btn--ghost" href="#/">返回首页</a></div>'+
+'<div class="grid-2"><div class="field"><label for="sPen">'+t('pen')+'</label><input id="sPen" class="input" placeholder="'+t('penPh')+'" value="'+esc(d?d.pen:'')+'"></div>'+
+'<div class="field"><label for="sTags">'+t('tagsOpt')+'</label><input id="sTags" class="input" value="'+esc(d?d.tags:'')+'"></div></div>'+
+'<div class="field"><label for="sTitle">'+t('titleLabel')+'</label><input id="sTitle" class="input" value="'+esc(d?d.title:'')+'"></div>'+
+'<div class="md-toolbar"><button type="button" data-smd="h2">H2</button><button type="button" data-smd="bold">'+t('mdBold')+'</button><button type="button" data-smd="italic">'+t('mdItalic')+'</button><button type="button" data-smd="code">'+t('mdCode')+'</button><button type="button" data-smd="pre">'+t('mdPre')+'</button><button type="button" data-smd="link">'+t('mdLink')+'</button><button type="button" data-smd="quote">'+t('mdQuote')+'</button><button type="button" data-smd="list">'+t('mdList')+'</button></div>'+
+'<div class="editor-split"><textarea id="sBody" class="input input--mono" placeholder="'+t('bodyPh')+'">'+esc(d?d.body:'')+'</textarea><div id="sPreview" class="preview-pane post-body"></div></div>'+
+'<div class="row gap submit-meta"><span id="sCount" class="muted">0 '+t('chars')+'</span><span id="sHint" class="autosave-hint"></span></div>'+
+'<div class="row gap"><button class="btn btn--primary" id="sGo">'+t('goGithub')+'</button><button class="btn btn--ghost" id="sCopy">'+t('copyAll')+'</button><button class="btn btn--ghost" id="sDown">'+t('downloadMd')+'</button><button class="btn btn--danger" id="sClear">'+t('clearDraft')+'</button></div>'+
+'<div class="submit-done" id="sDone" hidden><h3>'+t('doneTitle')+'</h3><p class="muted">'+t('doneDesc')+'</p><a class="btn btn--ghost" href="#/">'+t('backHome')+'</a></div>'+
 '</section>';
 $$('.md-toolbar button',view).forEach(function(b){b.addEventListener('click',function(){submitMd(b.getAttribute('data-smd'));});});
 ['sPen','sTitle','sTags'].forEach(function(id){$('#'+id).addEventListener('input',writeSubmitDraft);});
 $('#sBody').addEventListener('input',function(){submitPreview();writeSubmitDraft();});
-$('#sCopy').addEventListener('click',function(){copyText(submitBody()).then(function(){toast('全文已复制');}).catch(function(){toast('复制失败','err');});});
+$('#sCopy').addEventListener('click',function(){copyText(submitBody()).then(function(){toast(t('copied'));}).catch(function(){toast(t('copyFail'),'err');});});
 $('#sDown').addEventListener('click',function(){
 var blob=new Blob([submitBody()],{type:'text/markdown'});
 var a=document.createElement('a');
@@ -431,17 +431,17 @@ document.body.appendChild(a);
 a.click();
 a.remove();
 });
-$('#sClear').addEventListener('click',function(){lsDel('guest-draft');renderSubmit();toast('草稿已清空');});
+$('#sClear').addEventListener('click',function(){lsDel('guest-draft');renderSubmit();toast(t('draftCleared'));});
 $('#sGo').addEventListener('click',function(){
 var title=($('#sTitle').value||'').trim();
 var body=$('#sBody').value||'';
-if(!title){toast('标题不能为空','err');return;}
-if(!body.trim()){toast('正文不能为空','err');return;}
+if(!title){toast(t('needTitle'),'err');return;}
+if(!body.trim()){toast(t('needBody'),'err');return;}
 var full=submitBody();
 var base='https://github.com/'+getRepo()+'/issues/new?labels='+encodeURIComponent('submission')+'&title='+encodeURIComponent(title);
 var url=base+'&body='+encodeURIComponent(full);
 if(url.length>6000){
-copyText(full).then(function(){toast('正文过长：已复制，请在 GitHub 正文框粘贴');}).catch(function(){});
+copyText(full).then(function(){toast(t('tooLong'));}).catch(function(){});
 window.open(base,'_blank');
 }else{
 window.open(url,'_blank');
@@ -453,6 +453,6 @@ submitPreview();
 if(d){
 var n=new Date(d.t);
 var h=$('#sHint');
-if(h){h.textContent='已恢复暂存 '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
+if(h){h.textContent=t('restoredAt')+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
 }
 }

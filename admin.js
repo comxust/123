@@ -321,11 +321,11 @@ async function renderGuest(){
 var box=$('#guestList');
 box.innerHTML='<div class="sk sk-line w60"></div>';
 var posts;
-try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';return;}
+try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>'+t('loadFail')+esc(e.message)+'</p></div>';return;}
 var pend=posts.filter(isPending);
-if(!pend.length){box.innerHTML='<div class="empty"><p>暂无待审投稿</p></div>';return;}
+if(!pend.length){box.innerHTML='<div class="empty"><p>'+t('noPending')+'</p></div>';return;}
 box.innerHTML=pend.map(function(p){
-return '<div class="panel row-card"><div class="row-main"><span class="badge badge--draft">待审</span><h3>'+esc(p.title)+'</h3><div class="meta"><span>✍️ '+esc(penOf(p)||'访客')+'</span><time>'+fmtDate(p.created_at)+'</time><span>'+wordCount(p.body)+' 字</span></div><div class="guest-preview" id="gp-'+p.number+'" hidden></div></div><div class="row-actions"><button class="btn btn--ghost" data-gact="view" data-n="'+p.number+'">预览</button><button class="btn btn--primary" data-gact="ok" data-n="'+p.number+'">采纳发布</button><button class="btn btn--danger" data-gact="no" data-n="'+p.number+'">拒绝</button></div></div>';
+return '<div class="panel row-card"><div class="row-main"><span class="badge badge--draft">'+t('pending')+'</span><h3>'+esc(p.title)+'</h3><div class="meta"><span>✍️ '+esc(penOf(p)||t('guestDefault'))+'</span><time>'+fmtDate(p.created_at)+'</time><span>'+wordCount(p.body)+' '+t('chars')+'</span></div><div class="guest-preview" id="gp-'+p.number+'" hidden></div></div><div class="row-actions"><button class="btn btn--ghost" data-gact="view" data-n="'+p.number+'">'+t('preview')+'</button><button class="btn btn--primary" data-gact="ok" data-n="'+p.number+'">'+t('approve')+'</button><button class="btn btn--danger" data-gact="no" data-n="'+p.number+'">'+t('reject')+'</button></div></div>';
 }).join('');
 }
 document.addEventListener('click',async function(e){
@@ -334,7 +334,7 @@ if(!b){return;}
 var n=+b.getAttribute('data-n');
 var act=b.getAttribute('data-gact');
 var p=null;
-try{var posts=await fetchPosts(getRepo());p=posts.find(function(x){return x.number===n;});}catch(err){toast('加载失败: '+err.message,'err');return;}
+try{var posts=await fetchPosts(getRepo());p=posts.find(function(x){return x.number===n;});}catch(err){toast(t('loadFail')+err.message,'err');return;}
 if(!p){return;}
 if(act==='view'){
 var box=document.getElementById('gp-'+n);
@@ -347,12 +347,12 @@ return;
 if(act==='ok'){
 var labels=p.labels.map(function(l){return l.name;}).filter(function(x){return x!=='submission';});
 if(labels.indexOf('guest')<0){labels.push('guest');}
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});toast('已采纳发布');renderGuest();loadList();}catch(err){toast('操作失败: '+err.message,'err');}
+try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});toast(t('approved'));renderGuest();loadList();}catch(err){toast(t('opFail')+err.message,'err');}
 return;
 }
 if(act==='no'){
-if(!confirm('拒绝投稿《'+p.title+'》？将关闭该 Issue。')){return;}
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});toast('已拒绝');renderGuest();}catch(err){toast('操作失败: '+err.message,'err');}
+if(!confirm(t('rejectConfirm').replace('{t}',p.title))){return;}
+try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});toast(t('rejected'));renderGuest();}catch(err){toast(t('opFail')+err.message,'err');}
 }
 });
 var guestInit=$('#guestInit');
@@ -360,6 +360,10 @@ if(guestInit){
 guestInit.addEventListener('click',async function(){
 try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'submission',color:'FBCA04',description:'访客投稿待审'}});}catch(e){}
 try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'guest',color:'0E8A16',description:'访客已采纳文章'}});}catch(e){}
-toast('投稿标签已就绪');
+toast(t('labelsReady'));
 });
 }
+addEventListener('langchange',function(){
+if(!$('#tab-guest').hidden){renderGuest();}
+renderList();
+});
