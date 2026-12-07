@@ -288,7 +288,7 @@ function dashCard(num,label){return '<div class="dash-card"><div class="dash-num
 function top5HTML(list){
 const top=list.slice().sort(function(a,b){return b.sum-a.sum;}).filter(function(x){return x.sum>0;}).slice(0,5);
 if(!top.length){return '<div class="empty"><p>'+t('dashNoRx')+'</p></div>';}
-return '<ol class="top5-list">'+top.map(function(x,i){return '<li><span class="top5-rank">'+(i+1)+'</span><a href="index.html#/post/'+x.p.number+'" target="_blank" rel="noopener">'+esc(x.p.title)+'</a><span class="top5-count">'+x.sum+' 个反应</span></li>';}).join('')+'</ol>';
+return '<ol class="top5-list">'+top.map(function(x,i){return '<li><span class="top5-rank">'+(i+1)+'</span><a href="index.html#/post/'+x.p.number+'" target="_blank" rel="noopener">'+esc(x.p.title)+'</a><span class="top5-count">'+x.sum+' '+t('reactions')+'</span></li>';}).join('')+'</ol>';
 }
 function renderHeat(posts){
 const wall=$('#heatWall');
