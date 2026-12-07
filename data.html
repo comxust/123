@@ -40,7 +40,7 @@ box.innerHTML='<div class="sk sk-line w60"></div>';
 try{
 var repo=await cachedGet('/repos/'+getRepo(),300000);
 var posts=await fetchPosts(getRepo());
-var pub=posts.filter(function(p){return !isDraft(p)&&!isMeta(p);});
+var pub=posts.filter(function(p){return isPublished(p);});
 var drafts=posts.filter(isDraft);
 var words=posts.reduce(function(s,p){return s+wordCount(p.body);},0);
 var comments=posts.reduce(function(s,p){return s+p.comments;},0);

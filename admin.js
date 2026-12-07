@@ -42,17 +42,18 @@ renderList();
 function renderList(){
 const f=filterSel.value;
 let list=POSTS.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
-if(f==='pub'){list=list.filter(function(p){return !isDraft(p);});}
+if(f==='pub'){list=list.filter(isPublished);}
 if(f==='draft'){list=list.filter(isDraft);}
+if(f==='pending'){list=list.filter(isUnreviewed);}
 listBox.innerHTML=list.length?list.map(rowHTML).join(''):'<div class="empty"><p>'+t('noPosts')+'</p></div>';
 }
-function rowHTML(p){const d=isDraft(p);
+function rowHTML(p){const d=isDraft(p);const pub=isPublished(p);const st=d?'draft':(pub?'pub':'pending');
 return '<div class="panel row-card"><div class="row-main">'+
-'<span class="badge '+(d?'badge--draft':'badge--pub')+'">'+(d?t('draft'):t('published'))+'</span>'+
+'<span class="badge '+(st==='pub'?'badge--pub':'badge--draft')+'">'+(st==='draft'?t('draft'):(st==='pub'?t('published'):t('pending')))+'</span>'+
 '<h3><a href="index.html#/post/'+p.number+'" target="_blank" rel="noopener">'+esc(p.title)+'</a></h3>'+
 '<div class="meta"><span>#'+p.number+'</span><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span></div></div>'+
 '<div class="row-actions"><button class="btn btn--ghost" data-act="edit" data-n="'+p.number+'">✏️ '+t('edit')+'</button>'+
-'<button class="btn btn--ghost" data-act="draft" data-n="'+p.number+'">'+(d?'🚀 '+t('toPub'):'📥 '+t('toDraft'))+'</button>'+
+'<button class="btn btn--ghost" data-act="draft" data-n="'+p.number+'">'+(pub?'📥 '+t('toDraft'):'🚀 '+t('toPub'))+'</button>'+
 '<button class="btn btn--danger" data-act="del" data-n="'+p.number+'">🗑 '+t('delete')+'</button></div></div>';}
 listBox.addEventListener('click',async function(ev){
 const b=ev.target.closest('button[data-act]');
@@ -64,7 +65,7 @@ if(b.dataset.act==='edit'){openEditor(p);return;}
 if(b.dataset.act==='draft'){
 const toDraft=!isDraft(p);
 let labels=p.labels.map(function(l){return l.name;});
-if(toDraft){labels.push('draft');}else{labels=labels.filter(function(x){return x!=='draft';});}
+if(toDraft){labels.push('draft');labels=labels.filter(function(x){return x!=='published';});}else{labels=labels.filter(function(x){return x!=='draft';});labels.push('published');}
 try{
 await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels}});
 toast(toDraft?t('toDraft'):t('toPub'));
@@ -182,7 +183,8 @@ let labels=$('#eTags').value.split(/[,，\s]+/).filter(Boolean);
 if($('#ePin').checked){labels.push('pinned');}
 labels=labels.filter(function(x){return !STAGES.some(function(s){return s.id===x;});});
 if($('#eStage').value!=='none'){labels.push($('#eStage').value);}
-if(asDraft){labels.push('draft');}
+if(asDraft){labels.push('draft');labels=labels.filter(function(x){return x!=='published';});}
+else{labels.push('published');labels=labels.filter(function(x){return x!=='draft'&&x!=='submission';});}
 labels=Array.from(new Set(labels));
 try{
 if(editing){
@@ -212,7 +214,7 @@ fill.style.width=Math.round(i/files.length*100)+'%';
 const title=f.name.replace(/\.(md|markdown|txt)$/i,'');
 try{
 const text=await f.text();
-await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:text,labels:[]}});
+await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:text,labels:['published']}});
 ok++;
 log.textContent+='✓ '+title+'\n';
 }catch(e){
@@ -267,7 +269,7 @@ const box=$('#dashBox');
 box.innerHTML='<div class="sk sk-line w60"></div>';
 let posts;
 try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>加载失败: '+esc(e.message)+'</p></div>';return;}
-const pub=posts.filter(function(p){return !isDraft(p);});
+const pub=posts.filter(isPublished);
 const drafts=posts.filter(isDraft);
 const words=posts.reduce(function(s,p){return s+wordCount(p.body);},0);
 const comments=posts.reduce(function(s,p){return s+p.comments;},0);
@@ -322,7 +324,7 @@ var box=$('#guestList');
 box.innerHTML='<div class="sk sk-line w60"></div>';
 var posts;
 try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>'+t('loadFail')+esc(e.message)+'</p></div>';return;}
-var pend=posts.filter(isPending);
+var pend=posts.filter(isUnreviewed);
 var gc=$('#guestCount');
 if(gc){gc.textContent=String(pend.length);gc.hidden=!pend.length;}
 if(!pend.length){box.innerHTML='<div class="empty"><p>'+t('noPending')+'</p></div>';return;}
@@ -347,8 +349,9 @@ else{box.hidden=true;}
 return;
 }
 if(act==='ok'){
-var labels=p.labels.map(function(l){return l.name;}).filter(function(x){return x!=='submission';});
-if(labels.indexOf('guest')<0){labels.push('guest');}
+var labels=p.labels.map(function(l){return l.name;}).filter(function(x){return x!=='submission'&&x!=='draft';});
+if(labels.indexOf('published')<0){labels.push('published');}
+if(penOf(p)&&labels.indexOf('guest')<0){labels.push('guest');}
 var tm=(p.body||'').match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
 if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);}});}
 var cleanBody=(p.body||'').replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
@@ -365,6 +368,7 @@ if(guestInit){
 guestInit.addEventListener('click',async function(){
 try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'submission',color:'FBCA04',description:'访客投稿待审'}});}catch(e){}
 try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'guest',color:'0E8A16',description:'访客已采纳文章'}});}catch(e){}
+try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'published',color:'1D76DB',description:'站长已发布'}});}catch(e){}
 toast(t('labelsReady'));
 });
 }
@@ -422,7 +426,7 @@ var el=$('#guestCount');
 if(!el){return;}
 try{
 var ps=await fetchPosts(getRepo(),true);
-var n=ps.filter(isPending).length;
+var n=ps.filter(isUnreviewed).length;
 el.textContent=String(n);
 el.hidden=(n===0);
 }catch(e){}

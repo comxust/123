@@ -671,3 +671,9 @@ addEventListener('mousemove',function(e){mx=(e.clientX-w/2)/w;my=(e.clientY-h/2)
 addEventListener('themechange',paint);
 if(reduced){paint();}else{requestAnimationFrame(loop);}
 })();
+/* ========== 发布白名单 ========== */
+const PUB_LABEL='published';
+function isPublished(i){return i.labels.some(function(l){return l.name===PUB_LABEL;});}
+function isUnreviewed(i){return !isPublished(i)&&!isDraft(i)&&!isMeta(i);}
+Object.assign(I18N.zh,{filterPending:'待审'});
+Object.assign(I18N.en,{filterPending:'Pending'});
