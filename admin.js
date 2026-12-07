@@ -3,7 +3,7 @@ const connectCard=$('#connectCard'),adminRoot=$('#adminRoot'),listBox=$('#list')
 filterSel=$('#filter'),repoInput=$('#repoInput'),tokenInput=$('#tokenInput');
 let POSTS=[],editing=null;
 function showConnect(){connectCard.hidden=false;adminRoot.hidden=true;}
-function showManage(){connectCard.hidden=true;adminRoot.hidden=false;switchTab('articles');loadList();}
+function showManage(){connectCard.hidden=true;adminRoot.hidden=false;switchTab('articles');loadList();refreshGuestCount();}
 repoInput.value=lsGet(LS.repo)||DEFAULT_REPO;
 tokenInput.value=getToken();
 $('#eye').addEventListener('click',function(){tokenInput.type=tokenInput.type==='password'?'text':'password';});
@@ -323,6 +323,8 @@ box.innerHTML='<div class="sk sk-line w60"></div>';
 var posts;
 try{posts=await fetchPosts(getRepo(),true);}catch(e){box.innerHTML='<div class="empty"><p>'+t('loadFail')+esc(e.message)+'</p></div>';return;}
 var pend=posts.filter(isPending);
+var gc=$('#guestCount');
+if(gc){gc.textContent=String(pend.length);gc.hidden=!pend.length;}
 if(!pend.length){box.innerHTML='<div class="empty"><p>'+t('noPending')+'</p></div>';return;}
 box.innerHTML=pend.map(function(p){
 return '<div class="panel row-card"><div class="row-main"><span class="badge badge--draft">'+t('pending')+'</span><h3>'+esc(p.title)+'</h3><div class="meta"><span>'+esc(penOf(p)||t('guestDefault'))+'</span><span>IP '+esc(ipOf(p)||'-')+'</span><time>'+fmtDate(p.created_at)+'</time><span>'+wordCount(p.body)+' '+t('chars')+'</span></div><div class="guest-preview" id="gp-'+p.number+'" hidden></div></div><div class="row-actions"><button class="btn btn--ghost" data-gact="view" data-n="'+p.number+'">'+t('preview')+'</button><button class="btn btn--primary" data-gact="ok" data-n="'+p.number+'">'+t('approve')+'</button><button class="btn btn--danger" data-gact="no" data-n="'+p.number+'">'+t('reject')+'</button></div></div>';
@@ -414,3 +416,15 @@ if(any){loadList();}
 }catch(e){}
 });
 })();
+/* ========== 投稿计数徽章 ========== */
+async function refreshGuestCount(){
+var el=$('#guestCount');
+if(!el){return;}
+try{
+var ps=await fetchPosts(getRepo(),true);
+var n=ps.filter(isPending).length;
+el.textContent=String(n);
+el.hidden=(n===0);
+}catch(e){}
+}
+setInterval(function(){if(!adminRoot.hidden){refreshGuestCount();}},60000);
