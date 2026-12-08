@@ -103,7 +103,7 @@ $('#autosave-hint').textContent='✓ 已暂存 '+String(d.getHours()).padStart(2
 function updatePreview(){
 const box=$('#ePreview');
 const src=$('#eBody').value||'';
-const raw=window.marked?marked.parse(src):esc(src);
+const raw=window.marked?marked.parse(normalizeImageMD(src)):esc(src);
 box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(src);
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
 if(typeof armImageRetry==='function')armImageRetry(box);
@@ -191,7 +191,7 @@ editorBox.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function save(asDraft){
 const title=$('#eTitle').value.trim();
-let bodyTxt=$('#eBody').value;
+let bodyTxt=normalizeImageMD($('#eBody').value);
 const slugRaw=($('#eSlug').value||'').trim().toLowerCase();
 const slugClean=/^[a-z0-9][a-z0-9-]{0,60}$/.test(slugRaw)?slugRaw:'';
 bodyTxt=bodyTxt.replace(/^<!--\s*slug[：:][^\n]*-->\n?/gmi,'');
@@ -504,7 +504,7 @@ function compressImage(file){
 }
 function insertAtCursor(ta,text){
   const s=ta.selectionStart||0,e=ta.selectionEnd||0;
-  ta.value=ta.value.slice(0,s)+text+ta.value.slice(e);
+  ta.value=normalizeImageMD(ta.value.slice(0,s)+text+ta.value.slice(e));
   ta.focus();
   ta.selectionStart=ta.selectionEnd=s+text.length;
   ta.dispatchEvent(new Event('input'));

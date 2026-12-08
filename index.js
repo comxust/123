@@ -18,11 +18,11 @@ function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" widt
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
 '<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">墨</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big,wide){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
-const ex=(p.body||'').replace(/<!--[\s\S]*?-->/g,'').replace(/[#`>*\[\]!]/g,'').replace(/\s+/g,' ').slice(0,110);
+const ex=excerptOf(p.body);
 return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
-'<p class="excerpt">'+esc(ex)+'…</p>'+
+'<p class="excerpt">'+(ex?esc(ex)+'…':'')+'</p>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return pubOk(p);}):[];};
@@ -384,8 +384,9 @@ if(h){h.textContent=t('savedAt')+' '+String(n.getHours()).padStart(2,'0')+':'+St
 function submitPreview(){
 var box=$('#sPreview');
 var src=$('#sBody').value||'';
-var raw=window.marked?marked.parse(src):esc(src);
-box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(src);
+var clean=(typeof normalizeImageMD==='function')?normalizeImageMD(src):src;
+var raw=window.marked?marked.parse(clean):esc(clean);
+box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(clean);
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
 if(typeof armImageRetry==='function')armImageRetry(box);
 var c=$('#sCount');

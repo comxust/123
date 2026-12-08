@@ -82,7 +82,7 @@ function postPage(p, slug) {
   const desc = plain(p.body).slice(0, 160) || p.title;
   const url = SITE_URL + '/posts/' + (slug || p.number) + '/';
   const spa = SITE_URL + '/index.html#/post/' + p.number;
-  const html = marked.parse(p.body || '');
+  const html = marked.parse(normalizeImageMD(p.body || ''));
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
     '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
     '<meta name="description" content="' + esc(desc) + '">\n' +
@@ -191,6 +191,12 @@ function cleanupDirs(posts, slugs) {
   for (const name of readdirSync(root)) {
     if (!keep.has(name)) rmSync(join(root, name), { recursive: true, force: true });
   }
+}
+function normalizeImageMD(s){
+  return String(s==null?'':s)
+    .replace(/(!?\[[^\]\n]*\])[ \t]*\r?\n[ \t]*\(/g,'$1(')
+    .replace(/(!?\[[^\]\n]*\]\()[ \t]*\r?\n[ \t]*/g,'$1')
+    .replace(/(!?\[[^\]\n]*\]\([^)\n]*?)[ \t]*\r?\n[ \t]*([^)\n]*\))/g,'$1$2)');
 }
 
 async function main() {

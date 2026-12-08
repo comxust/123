@@ -99,7 +99,7 @@ function wordCount(t){t=t||'';return (t.match(/[\u4e00-\u9fa5]/g)||[]).length+(t
 function readMin(t){return Math.max(1,Math.round(wordCount(t)/400))}
 function fmtDate(s){const d=new Date(s);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function renderMD(src){const wrap=document.createElement('div');wrap.className='post-body';
-const raw=window.marked?marked.parse(src||''):('<pre>'+esc(src||'')+'</pre>');
+const raw=window.marked?marked.parse(normalizeImageMD(src||'')):('<pre>'+esc(src||'')+'</pre>');
 wrap.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):'<pre>'+esc(src||'')+'</pre>';
 $$('pre code',wrap).forEach(b=>{if(window.hljs)hljs.highlightElement(b);
 const btn=document.createElement('button');btn.className='code-copy';btn.type='button';btn.textContent='复制';
@@ -722,4 +722,27 @@ function armImageRetry(root){
       setTimeout(function(){im.src=src+(src.indexOf('?')<0?'?':'&')+'r='+Date.now();},4000);
     });
   });
+}
+/* ========== 图链拆行修复 ========== */
+function normalizeImageMD(s){
+  return String(s==null?'':s)
+    .replace(/(!?\[[^\]\n]*\])[ \t]*\r?\n[ \t]*\(/g,'$1(')
+    .replace(/(!?\[[^\]\n]*\]\()[ \t]*\r?\n[ \t]*/g,'$1')
+    .replace(/(!?\[[^\]\n]*\]\([^)\n]*?)[ \t]*\r?\n[ \t]*([^)\n]*\))/g,'$1$2)');
+}
+/* ========== 首页摘要清洗 ========== */
+function excerptOf(b){
+  var s=String(b==null?'':b);
+  s=s.replace(/<!--[\s\S]*?-->/g,'');
+  s=s.replace(/(!?\[[^\]\n]*\])[ \t]*\r?\n[ \t]*\(/g,'$1(');
+  s=s.replace(/(!?\[[^\]\n]*\]\()[ \t]*\r?\n[ \t]*/g,'$1');
+  s=s.replace(/(!?\[[^\]\n]*\]\([^)\n]*?)[ \t]*\r?\n[ \t]*([^)\n]*\))/g,'$1$2)');
+  s=s.replace(/!\[[^\]]*\]\([^)]*\)/g,'');
+  s=s.replace(/!\[[^\]]*\]\[[^\]]*\]/g,'');
+  s=s.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1');
+  s=s.replace(/\[([^\]]*)\]\[[^\]]*\]/g,'$1');
+  s=s.replace(/https?:\/\/\S+/g,'');
+  s=s.replace(/[#`>*_~|]/g,'');
+  s=s.replace(/\s+/g,' ').trim();
+  return s.slice(0,110);
 }
