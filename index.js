@@ -387,6 +387,7 @@ var src=$('#sBody').value||'';
 var raw=window.marked?marked.parse(src):esc(src);
 box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(src);
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
+if(typeof armImageRetry==='function')armImageRetry(box);
 var c=$('#sCount');
 if(c){c.textContent=wordCount(src)+' '+t('chars');}
 }

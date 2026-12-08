@@ -104,7 +104,7 @@ wrap.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel'
 $$('pre code',wrap).forEach(b=>{if(window.hljs)hljs.highlightElement(b);
 const btn=document.createElement('button');btn.className='code-copy';btn.type='button';btn.textContent='复制';
 b.parentElement.appendChild(btn);});
-$$('img',wrap).forEach(im=>{im.loading='lazy';im.addEventListener('click',()=>openLightbox(im.src));});
+$$('img',wrap).forEach(im=>{im.loading='lazy';im.addEventListener('click',()=>openLightbox(im.src));});armImageRetry(wrap);
 $$('h2,h3',wrap).forEach((h,idx)=>{h.id='sec-'+idx;});
 return wrap;}
 function openLightbox(src){const lb=$('#lightbox');if(!lb)return;lb.querySelector('img').src=src;lb.hidden=false;}
@@ -703,4 +703,23 @@ if(typeof slugFromBody!=='function'){
 }
 if(typeof slugOf!=='function'){
   window.slugOf=function(i){return window.slugFromBody(i&&i.body);};
+}
+/* ========== 图片部署期兜底 ========== */
+window.__imgBlobs=window.__imgBlobs||{};
+function armImageRetry(root){
+  if(!root)return;
+  $$('img',root).forEach(function(im){
+    if(im.__armed)return;im.__armed=true;
+    var src=im.getAttribute('src')||'';
+    if(src.indexOf('/assets/img/')<0)return;
+    im.addEventListener('error',function(){
+      var key=src.split('/assets/img/')[1].split('?')[0];
+      var blob=window.__imgBlobs[key];
+      if(blob){if(im.src!==blob)im.src=blob;return;}
+      var n=+(im.dataset.retry||0);
+      if(n>=30)return;
+      im.dataset.retry=String(n+1);
+      setTimeout(function(){im.src=src+(src.indexOf('?')<0?'?':'&')+'r='+Date.now();},4000);
+    });
+  });
 }

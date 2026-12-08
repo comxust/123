@@ -106,6 +106,7 @@ const src=$('#eBody').value||'';
 const raw=window.marked?marked.parse(src):esc(src);
 box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(src);
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
+if(typeof armImageRetry==='function')armImageRetry(box);
 }
 function applyMd(kind){
 const ta=$('#eBody');
@@ -461,9 +462,10 @@ if(el){el.textContent=t('ipNote');}
 }
 paintIpNote();
 addEventListener('langchange',paintIpNote);
-/* ========== 图片上传自动化 ========== */
+/* ===== IMG MODULE START ===== */
 const IMG_MAX_BYTES=5*1024*1024;
 const SITE_BASE=location.origin+location.pathname.replace(/[^/]*$/,'');
+window.__imgBlobs=window.__imgBlobs||{};
 function imgExt(file){
   const map={'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp','image/avif':'avif','image/svg+xml':'svg'};
   if(map[file.type])return map[file.type];
@@ -507,17 +509,32 @@ function insertAtCursor(ta,text){
   ta.selectionStart=ta.selectionEnd=s+text.length;
   ta.dispatchEvent(new Event('input'));
 }
+function probePages(url,key,log){
+  var n=0;
+  (function tick(){
+    n++;
+    fetch(url+'?p='+Date.now(),{cache:'no-store'}).then(function(r){
+      if(r.ok){log.textContent='✓ Pages 已生效：'+key;return;}
+      if(n<30)setTimeout(tick,4000);else log.textContent='⚠ Pages 仍在部署，链接已插入，稍后自动显示';
+    }).catch(function(){if(n<30)setTimeout(tick,4000);});
+  })();
+}
 async function uploadOneImage(file,log){
   if(!/^image\//.test(file.type)){toast('仅支持图片文件：'+file.name,'err');return '';}
   if(file.size>IMG_MAX_BYTES){toast('图片超过 5MB：'+file.name,'err');return '';}
   if(!getToken()){toast('请先连接 Token 再上传图片','err');return '';}
   const f=await compressImage(file);
-  const path='assets/img/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+imgExt(f);
+  const key=Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+imgExt(f);
+  const path='assets/img/'+key;
   log.textContent='⏳ 上传中：'+file.name;
+  var res;
   try{
-    await api('/repos/'+getRepo()+'/contents/'+path,{method:'PUT',json:{message:'assets: upload '+(file.name||path),content:await fileToBase64(f)}});
+    res=await api('/repos/'+getRepo()+'/contents/'+path,{method:'PUT',json:{message:'assets: upload '+(file.name||key),content:await fileToBase64(f)}});
   }catch(e){log.textContent='✗ '+file.name+'：'+e.message;toast('上传失败：'+e.message,'err');return '';}
-  log.textContent='✓ 已入库：'+path+'（Pages 约 1 分钟后生效）';
+  if(!res||!res.content||!res.content.path){log.textContent='✗ 提交未返回文件路径';toast('上传异常：提交未返回路径','err');return '';}
+  window.__imgBlobs[key]=URL.createObjectURL(f);
+  log.textContent='✓ 已入库 '+(res.commit&&res.commit.sha?res.commit.sha.slice(0,7):'')+'，等待 Pages 部署…';
+  probePages(SITE_BASE+path,key,log);
   return SITE_BASE+path;
 }
 function bindImageUpload(ta,btn,input,log){
@@ -551,4 +568,5 @@ function bindImageUpload(ta,btn,input,log){
     }
   });
 }
+/* ===== IMG MODULE END ===== */
 if(typeof bindImageUpload!=='function'){window.bindImageUpload=function(){toast('图片上传模块缺失：请确认 admin.js 末尾已追加上传模块','err');};}
