@@ -12,6 +12,8 @@ function getToken(){return lsGet(LS.token)||''}
 (function(){const r=document.documentElement,b=$('#themeToggle');if(!b)return;
 function sync(){b.textContent=r.dataset.theme==='dark'?'☀️':'🌙';
 const l=$('#hljs-light'),d=$('#hljs-dark');if(l)l.disabled=r.dataset.theme==='dark';if(d)d.disabled=r.dataset.theme!=='dark';
+const gf=document.querySelector('iframe.giscus-frame');
+if(gf&&gf.contentWindow){gf.contentWindow.postMessage({giscus:{setTheme:r.dataset.theme==='dark'?'dark':'light'}},'https://giscus.app');}
 dispatchEvent(new CustomEvent('themechange',{detail:r.dataset.theme}));}
 sync();b.addEventListener('click',()=>{r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';lsSet(LS.theme,r.dataset.theme);sync();});})();
 (function(){const b=$('#burger'),n=$('#nav');if(!b||!n)return;

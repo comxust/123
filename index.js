@@ -28,19 +28,29 @@ return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" d
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return pubOk(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
 ' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">'+t('signIn')+' →</a></div>';}
-function mountUtterances(title){const box=$('#utterances-box');if(!box)return;
-box.innerHTML='';if(window.__utterTimer)clearTimeout(window.__utterTimer);
-if(!window.__utterThemeBound){window.__utterThemeBound=true;
-addEventListener('themechange',e=>{const f=document.querySelector('.utterances-frame');
-if(f&&f.contentWindow)f.contentWindow.postMessage({type:'set-theme',theme:e.detail==='dark'?'github-dark':'github-light'},'https://utteranc.es/');});}
-const s=document.createElement('script');s.src='https://utteranc.es/client.js';
-s.setAttribute('repo',COMMENT_REPO);s.setAttribute('issue-term','title');s.setAttribute('label','comment');
-s.setAttribute('theme',document.documentElement.dataset.theme==='dark'?'github-dark':'github-light');
-s.setAttribute('lang',getLang()==='en'?'en':'zh-CN');
-s.setAttribute('crossorigin','anonymous');s.async=true;
-s.addEventListener('error',()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载失败（网络受限或被拦截）。');});
-box.appendChild(s);
-window.__utterTimer=setTimeout(()=>{if(box&&!box.querySelector('iframe'))commentFallback(box,'评论组件加载超时（请确认已安装 utterances App 到评论仓库）。');},6000);}
+function mountGiscus(title, number){
+  var box = $('#giscus-box');
+  if(!box) return;
+  box.innerHTML = '';
+  var s = document.createElement('script');
+  s.src = 'https://giscus.app/client.js';
+  s.setAttribute('data-repo', 'comxust/123');
+  s.setAttribute('data-repo-id', 'R_kgDOWE6FyA');
+  s.setAttribute('data-category', 'Announcements');
+  s.setAttribute('data-category-id', 'DIC_kwDOWE6FyM4DM8jv');
+  s.setAttribute('data-mapping', 'specific');
+  s.setAttribute('data-term', title + ' #' + number);
+  s.setAttribute('data-strict', '0');
+  s.setAttribute('data-reactions-enabled', '1');
+  s.setAttribute('data-emit-metadata', '0');
+  s.setAttribute('data-input-position', 'top');
+  s.setAttribute('data-loading', 'lazy');
+  s.setAttribute('data-theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  s.setAttribute('data-lang', 'zh-CN');
+  s.setAttribute('crossorigin', 'anonymous');
+  s.async = true;
+  box.appendChild(s);
+}
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p><button class="btn btn--primary" id="retryBtn">重试</button></div>';return;}
@@ -147,11 +157,11 @@ view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'
 (next?'<a class="btn btn--ghost" href="#/post/'+next.number+'">'+esc(next.title)+' →</a>':'<span></span>')+'</div>'+
 (rel.length?'<div class="rel"><b>'+t('related')+'</b><div class="chips">'+rel.map(r=>'<a class="chip" href="#/post/'+r.number+'">'+esc(r.title)+'</a>').join('')+'</div></div>':'')+
 '</footer></article>'+
-'<section class="comment-section"><h2 class="comment-title">'+t('comments')+'</h2><div id="utterances-box" class="utterances-box"></div></section>';
+'<section class="comment-section"><h2 class="comment-title">'+t('comments')+'</h2><div id="giscus-box" class="utterances-box"></div></section>';
 $('.post-main',view).appendChild(body);
 $$('.toc a',view).forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();
 const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));
-mountUtterances(p.title);}
+mountGiscus(p.title, p.number);}
 async function renderMeta(label,title){
 const bar=$('#progress');
 if(bar){bar.hidden=true;}
