@@ -6,11 +6,10 @@
 <title>我的博客 · 群星闪耀</title>
 <meta name="description" content="他说我本愿将心单单向月明 奈何那明月却只照沟渠">
 <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-<link id="hljs-light" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
-<link id="hljs-dark" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+<link href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<link id="hljs-light" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hljs-dark" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#C8401A">
 <link rel="stylesheet" href="style.css">
@@ -43,7 +42,7 @@
   </div>
 </header>
 <main id="view" class="container"></main>
-<footer class="foot">Powered by GitHub Issues · <a href="admin.html" data-i18n="adminEntry">管理入口</a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends" data-i18n="friendsTitle">友链</a> <span class="foot-hint" data-i18n="cmdkHint">按 <kbd>⌘K</kbd> 呼出命令面板</span> <span class="bv" id="busuanzi_container_site_pv" hidden><span data-i18n="visits">访问</span> <span id="busuanzi_value_site_pv">…</span></span> <span class="bv" id="busuanzi_container_site_uv" hidden><span data-i18n="visitors">访客</span> <span id="busuanzi_value_site_uv">…</span></span> <span id="heartbeat" class="heartbeat"></span></footer>
+<footer class="foot">Powered by GitHub Issues · <a href="admin.html" data-i18n="adminEntry">管理入口</a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends" data-i18n="friendsTitle">友链</a> <span class="foot-hint" data-i18n="cmdkHint">按 <kbd>⌘K</kbd> 呼出命令面板</span>  <span id="heartbeat" class="heartbeat"></span></footer>
 <div class="custom-panel" id="customPanel" hidden>
   <div class="custom-inner">
     <h3>主题自定义</h3>
@@ -85,13 +84,12 @@
     <button class="btn btn--ghost" id="helpClose">关闭</button>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.2/dist/purify.min.js" defer></script>
-<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
-<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
+<script src="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
+<script src="https://unpkg.com/fuse.js@7.0.0"></script>
+<script src="https://unpkg.com/fuse.js@7.0.0"></script>
+<script src="https://unpkg.com/dompurify@3.2.2/dist/purify.min.js" defer></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5ab34da8b2404226afe6dcebb7f47daa"}'></script><!-- End Cloudflare Web Analytics -->
 <script>
 window.addEventListener('error',function(e){
 var v=document.getElementById('view');

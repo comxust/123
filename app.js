@@ -432,23 +432,6 @@ if(c){var a=c.querySelector('h2 a');if(a){a.click();}}
 });
 })();
 /* ========== Batch C: 统计 watcher & 界面中英 ========== */
-(function(){
-var pv=document.getElementById('busuanzi_value_site_pv');
-if(!pv){return;}
-var n=0;
-var timer=setInterval(function(){
-n++;
-var v=pv.textContent.trim();
-if(v!==''&&v!=='…'){
-var c1=document.getElementById('busuanzi_container_site_pv');
-var c2=document.getElementById('busuanzi_container_site_uv');
-if(c1){c1.hidden=false;}
-if(c2){c2.hidden=false;}
-clearInterval(timer);
-}
-if(n>15){clearInterval(timer);}
-},1000);
-})();
 var LANG=lsGet('lang')||'zh';
 var I18N={
 zh:{
