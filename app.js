@@ -697,3 +697,10 @@ sweepStatic();
 /* ========== slug 永久链接 ========== */
 function slugFromBody(b){var m=(b||'').match(/^<!--\s*slug[：:]\s*([A-Za-z0-9][A-Za-z0-9-]{0,60})\s*-->/mi);return m?m[1].toLowerCase():'';}
 function slugOf(i){return slugFromBody(i&&i.body);}
+/* ========== slug helper 兜底 ========== */
+if(typeof slugFromBody!=='function'){
+  window.slugFromBody=function(b){var m=(b||'').match(/^<!--\s*slug[：:]\s*([A-Za-z0-9][A-Za-z0-9-]{0,60})\s*-->/mi);return m?m[1].toLowerCase():'';};
+}
+if(typeof slugOf!=='function'){
+  window.slugOf=function(i){return window.slugFromBody(i&&i.body);};
+}

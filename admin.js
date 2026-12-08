@@ -146,7 +146,8 @@ const tagsV=saved?saved.tags:tags;
 const pin=saved?saved.pin:pinned;
 const body=saved?saved.body:(p?p.body:'');
 const stageV=saved?saved.stage:(p?stageOf(p):null);
-const slugV=saved?(saved.slug||''):slugFromBody(p?p.body:'');
+const slugFn=(typeof slugFromBody==='function')?slugFromBody:function(b){var m=(b||'').match(/^<!--\s*slug[：:]\s*([A-Za-z0-9][A-Za-z0-9-]{0,60})\s*-->/mi);return m?m[1].toLowerCase():'';};
+const slugV=saved?(saved.slug||''):slugFn(p?p.body:'');
 editorBox.innerHTML='<h3>'+(p?t('edit')+'：'+esc(p.title):t('newPost'))+'</h3>'+
 '<div class="field"><label for="eTitle">标题</label><input id="eTitle" class="input" value="'+esc(title)+'"></div>'+
 '<div class="field"><label for="eSlug">永久链接 slug（留空则用编号）</label><input id="eSlug" class="input" placeholder="如 kamen-rider-order" value="'+esc(slugV)+'"></div>'+
@@ -171,8 +172,7 @@ editorBox.innerHTML='<h3>'+(p?t('edit')+'：'+esc(p.title):t('newPost'))+'</h3>'
 '<button class="btn btn--ghost" id="eCancel">取消</button></div>';
 $$('.md-toolbar button',editorBox).forEach(function(b){b.addEventListener('click',function(){applyMd(b.dataset.md);});});
 $('#eBody').addEventListener('input',function(){updatePreview();autosave();});
-$('#eSlug').addEventListener('input',autosave);
-bindImageUpload($('#eBody'),$('#eImgBtn'),$('#eImgFile'),$('#eImgLog'));
+var slugEl=$('#eSlug');if(slugEl){slugEl.addEventListener('input',autosave);}
 $('#eTitle').addEventListener('input',autosave);
 $('#eTags').addEventListener('input',autosave);
 $('#ePin').addEventListener('change',autosave);
@@ -180,6 +180,7 @@ $('#eStage').addEventListener('change',autosave);
 $('#eCancel').addEventListener('click',function(){editorBox.hidden=true;editing=null;});
 $('#ePub').addEventListener('click',function(){save(false);});
 $('#eDraft').addEventListener('click',function(){save(true);});
+if(typeof bindImageUpload==='function'){bindImageUpload($('#eBody'),$('#eImgBtn'),$('#eImgFile'),$('#eImgLog')||{textContent:''});}
 updatePreview();
 if(saved){
 const d=new Date(saved.t);
@@ -550,3 +551,4 @@ function bindImageUpload(ta,btn,input,log){
     }
   });
 }
+if(typeof bindImageUpload!=='function'){window.bindImageUpload=function(){toast('图片上传模块缺失：请确认 admin.js 末尾已追加上传模块','err');};}
