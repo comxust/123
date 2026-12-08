@@ -60,8 +60,33 @@ throw e;
 }
 }
 async function fetchPosts(repo,force){
-const list=await cachedGet('/repos/'+repo+'/issues?state=open&per_page=100&sort=created&direction=desc',300000,force);
-return list.filter(function(i){return !i.pull_request;});
+  // 优先读取静态 posts.json (仅在非强制刷新时生效，后台管理页传 force=true 会绕过这里，确保能看到草稿)
+  if(!force && repo === DEFAULT_REPO && !repoFromURL()){
+    try{
+      const res = await fetch('posts.json', { cache: 'no-cache' });
+      if(res.ok){
+        const data = await res.json();
+        if(Array.isArray(data.posts)){
+          return data.posts.map(function(p){
+            return {
+              number: p.number,
+              title: p.title,
+              created_at: p.created_at,
+              updated_at: p.updated_at,
+              comments: p.comments,
+              body: p.body,
+              labels: (p.labels || []).map(function(name){ return { name: name }; }),
+              user: p.user
+            };
+          });
+        }
+      }
+    }catch(e){
+      console.warn('posts.json fetch failed, fallback to API', e);
+    }
+  }
+  const list=await cachedGet('/repos/'+repo+'/issues?state=open&per_page=100&sort=created&direction=desc',300000,force);
+  return list.filter(function(i){return !i.pull_request;});
 }
 const SYS_LABELS=['draft','pinned'];
 const isDraft=i=>i.labels.some(l=>l.name==='draft');

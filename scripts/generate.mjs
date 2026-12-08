@@ -3,6 +3,7 @@
  * 运行环境：GitHub Actions（Node 20，内置 fetch）。本地也可：GITHUB_REPOSITORY=comxust/123 node scripts/generate.mjs */
 import { writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { marked } from 'marked';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'comxust/123';
 const SITE_URL = (process.env.SITE_URL || 'https://comxust.github.io/' + REPO.split('/')[1]).replace(/\/$/, '');
@@ -77,20 +78,15 @@ function genRobots() {
   return 'User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: ' + SITE_URL + '/sitemap.xml\n';
 }
 
-function snapshot(p) {
+function postPage(p) {
   const desc = plain(p.body).slice(0, 160) || p.title;
   const url = SITE_URL + '/posts/' + p.number + '/';
   const spa = SITE_URL + '/index.html#/post/' + p.number;
-  const ld = JSON.stringify({
-    '@context': 'https://schema.org', '@type': 'BlogPosting',
-    headline: p.title, description: desc, datePublished: p.created_at, dateModified: p.updated_at,
-    author: { '@type': 'Person', name: p.user && p.user.login },
-    mainEntityOfPage: url, url: url
-  });
+  const html = marked.parse(p.body || '');
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
     '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
     '<meta name="description" content="' + esc(desc) + '">\n' +
-    '<link rel="canonical" href="' + spa + '">\n' +
+    '<link rel="canonical" href="' + url + '">\n' +
     '<meta property="og:type" content="article">\n' +
     '<meta property="og:title" content="' + esc(p.title) + '">\n' +
     '<meta property="og:description" content="' + esc(desc) + '">\n' +
@@ -98,13 +94,32 @@ function snapshot(p) {
     '<meta property="og:site_name" content="群星闪耀">\n' +
     '<meta property="article:published_time" content="' + esc(p.created_at) + '">\n' +
     '<meta name="twitter:card" content="summary">\n' +
-    '<meta name="twitter:title" content="' + esc(p.title) + '">\n' +
-    '<meta name="twitter:description" content="' + esc(desc) + '">\n' +
-    '<script type="application/ld+json">' + ld + '</script>\n' +
-    '<script>location.replace("' + spa + '");</script>\n' +
-    '<meta http-equiv="refresh" content="0;url=' + spa + '">\n' +
-    '</head>\n<body>\n<article>\n<h1>' + esc(p.title) + '</h1>\n<p>' + esc(desc) + '…</p>\n' +
-    '<p><a href="' + spa + '">阅读全文 →</a></p>\n</article>\n</body>\n</html>\n';
+    '<link rel="stylesheet" href="../../style.css">\n' +
+    '<style>\n' +
+    '  body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #333; background: #fff; }\n' +
+    '  .post-head h1 { font-size: 2rem; margin-bottom: 0.5rem; }\n' +
+    '  .meta { color: #666; font-size: 0.9rem; margin-bottom: 2rem; }\n' +
+    '  .post-body img { max-width: 100%; height: auto; }\n' +
+    '  .post-body pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n' +
+    '  .post-body code { background: #f6f8fa; padding: 0.2em 0.4em; border-radius: 3px; }\n' +
+    '  .post-body pre code { background: transparent; padding: 0; }\n' +
+    '  .back-link { display: inline-block; margin-bottom: 2rem; color: #0066cc; text-decoration: none; }\n' +
+    '  @media (prefers-color-scheme: dark) {\n' +
+    '    body { background: #1a1a1a; color: #e0e0e0; }\n' +
+    '    .post-body pre, .post-body code { background: #2d2d2d; }\n' +
+    '  }\n' +
+    '</style>\n' +
+    '</head>\n<body>\n' +
+    '<a href="../../index.html" class="back-link">← 返回首页</a>\n' +
+    '<article class="post">\n' +
+    '  <header class="post-head"><h1>' + esc(p.title) + '</h1>\n' +
+    '  <div class="meta"><time>发布于 ' + esc(p.created_at.split('T')[0]) + '</time></div></header>\n' +
+    '  <div class="post-body">' + html + '</div>\n' +
+    '</article>\n' +
+    '<footer style="margin-top: 4rem; text-align: center; color: #999; font-size: 0.8rem;">\n' +
+    '  <a href="' + spa + '">在博客中阅读 (包含评论与互动)</a>\n' +
+    '</footer>\n' +
+    '</body>\n</html>\n';
 }
 
 function tagsPage(posts) {
@@ -134,12 +149,26 @@ async function main() {
   writeFileSync(join(OUT, 'sitemap.xml'), genSitemap(posts));
   writeFileSync(join(OUT, 'robots.txt'), genRobots());
   writeFileSync(join(OUT, 'tags.html'), tagsPage(posts));
+  
+  // 生成 posts.json 供前端优先读取，避免 API 限流
+  const postsJson = posts.map(p => ({
+    number: p.number,
+    title: p.title,
+    created_at: p.created_at,
+    updated_at: p.updated_at,
+    comments: p.comments,
+    body: p.body,
+    labels: p.labels.map(l => l.name),
+    user: p.user ? { login: p.user.login } : null
+  }));
+  writeFileSync(join(OUT, 'posts.json'), JSON.stringify({ generated: new Date().toISOString(), posts: postsJson }));
+
   for (const p of posts) {
     const d = join(OUT, 'posts', String(p.number));
     mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, 'index.html'), snapshot(p));
+    writeFileSync(join(d, 'index.html'), postPage(p));
   }
   cleanup(posts);
-  console.log('[site-gen] done: feed.xml, sitemap.xml, robots.txt, tags.html, posts/*');
+  console.log('[site-gen] done: feed.xml, sitemap.xml, robots.txt, tags.html, posts.json, posts/*');
 }
 main().catch(e => { console.error('[site-gen] FAILED:', e.message); process.exit(1); });
