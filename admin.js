@@ -14,17 +14,17 @@ function showManage(){connectCard.hidden=true;adminRoot.hidden=false;switchTab('
 repoInput.value=lsGet(LS.repo)||DEFAULT_REPO;
 tokenInput.value=getToken();
 $('#eye').addEventListener('click',function(){tokenInput.type=tokenInput.type==='password'?'text':'password';});
-$('#clearToken').addEventListener('click',function(){lsDel(LS.token);tokeninput.value='';var nm0=$('#impNames');if(nm0){nm0.textContent=t('importNone');}toast(t('tokenCleared'));showConnect();});
+$('#clearToken').addEventListener('click',function(){lsDel(LS.token);tokenInput.value='';var nm0=$('#impNames');if(nm0){nm0.textContent=t('importNone');}toast(t('tokenCleared'));showConnect();});
 $('#saveConnect').addEventListener('click',async function(){
 const r=repoInput.value.trim();
 if(!/^[^/\s]+\/[^/\s]+$/.test(r)){toast('仓库格式应为 owner/repo','err');return;}
-const t=tokenInput.value.trim();
-if(t){
-try{await api('/user',{headers:{Authorization:'Bearer '+t}});}catch(e){toast('Token 校验失败: '+e.message,'err');return;}
+const tk=tokenInput.value.trim();
+if(tk){
+try{await api('/user',{headers:{Authorization:'Bearer '+tk}});}catch(e){toast('Token 校验失败: '+e.message,'err');return;}
 }
 try{await api('/repos/'+r);}catch(e){toast('仓库不可访问: '+e.message,'err');return;}
 lsSet(LS.repo,r);
-if(t){lsSet(LS.token,t);}
+if(tk){lsSet(LS.token,tk);}
 toast(t('connected'));
 showManage();
 });
@@ -103,7 +103,8 @@ $('#autosave-hint').textContent='✓ 已暂存 '+String(d.getHours()).padStart(2
 function updatePreview(){
 const box=$('#ePreview');
 const src=$('#eBody').value||'';
-if(window.marked){box.innerHTML=marked.parse(src);}else{box.textContent=src;}
+const raw=window.marked?marked.parse(src):esc(src);
+box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(src);
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
 }
 function applyMd(kind){

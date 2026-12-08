@@ -72,7 +72,8 @@ function wordCount(t){t=t||'';return (t.match(/[\u4e00-\u9fa5]/g)||[]).length+(t
 function readMin(t){return Math.max(1,Math.round(wordCount(t)/400))}
 function fmtDate(s){const d=new Date(s);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function renderMD(src){const wrap=document.createElement('div');wrap.className='post-body';
-if(window.marked){wrap.innerHTML=marked.parse(src||'');}else{wrap.innerHTML='<pre>'+esc(src||'')+'</pre>';}
+const raw=window.marked?marked.parse(src||''):('<pre>'+esc(src||'')+'</pre>');
+wrap.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):'<pre>'+esc(src||'')+'</pre>';
 $$('pre code',wrap).forEach(b=>{if(window.hljs)hljs.highlightElement(b);
 const btn=document.createElement('button');btn.className='code-copy';btn.type='button';btn.textContent='复制';
 b.parentElement.appendChild(btn);});

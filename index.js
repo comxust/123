@@ -367,7 +367,8 @@ if(h){h.textContent=t('savedAt')+' '+String(n.getHours()).padStart(2,'0')+':'+St
 function submitPreview(){
 var box=$('#sPreview');
 var src=$('#sBody').value||'';
-if(window.marked){box.innerHTML=marked.parse(src);}else{box.textContent=src;}
+var raw=window.marked?marked.parse(src):esc(src);
+box.innerHTML=window.DOMPurify?DOMPurify.sanitize(raw,{ADD_ATTR:['target','rel']}):esc(src);
 $$('pre code',box).forEach(function(b){if(window.hljs){hljs.highlightElement(b);}});
 var c=$('#sCount');
 if(c){c.textContent=wordCount(src)+' '+t('chars');}
