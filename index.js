@@ -489,11 +489,12 @@ if(h){h.textContent=t('restoredAt')+' '+String(n.getHours()).padStart(2,'0')+':'
 /* ========== Giscus 主题跟随（加强版） ========== */
 (function(){
   function pushTheme(theme){
-    var gf = document.querySelector('iframe.giscus-frame');
-    if (gf && gf.contentWindow) {
-      gf.contentWindow.postMessage({ giscus: { setTheme: theme === 'dark' ? 'dark' : 'light' } }, 'https://giscus.app');
-    }
+  var gf = document.querySelector('iframe.giscus-frame');
+  if (gf && gf.contentWindow) {
+    var t = theme === 'dark' ? 'dark' : 'light';
+    gf.contentWindow.postMessage({ giscus: { setTheme: t, setConfig: { theme: t } } }, 'https://giscus.app');
   }
+}
   addEventListener('themechange', function(e){
     pushTheme(e.detail);
     setTimeout(function(){ pushTheme(e.detail); }, 300);
