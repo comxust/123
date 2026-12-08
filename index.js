@@ -486,10 +486,26 @@ var h=$('#sHint');
 if(h){h.textContent=t('restoredAt')+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
 }
 }
-/* ========== Giscus 主题跟随 ========== */
-addEventListener('themechange', function(e){
-  var gf = document.querySelector('iframe.giscus-frame');
-  if (gf && gf.contentWindow) {
-    gf.contentWindow.postMessage({ giscus: { setTheme: e.detail === 'dark' ? 'dark' : 'light' } }, 'https://giscus.app');
+/* ========== Giscus 主题跟随（加强版） ========== */
+(function(){
+  function pushTheme(theme){
+    var gf = document.querySelector('iframe.giscus-frame');
+    if (gf && gf.contentWindow) {
+      gf.contentWindow.postMessage({ giscus: { setTheme: theme === 'dark' ? 'dark' : 'light' } }, 'https://giscus.app');
+    }
   }
-});
+  addEventListener('themechange', function(e){
+    pushTheme(e.detail);
+    setTimeout(function(){ pushTheme(e.detail); }, 300);
+    setTimeout(function(){ pushTheme(e.detail); }, 1200);
+  });
+  // 评论区 iframe 首次出现并加载完时，补发一次当前主题
+  var mo = new MutationObserver(function(){
+    var gf = document.querySelector('iframe.giscus-frame');
+    if (gf) {
+      gf.addEventListener('load', function(){ pushTheme(document.documentElement.dataset.theme); }, { once: true });
+      mo.disconnect();
+    }
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
+})();
