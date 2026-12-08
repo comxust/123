@@ -694,3 +694,6 @@ Object.assign(I18N.en,{filterPending:'Pending'});
 applyLang();
 applyNavLang();
 sweepStatic();
+/* ========== slug 永久链接 ========== */
+function slugFromBody(b){var m=(b||'').match(/^<!--\s*slug[：:]\s*([A-Za-z0-9][A-Za-z0-9-]{0,60})\s*-->/mi);return m?m[1].toLowerCase():'';}
+function slugOf(i){return slugFromBody(i&&i.body);}

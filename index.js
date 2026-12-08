@@ -150,7 +150,7 @@ view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
-'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button></div></header>'+
+'<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button><button class="btn btn--ghost" id="copyLink">🔗 永久链接</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('archiveTitle')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
 (prev?'<a class="btn btn--ghost" href="#/post/'+prev.number+'">← '+esc(prev.title)+'</a>':'<span></span>')+
@@ -356,6 +356,13 @@ if(e.target.closest('#zenExit')){document.body.classList.remove('zen');var ze2=$
 var fr=e.target.closest('[data-fav-rm]');
 if(fr){var n2=+fr.getAttribute('data-fav-rm');setFavs(favs().filter(function(x){return x!==n2;}));syncFavs();renderFavDrawer();return;}
 if(e.target.closest('.fav-item a')){var fd=$('#favDrawer');if(fd){fd.hidden=true;}}
+if(e.target.closest('#copyLink')){
+  var cn=+location.hash.slice(7);
+  var cpost=(window.getPublishedPosts?window.getPublishedPosts():[]).find(function(x){return x.number===cn;});
+  var base=location.origin+location.pathname.replace(/[^/]*$/,'');
+  copyText(base+'posts/'+((cpost&&slugOf(cpost))||cn)+'/').then(function(){toast('永久链接已复制');}).catch(function(){toast('复制失败','err');});
+  return;
+}
 if(e.target.closest('#retryBtn')){CACHE.posts=null;router();}
 });
 var favBtn=$('#favBtn');

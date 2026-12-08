@@ -95,7 +95,7 @@ try{const raw=localStorage.getItem(draftKey());return raw?JSON.parse(raw):null;}
 }
 function clearDraft(){localStorage.removeItem(draftKey());}
 function autosave(){
-const data={t:Date.now(),title:$('#eTitle').value,tags:$('#eTags').value,pin:$('#ePin').checked,body:$('#eBody').value,stage:$('#eStage').value};
+const data={t:Date.now(),title:$('#eTitle').value,tags:$('#eTags').value,pin:$('#ePin').checked,body:$('#eBody').value,stage:$('#eStage').value,slug:$('#eSlug').value};
 localStorage.setItem(draftKey(),JSON.stringify(data));
 const d=new Date();
 $('#autosave-hint').textContent='✓ 已暂存 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
@@ -146,8 +146,10 @@ const tagsV=saved?saved.tags:tags;
 const pin=saved?saved.pin:pinned;
 const body=saved?saved.body:(p?p.body:'');
 const stageV=saved?saved.stage:(p?stageOf(p):null);
+const slugV=saved?(saved.slug||''):slugFromBody(p?p.body:'');
 editorBox.innerHTML='<h3>'+(p?t('edit')+'：'+esc(p.title):t('newPost'))+'</h3>'+
 '<div class="field"><label for="eTitle">标题</label><input id="eTitle" class="input" value="'+esc(title)+'"></div>'+
+'<div class="field"><label for="eSlug">永久链接 slug（留空则用编号）</label><input id="eSlug" class="input" placeholder="如 kamen-rider-order" value="'+esc(slugV)+'"></div>'+
 '<div class="field"><label for="eTags">标签（逗号分隔）</label><input id="eTags" class="input" value="'+esc(tagsV)+'"></div>'+
 '<div class="field"><label class="check"><input type="checkbox" id="ePin"'+(pin?' checked':'')+'> 置顶（首页大卡展示）</label><span id="autosave-hint" class="autosave-hint"></span></div>'+
 '<div class="field"><label for="eStage">生长阶段</label><select id="eStage" class="input">'+stageOptions(stageV)+'</select></div>'+
@@ -163,12 +165,14 @@ editorBox.innerHTML='<h3>'+(p?t('edit')+'：'+esc(p.title):t('newPost'))+'</h3>'
 '<button type="button" data-md="list">列表</button>'+
 '</div>'+
 '<div class="editor-split"><textarea id="eBody" class="input input--mono">'+esc(body)+'</textarea><div id="ePreview" class="preview-pane post-body"></div></div>'+
-'<div class="img-tip">插图方法：把图片拖进任意 GitHub Issue 评论框可获得 user-images 链接，复制后以 ![描述](链接) 粘贴到正文。</div>'+
+'<div class="img-tip row gap"><button type="button" class="btn btn--ghost" id="eImgBtn">🖼 上传图片</button><input type="file" id="eImgFile" accept="image/*" multiple hidden><span class="muted" id="eImgLog">拖拽 / 粘贴图片到编辑区自动上传入库</span></div>'+
 '<div class="row gap"><button class="btn btn--primary" id="ePub">'+t('toPub')+'</button>'+
 '<button class="btn btn--ghost" id="eDraft">'+t('draft')+'</button>'+
 '<button class="btn btn--ghost" id="eCancel">取消</button></div>';
 $$('.md-toolbar button',editorBox).forEach(function(b){b.addEventListener('click',function(){applyMd(b.dataset.md);});});
 $('#eBody').addEventListener('input',function(){updatePreview();autosave();});
+$('#eSlug').addEventListener('input',autosave);
+bindImageUpload($('#eBody'),$('#eImgBtn'),$('#eImgFile'),$('#eImgLog'));
 $('#eTitle').addEventListener('input',autosave);
 $('#eTags').addEventListener('input',autosave);
 $('#ePin').addEventListener('change',autosave);
@@ -185,7 +189,11 @@ editorBox.scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function save(asDraft){
 const title=$('#eTitle').value.trim();
-const bodyTxt=$('#eBody').value;
+let bodyTxt=$('#eBody').value;
+const slugRaw=($('#eSlug').value||'').trim().toLowerCase();
+const slugClean=/^[a-z0-9][a-z0-9-]{0,60}$/.test(slugRaw)?slugRaw:'';
+bodyTxt=bodyTxt.replace(/^<!--\s*slug[：:][^\n]*-->\n?/gmi,'');
+if(slugClean){bodyTxt='<!-- slug: '+slugClean+' -->\n'+bodyTxt;}
 if(!title){toast(t('needTitle'),'err');return;}
 let labels=$('#eTags').value.split(/[,，\s]+/).filter(Boolean);
 if($('#ePin').checked){labels.push('pinned');}
@@ -452,3 +460,93 @@ if(el){el.textContent=t('ipNote');}
 }
 paintIpNote();
 addEventListener('langchange',paintIpNote);
+/* ========== 图片上传自动化 ========== */
+const IMG_MAX_BYTES=5*1024*1024;
+const SITE_BASE=location.origin+location.pathname.replace(/[^/]*$/,'');
+function imgExt(file){
+  const map={'image/png':'png','image/jpeg':'jpg','image/gif':'gif','image/webp':'webp','image/avif':'avif','image/svg+xml':'svg'};
+  if(map[file.type])return map[file.type];
+  const m=(file.name||'').match(/\.([a-z0-9]+)$/i);
+  return m?m[1].toLowerCase():'png';
+}
+function fileToBase64(file){
+  return new Promise(function(res,rej){
+    const r=new FileReader();
+    r.onload=function(){res(String(r.result).split(',')[1]||'');};
+    r.onerror=function(){rej(new Error('读取文件失败'));};
+    r.readAsDataURL(file);
+  });
+}
+function compressImage(file){
+  return new Promise(function(res){
+    if(!/^image\/(png|jpeg)$/.test(file.type)||file.size<1.5*1024*1024)return res(file);
+    const url=URL.createObjectURL(file);
+    const im=new Image();
+    im.onload=function(){
+      try{
+        const scale=Math.min(1,1600/Math.max(im.width,im.height));
+        const cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(im.width*scale));
+        cv.height=Math.max(1,Math.round(im.height*scale));
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        cv.toBlob(function(blob){
+          URL.revokeObjectURL(url);
+          res(blob&&blob.size<file.size?new File([blob],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file);
+        },'image/jpeg',0.85);
+      }catch(e){URL.revokeObjectURL(url);res(file);}
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);res(file);};
+    im.src=url;
+  });
+}
+function insertAtCursor(ta,text){
+  const s=ta.selectionStart||0,e=ta.selectionEnd||0;
+  ta.value=ta.value.slice(0,s)+text+ta.value.slice(e);
+  ta.focus();
+  ta.selectionStart=ta.selectionEnd=s+text.length;
+  ta.dispatchEvent(new Event('input'));
+}
+async function uploadOneImage(file,log){
+  if(!/^image\//.test(file.type)){toast('仅支持图片文件：'+file.name,'err');return '';}
+  if(file.size>IMG_MAX_BYTES){toast('图片超过 5MB：'+file.name,'err');return '';}
+  if(!getToken()){toast('请先连接 Token 再上传图片','err');return '';}
+  const f=await compressImage(file);
+  const path='assets/img/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+imgExt(f);
+  log.textContent='⏳ 上传中：'+file.name;
+  try{
+    await api('/repos/'+getRepo()+'/contents/'+path,{method:'PUT',json:{message:'assets: upload '+(file.name||path),content:await fileToBase64(f)}});
+  }catch(e){log.textContent='✗ '+file.name+'：'+e.message;toast('上传失败：'+e.message,'err');return '';}
+  log.textContent='✓ 已入库：'+path+'（Pages 约 1 分钟后生效）';
+  return SITE_BASE+path;
+}
+function bindImageUpload(ta,btn,input,log){
+  if(!ta||ta.__imgBound)return;
+  ta.__imgBound=true;
+  let busy=false;
+  async function handle(files){
+    const list=Array.from(files||[]).filter(function(f){return /^image\//.test(f.type);});
+    if(!list.length)return;
+    if(busy){toast('上一批图片还在上传，请稍候','err');return;}
+    busy=true;if(btn)btn.disabled=true;
+    for(const f of list){
+      const url=await uploadOneImage(f,log);
+      if(url)insertAtCursor(ta,'!['+(f.name||'image').replace(/\.\w+$/,'')+']('+url+')\n');
+    }
+    busy=false;if(btn)btn.disabled=false;
+  }
+  if(btn&&input){
+    btn.addEventListener('click',function(){input.click();});
+    input.addEventListener('change',function(){handle(input.files);input.value='';});
+  }
+  ta.addEventListener('paste',function(e){
+    const items=e.clipboardData&&e.clipboardData.files;
+    if(items&&items.length){e.preventDefault();handle(items);}
+  });
+  ta.addEventListener('dragover',function(e){e.preventDefault();ta.classList.add('img-drop');});
+  ta.addEventListener('dragleave',function(){ta.classList.remove('img-drop');});
+  ta.addEventListener('drop',function(e){
+    if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){
+      e.preventDefault();ta.classList.remove('img-drop');handle(e.dataTransfer.files);
+    }
+  });
+}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 站点生成器：feed.xml / sitemap.xml / robots.txt / posts/{n}/index.html（OG 快照）/ tags.html
  * 运行环境：GitHub Actions（Node 20，内置 fetch）。本地也可：GITHUB_REPOSITORY=comxust/123 node scripts/generate.mjs */
-import { writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { marked } from 'marked';
 
@@ -78,9 +78,9 @@ function genRobots() {
   return 'User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: ' + SITE_URL + '/sitemap.xml\n';
 }
 
-function postPage(p) {
+function postPage(p, slug) {
   const desc = plain(p.body).slice(0, 160) || p.title;
-  const url = SITE_URL + '/posts/' + p.number + '/';
+  const url = SITE_URL + '/posts/' + (slug || p.number) + '/';
   const spa = SITE_URL + '/index.html#/post/' + p.number;
   const html = marked.parse(p.body || '');
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
@@ -140,11 +140,64 @@ function cleanup(posts) {
     if (entry.isDirectory() && !keep.has(entry.name)) rmSync(join(dir, entry.name), { recursive: true, force: true });
   }
 }
+/* ========== slug 永久链接 ========== */
+function slugOfNode(p) {
+  const m = (p.body || '').match(/^<!--\s*slug[：:]\s*([A-Za-z0-9][A-Za-z0-9-]{0,60})\s*-->/mi);
+  if (!m) return '';
+  const s = m[1].toLowerCase().replace(/-+$/, '');
+  return /^[a-z0-9][a-z0-9-]*$/.test(s) ? s : '';
+}
+function assignSlugs(posts) {
+  const map = new Map(), used = new Set(posts.map(p => String(p.number)));
+  for (const p of posts) {
+    let s = slugOfNode(p);
+    if (!s) continue;
+    const base = s; let i = 2;
+    while (used.has(s)) s = base + '-' + (i++);
+    used.add(s); map.set(p.number, s);
+  }
+  return map;
+}
+function redirectPage(p, slug) {
+  const to = SITE_URL + '/posts/' + slug + '/';
+  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
+    '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
+    '<link rel="canonical" href="' + to + '">\n' +
+    '<meta http-equiv="refresh" content="0;url=' + to + '">\n' +
+    '<script>location.replace("' + to + '");</script>\n' +
+    '</head>\n<body>\n<p>本文永久地址：<a href="' + to + '">' + to + '</a></p>\n</body>\n</html>\n';
+}
+function retargetLinks(posts, slugs) {
+  for (const f of ['feed.xml', 'sitemap.xml']) {
+    const path = join(OUT, f);
+    if (!existsSync(path)) continue;
+    let txt = readFileSync(path, 'utf8');
+    for (const p of posts) {
+      const s = slugs.get(p.number);
+      if (s) txt = txt.split('/posts/' + p.number + '/').join('/posts/' + s + '/');
+    }
+    writeFileSync(path, txt);
+  }
+}
+function cleanupDirs(posts, slugs) {
+  const root = join(OUT, 'posts');
+  if (!existsSync(root)) return;
+  const keep = new Set();
+  for (const p of posts) {
+    keep.add(String(p.number));
+    const s = slugs.get(p.number);
+    if (s) keep.add(s);
+  }
+  for (const name of readdirSync(root)) {
+    if (!keep.has(name)) rmSync(join(root, name), { recursive: true, force: true });
+  }
+}
 
 async function main() {
   console.log('[site-gen] repo=' + REPO + ' site=' + SITE_URL);
   const posts = await fetchAllIssues();
   console.log('[site-gen] ' + posts.length + ' published posts');
+  const slugs = assignSlugs(posts);
   writeFileSync(join(OUT, 'feed.xml'), genFeed(posts));
   writeFileSync(join(OUT, 'sitemap.xml'), genSitemap(posts));
   writeFileSync(join(OUT, 'robots.txt'), genRobots());
@@ -159,16 +212,26 @@ async function main() {
     comments: p.comments,
     body: p.body,
     labels: p.labels.map(l => l.name),
+    slug: slugs.get(p.number) || '',
     user: p.user ? { login: p.user.login } : null
   }));
   writeFileSync(join(OUT, 'posts.json'), JSON.stringify({ generated: new Date().toISOString(), posts: postsJson }));
 
   for (const p of posts) {
-    const d = join(OUT, 'posts', String(p.number));
-    mkdirSync(d, { recursive: true });
-    writeFileSync(join(d, 'index.html'), postPage(p));
+    const slug = slugs.get(p.number);
+    const dn = join(OUT, 'posts', String(p.number));
+    mkdirSync(dn, { recursive: true });
+    if (slug) {
+      writeFileSync(join(dn, 'index.html'), redirectPage(p, slug));
+      const ds = join(OUT, 'posts', slug);
+      mkdirSync(ds, { recursive: true });
+      writeFileSync(join(ds, 'index.html'), postPage(p, slug));
+    } else {
+      writeFileSync(join(dn, 'index.html'), postPage(p));
+    }
   }
-  cleanup(posts);
+  retargetLinks(posts, slugs);
+  cleanupDirs(posts, slugs);
   console.log('[site-gen] done: feed.xml, sitemap.xml, robots.txt, tags.html, posts.json, posts/*');
 }
 main().catch(e => { console.error('[site-gen] FAILED:', e.message); process.exit(1); });

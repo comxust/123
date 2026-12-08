@@ -307,3 +307,4 @@ html[data-theme='light'] .card{box-shadow:0 10px 30px -18px rgba(31,26,20,.25)}
 html[data-theme='dark'] .hero h1{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--accent) 35%,transparent))}
 .foot{background:color-mix(in srgb,var(--card) 60%,transparent)}
 .comment-section{background:color-mix(in srgb,var(--card) 50%,transparent);border-radius:16px;padding:18px}
+.input--mono.img-drop{outline:2px dashed var(--accent);outline-offset:-4px;}
