@@ -486,3 +486,10 @@ var h=$('#sHint');
 if(h){h.textContent=t('restoredAt')+' '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');}
 }
 }
+/* ========== Giscus 主题跟随 ========== */
+addEventListener('themechange', function(e){
+  var gf = document.querySelector('iframe.giscus-frame');
+  if (gf && gf.contentWindow) {
+    gf.contentWindow.postMessage({ giscus: { setTheme: e.detail === 'dark' ? 'dark' : 'light' } }, 'https://giscus.app');
+  }
+});
