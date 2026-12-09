@@ -346,5 +346,3 @@ body{background:var(--sk-paper,var(--paper,#F7F4EE));color:var(--sk-ink,#221A16)
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px;border:2px solid transparent;background-clip:content-box;}
 ::-webkit-scrollbar-thumb:hover{border:1px solid transparent;}
-.card,.panel,.row-card,.post-body,.preview-pane,.comment-section,.cmdk-panel,.fav-panel,.help-panel,.arch-year-box,.dash-card{background:color-mix(in srgb,var(--sk-surface,#FFFDF8) 96%,transparent);}
-.post-body{color:var(--sk-ink,#221A16);}
