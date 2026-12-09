@@ -313,3 +313,15 @@ html[data-theme='dark'] .hero h1{filter:drop-shadow(0 0 18px color-mix(in srgb,v
 .lightbox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:4vh 4vw;background:rgba(10,10,14,.86);backdrop-filter:blur(6px);z-index:999;cursor:zoom-out;}
 .lightbox[hidden]{display:none;}
 .lightbox img{max-width:92vw;max-height:92vh;width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 24px 80px rgba(0,0,0,.5);cursor:zoom-out;}
+/* ===== 移动端导航密度 ===== */
+@media (max-width:720px){
+.nav-links{flex-wrap:wrap;gap:.35rem;}
+.nav-links .icon-btn{padding:.35rem .5rem;font-size:.95rem;}
+.nav-links a{padding:.35rem .55rem;font-size:.92rem;}
+}
+/* ===== 滚动条纳入站点色板 ===== */
+*{scrollbar-width:thin;scrollbar-color:var(--accent) transparent;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--accent);opacity:.55;border-radius:8px;border:2px solid transparent;background-clip:content-box;}
+::-webkit-scrollbar-thumb:hover{border:1px solid transparent;}

@@ -198,12 +198,29 @@ function normalizeImageMD(s){
     .replace(/(!?\[[^\]\n]*\]\()[ \t]*\r?\n[ \t]*/g,'$1')
     .replace(/(!?\[[^\]\n]*\]\([^)\n]*?)[ \t]*\r?\n[ \t]*([^)\n]*\))/g,'$1$2)');
 }
+async function fetchGiscusCounts() {
+  const parts = REPO.split('/');
+  const query = '{ repository(owner:"' + parts[0] + '", name:"' + parts[1] + '") { discussions(first:100, orderBy:{field:CREATED_AT, direction:DESC}) { nodes { title comments { totalCount } } } } }';
+  try {
+    const r = await fetch('https://api.github.com/graphql', { method:'POST', headers:{ Authorization:'bearer ' + process.env.GITHUB_TOKEN, 'Content-Type':'application/json' }, body: JSON.stringify({ query }) });
+    if (!r.ok) return {};
+    const j = await r.json();
+    const nodes = (j.data && j.data.repository && j.data.repository.discussions && j.data.repository.discussions.nodes) || [];
+    const map = {};
+    for (const n of nodes) {
+      const m = (n.title || '').match(/#(\d+)$/);
+      if (m) map[+m[1]] = (n.comments && n.comments.totalCount) || 0;
+    }
+    return map;
+  } catch (e) { return {}; }
+}
 
 async function main() {
   console.log('[site-gen] repo=' + REPO + ' site=' + SITE_URL);
   const posts = await fetchAllIssues();
   console.log('[site-gen] ' + posts.length + ' published posts');
   const slugs = assignSlugs(posts);
+  const gc = await fetchGiscusCounts();
   writeFileSync(join(OUT, 'feed.xml'), genFeed(posts));
   writeFileSync(join(OUT, 'sitemap.xml'), genSitemap(posts));
   writeFileSync(join(OUT, 'robots.txt'), genRobots());
@@ -219,6 +236,7 @@ async function main() {
     body: p.body,
     labels: p.labels.map(l => l.name),
     slug: slugs.get(p.number) || '',
+    gc: gc[p.number] || 0,
     user: p.user ? { login: p.user.login } : null
   }));
   writeFileSync(join(OUT, 'posts.json'), JSON.stringify({ generated: new Date().toISOString(), posts: postsJson }));

@@ -23,7 +23,7 @@ return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" d
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
 '<p class="excerpt">'+(ex?esc(ex)+'…':'')+'</p>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+p.comments+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+(p.gc!=null?p.gc:p.comments)+'</span><span>'+readMin(p.body)+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
 window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return pubOk(p);}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
@@ -148,7 +148,7 @@ const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice
 const stg=stageOf(p);
 view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
-'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+p.comments+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
+'<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+(p.gc!=null?p.gc:p.comments)+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+(isGuest(p)?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
 '<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button><button class="btn btn--ghost" id="copyLink">🔗 永久链接</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('archiveTitle')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
@@ -241,6 +241,7 @@ if(reduced){paint();}else{requestAnimationFrame(loop);}
 (function(){
 const viewEl=$('#view');
 if(!viewEl){return;}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){return;}
 const seen=new WeakSet();
 const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
 function decode(h1){

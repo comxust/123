@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>迷失星域 · 群星闪耀</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/123/icon.svg" type="image/svg+xml">
+<style>
+:root{--accent:#C8401A;--paper:#F7F4EE;--ink:#221a16;}
+@media (prefers-color-scheme: dark){:root{--paper:#141019;--ink:#efe9e2;}}
+*{box-sizing:border-box;margin:0;}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(1200px 600px at 70% -10%,rgba(200,64,26,.18),transparent 60%),var(--paper);color:var(--ink);font-family:"Noto Serif SC",serif;}
+.box{text-align:center;padding:2rem;}
+.seal{display:inline-grid;place-items:center;width:64px;height:64px;border-radius:14px;background:var(--accent);color:#fff;font-size:30px;box-shadow:0 12px 40px rgba(200,64,26,.35);}
+h1{font-size:clamp(2rem,6vw,3.4rem);margin:1.2rem 0 .6rem;letter-spacing:.06em;}
+p{opacity:.75;margin-bottom:1.6rem;}
+a.btn{display:inline-block;padding:.7rem 1.6rem;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;box-shadow:0 10px 30px rgba(200,64,26,.3);}
+a.btn:hover{filter:brightness(1.08);}
+.count{margin-top:1rem;font-size:.85rem;opacity:.6;}
+</style>
+</head>
+<body>
+<div class="box">
+<span class="seal">墨</span>
+<h1>404 · 迷失星域</h1>
+<p>这颗星星不存在，或已随 issue 关闭而熄灭。</p>
+<a class="btn" href="/123/index.html">返回群星闪耀</a>
+<div class="count"><span id="n">3</span> 秒后自动返回</div>
+</div>
+<script>
+var n=3;var el=document.getElementById('n');
+var t=setInterval(function(){n--;if(el)el.textContent=n;if(n<=0){clearInterval(t);location.replace('/123/index.html');}},1000);
+</script>
+</body>
+</html>

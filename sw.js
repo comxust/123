@@ -1,5 +1,5 @@
-const CACHE='stars-v13';
-const CORE=['index.html','admin.html','data.html','style.css','app.js','index.js','admin.js','manifest.json','icon.svg'];
+const CACHE='stars-v14';
+const CORE=['index.html','admin.html','data.html','style.css','app.js','index.js','admin.js','manifest.json','icon.svg','posts.json','404.html'];
 self.addEventListener('install',function(e){
 e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(CORE);}).then(function(){return self.skipWaiting();}));
 });
@@ -13,9 +13,9 @@ const url=new URL(req.url);
 if(req.mode==='navigate'){
 e.respondWith(fetch(req).then(function(res){
 const cp=res.clone();
-caches.open(CACHE).then(function(c){c.put('index.html',cp);});
+caches.open(CACHE).then(function(c){c.put(req,cp);c.put('index.html',cp.clone());});
 return res;
-}).catch(function(){return caches.match('index.html');}));
+}).catch(function(){return caches.match(req).then(function(hit){return hit||caches.match('index.html');});}));
 return;
 }
 if(url.hostname==='api.github.com'){
@@ -34,7 +34,7 @@ return res;
 }).catch(function(){return caches.match(req);}));
 return;
 }
-if(url.hostname.indexOf('jsdelivr.net')>=0||url.hostname.indexOf('googleapis')>=0||url.hostname.indexOf('gstatic')>=0){
+if(url.hostname.indexOf('unpkg.com')>=0||url.hostname.indexOf('jsdelivr.net')>=0||url.hostname.indexOf('loli.net')>=0||url.hostname.indexOf('gstatic')>=0){
 e.respondWith(caches.match(req).then(function(hit){
 const net=fetch(req).then(function(res){
 const cp=res.clone();
