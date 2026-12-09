@@ -107,8 +107,14 @@ b.parentElement.appendChild(btn);});
 $$('img',wrap).forEach(im=>{im.loading='lazy';im.addEventListener('click',()=>openLightbox(im.src));});armImageRetry(wrap);
 $$('h2,h3',wrap).forEach((h,idx)=>{h.id='sec-'+idx;});
 return wrap;}
-function openLightbox(src){const lb=$('#lightbox');if(!lb)return;lb.querySelector('img').src=src;lb.hidden=false;}
-(function(){const lb=$('#lightbox');if(lb)lb.addEventListener('click',()=>{lb.hidden=true;});})();
+function openLightbox(src){
+  var lb=document.getElementById('lightbox');
+  if(!lb)return;
+  lb.querySelector('img').src=src;
+  lb.hidden=false;
+  document.body.style.overflow='hidden';
+}
+(function(){var lb=document.getElementById('lightbox');if(lb)lb.addEventListener('click',closeLightbox);})();
 const REACT_EMO={'+1':'👍','-1':'👎',laugh:'😄',hooray:'🎉',confused:'😕',heart:'❤️',rocket:'🚀',eyes:'👀'};
 async function fetchReactions(repo,n){try{const r=await cachedGet('/repos/'+repo+'/issues/'+n+'/reactions?per_page=100',300000);
 const m={};r.forEach(function(x){m[x.content]=(m[x.content]||0)+1;});return m;}catch(e){return {};}}
@@ -746,3 +752,28 @@ function excerptOf(b){
   s=s.replace(/\s+/g,' ').trim();
   return s.slice(0,110);
 }
+/* ========== 摘要清洗（兜底定义） ========== */
+if(typeof excerptOf!=='function'){
+  window.excerptOf=function(b){
+    var s=String(b==null?'':b);
+    s=s.replace(/<!--[\s\S]*?-->/g,'');
+    s=s.replace(/(!?\[[^\]\n]*\])[ \t]*\r?\n[ \t]*\(/g,'$1(');
+    s=s.replace(/(!?\[[^\]\n]*\]\()[ \t]*\r?\n[ \t]*/g,'$1');
+    s=s.replace(/(!?\[[^\]\n]*\]\([^)\n]*?)[ \t]*\r?\n[ \t]*([^)\n]*\))/g,'$1$2)');
+    s=s.replace(/!\[[^\]]*\]\([^)]*\)/g,'');
+    s=s.replace(/!\[[^\]]*\]\[[^\]]*\]/g,'');
+    s=s.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1');
+    s=s.replace(/\[([^\]]*)\]\[[^\]]*\]/g,'$1');
+    s=s.replace(/https?:\/\/\S+/g,'');
+    s=s.replace(/[#`>*_~|]/g,'');
+    s=s.replace(/\s+/g,' ').trim();
+    return s.slice(0,110);
+  };
+}
+/* ========== 灯箱：路由切换即关闭 + 滚动锁 ========== */
+function closeLightbox(){
+  var lb=document.getElementById('lightbox');
+  if(lb){lb.hidden=true;}
+  document.body.style.overflow='';
+}
+addEventListener('hashchange',closeLightbox);
