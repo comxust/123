@@ -10,8 +10,8 @@ ink:{name:'墨 · 群星',nameEn:'Ink · Stars',glyph:'墨',hue:12,fx:'stars',ac
 eva:{name:'EVA · NERV',nameEn:'EVA · NERV',glyph:'NERV',hue:275,fx:'hex',accent2:'#5B2A86',accent3:'#3E9B4F',accent2d:'#8B4FD8',accent3d:'#FF6A00'},
 rider:{name:'仮面 · Decade',nameEn:'Kamen · Decade',glyph:'DCD',hue:320,fx:'barcode',accent2:'#00A87E',accent3:'#C99700',accent2d:'#39FFC4',accent3d:'#F2B705'}
 };
-var DK={zh:{dock:'主题舱',light:'亮',dark:'暗',rand:'随机',reset:'重置',hue:'主色偏移',sat:'饱和度',lit:'明度偏移',poster:'海报浓度',dens:'粒子密度',glow:'辉光强度',scan:'扫描线',motion:'动态粒子',urlL:'亮色海报 URL（留空用程序海报）',urlD:'暗色海报 URL（留空用程序海报）',close:'收起',rail:'切换亮暗',open:'主题舱'},
-en:{dock:'Theme Dock',light:'Light',dark:'Dark',rand:'Random',reset:'Reset',hue:'Hue shift',sat:'Saturation',lit:'Lightness',poster:'Poster opacity',dens:'Particle density',glow:'Glow',scan:'Scanlines',motion:'Motion',urlL:'Light poster URL (empty = procedural)',urlD:'Dark poster URL (empty = procedural)',close:'Collapse',rail:'Toggle light/dark',open:'Theme dock'}};
+var DK={zh:{dock:'主题舱',light:'亮',dark:'暗',rand:'随机',reset:'重置',hue:'主色偏移',sat:'饱和度',lit:'明度偏移',poster:'海报浓度',dens:'粒子密度',glow:'辉光强度',fit:'海报适配',scan:'扫描线',motion:'动态粒子',urlL:'亮色海报 URL（留空用程序海报）',urlD:'暗色海报 URL（留空用程序海报）',close:'收起',rail:'切换亮暗',open:'主题舱'},
+en:{dock:'Theme Dock',light:'Light',dark:'Dark',rand:'Random',reset:'Reset',hue:'Hue shift',sat:'Saturation',lit:'Lightness',poster:'Poster opacity',dens:'Particle density',glow:'Glow',fit:'Poster fit',scan:'Scanlines',motion:'Motion',urlL:'Light poster URL (empty = procedural)',urlD:'Dark poster URL (empty = procedural)',close:'Collapse',rail:'Toggle light/dark',open:'Theme dock'}};
 function poster(id,mode,A,B,C){
 var s='';
 if(id==='eva'&&mode==='dark'){
@@ -71,12 +71,14 @@ s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspect
 return 'data:image/svg+xml,'+encodeURIComponent(s);
 }
 var urls={};try{urls=JSON.parse(get('skin-urls','{}'))||{};}catch(e){urls={};}
-var cfg={skin:get('skin','ink'),mode:document.documentElement.dataset.theme||'light',poster:+get('skin-poster','0.55'),density:+get('skin-density','1'),glow:+get('skin-glow','0.6'),scan:get('skin-scan','0')==='1',motion:get('skin-motion',matchMedia('(prefers-reduced-motion: reduce)').matches?'0':'1')==='1',hueOff:+get('skin-hue','0'),sat:+get('skin-sat','78'),lOff:+get('skin-lit','0')};
+var cfg={skin:get('skin','ink'),mode:document.documentElement.dataset.theme||'light',poster:+get('skin-poster','0.55'),density:+get('skin-density','1'),glow:+get('skin-glow','0.6'),scan:get('skin-scan','0')==='1',motion:get('skin-motion',matchMedia('(prefers-reduced-motion: reduce)').matches?'0':'1')==='1',hueOff:+get('skin-hue','0'),sat:+get('skin-sat','78'),lOff:+get('skin-lit','0'),fit:get('skin-fit','cover')};
 if(!SKINS[cfg.skin])cfg.skin='ink';
 var root=document.documentElement;
 function el(id,tag){var e=document.getElementById(id);if(!e){e=document.createElement(tag||'div');e.id=id;document.body.appendChild(e);}return e;}
-var bg=el('skinBg','div'),scan=el('skinScan','div'),cv=el('starfield','canvas');
-bg.style.cssText='position:fixed;inset:0;z-index:-2;pointer-events:none;background-size:cover;background-position:center;transition:opacity .3s';
+var bg=el('skinBg','div'),bg2=el('skinBg2','div'),scan=el('skinScan','div'),cv=el('starfield','canvas');
+var BGCSS='position:fixed;inset:0;z-index:-2;pointer-events:none;background-position:center;background-repeat:no-repeat;transition:opacity .45s ease';
+bg.style.cssText=BGCSS;bg2.style.cssText=BGCSS;bg2.style.opacity='0';
+var bgFront=bg;
 scan.style.cssText='position:fixed;inset:0;z-index:-1;pointer-events:none;display:none;opacity:.5';
 cv.style.cssText='position:fixed;inset:0;z-index:-1;pointer-events:none';
 function hue(){return (SKINS[cfg.skin].hue+cfg.hueOff+360)%360;}
@@ -88,11 +90,19 @@ var posterCache={},spriteCache={},loadedUrls={},heavyTimer=0;
 function currentUrl(){var u=(urls[cfg.skin]||{})[cfg.mode]||'';return u;}
 function applyBg(){
 var u=currentUrl();
-if(u&&loadedUrls[u]){bg.style.backgroundImage='url("'+u+'")';return;}
-if(u&&!loadedUrls[u]){var im=new Image();im.onload=function(){loadedUrls[u]=1;applyBg();};im.onerror=function(){loadedUrls[u]=-1;if(typeof toast==='function')toast('海报链接失效，已回退程序海报','err');applyBg();};im.src=u;return;}
+var size=cfg.fit==='contain'?'contain':(cfg.fit==='width'?'100% auto':'cover');
+var target=null;
+if(u&&loadedUrls[u]===1){target='url("'+u+'")';}
+else if(u&&loadedUrls[u]===undefined){var im=new Image();im.onload=function(){loadedUrls[u]=1;applyBg();};im.onerror=function(){loadedUrls[u]=-1;if(typeof toast==='function')toast('海报链接失效，已回退程序海报','err');applyBg();};im.src=u;return;}
+if(!target){
 var key=cfg.skin+'|'+cfg.mode+'|'+hue()+'|'+cfg.sat+'|'+cfg.lOff;
 if(!posterCache[key]){var S=SKINS[cfg.skin];posterCache[key]=poster(cfg.skin,cfg.mode,accent(),cfg.mode==='dark'?S.accent2d:S.accent2,cfg.mode==='dark'?S.accent3d:S.accent3);}
-bg.style.backgroundImage='url("'+posterCache[key]+'")';
+target='url("'+posterCache[key]+'")';}
+var back=(bgFront===bg)?bg2:bg;
+back.style.backgroundImage=target;
+back.style.backgroundSize=size;
+back.style.opacity=String(cfg.poster);
+requestAnimationFrame(function(){back.style.opacity=String(cfg.poster);bgFront.style.opacity='0';bgFront=back;});
 }
 function applyLive(){
 var N=neutrals(),S=SKINS[cfg.skin];
@@ -100,15 +110,17 @@ root.dataset.skin=cfg.skin;
 root.style.setProperty('--sk-paper',N.paper);root.style.setProperty('--sk-surface',N.surface);root.style.setProperty('--sk-ink',N.ink);root.style.setProperty('--sk-muted',N.muted);root.style.setProperty('--sk-line',N.line);
 root.style.setProperty('--sk-accent2',cfg.mode==='dark'?S.accent2d:S.accent2);root.style.setProperty('--sk-accent3',cfg.mode==='dark'?S.accent3d:S.accent3);
 root.style.setProperty('--accent',accent());
-bg.style.opacity=String(cfg.poster);
+bg.style.opacity=String(cfg.poster);bg2.style.opacity=String(cfg.poster);
 scan.style.display=cfg.scan?'block':'none';
+scan.style.opacity=cfg.mode==='dark'?'.32':'.12';
 scan.style.background=cfg.mode==='dark'?'repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)':'repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px)';
 window.__skinCfg=cfg;
 syncUI();
 dispatchEvent(new CustomEvent('skinchange',{detail:cfg.skin}));
 }
 function heavy(){posterCache={};spriteCache={};applyBg();buildParticles();paint();}
-function scheduleHeavy(){clearTimeout(heavyTimer);heavyTimer=setTimeout(heavy,120);}
+function scheduleHeavy(){clearTimeout(heavyTimer);heavyTimer=setTimeout(heavy,160);}
+function scheduleParticles(){clearTimeout(heavyTimer);heavyTimer=setTimeout(function(){spriteCache={};buildParticles();paint();},60);}
 function apply(){applyLive();scheduleHeavy();}
 /* ---- 轨 + 舱 ---- */
 var rail=el('skinRail','div');rail.style.cssText='position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;padding:8px 6px;border-radius:999px;background:color-mix(in srgb,var(--sk-surface) 82%,transparent);border:1px solid var(--sk-line);backdrop-filter:blur(8px)';
@@ -120,6 +132,7 @@ dock.innerHTML='<h3 data-dk="dock" style="margin:0 0 10px;font-size:1rem">主题
 +'<div class="field"><label><span data-dk="sat">饱和度</span> <span id="skSatV"></span></label><input id="skSat" type="range" min="0" max="100" value="78"></div>'
 +'<div class="field"><label><span data-dk="lit">明度偏移</span> <span id="skLitV"></span></label><input id="skLit" type="range" min="-12" max="12" value="0"></div>'
 +'<div class="field"><label><span data-dk="poster">海报浓度</span> <span id="skPosterV"></span></label><input id="skPoster" type="range" min="0" max="100" value="55"></div>'
++'<div class="field"><label><span data-dk="fit">海报适配</span></label><select id="skFit" class="input"><option value="cover">cover 铺满裁切</option><option value="contain">contain 完整留边</option><option value="width">width 满宽滚动</option></select></div>'
 +'<div class="field"><label><span data-dk="dens">粒子密度</span> <span id="skDensV"></span></label><input id="skDens" type="range" min="0" max="150" value="100"></div>'
 +'<div class="field"><label><span data-dk="glow">辉光强度</span> <span id="skGlowV"></span></label><input id="skGlow" type="range" min="0" max="100" value="60"></div>'
 +'<div class="field"><label data-dk="urlL">亮色海报 URL（留空用程序海报）</label><input id="skUrlL" class="input" type="url" placeholder="https://…"></div>'
@@ -160,6 +173,7 @@ dock.querySelector('#skLit').value=cfg.lOff;dock.querySelector('#skLitV').textCo
 dock.querySelector('#skPoster').value=Math.round(cfg.poster*100);dock.querySelector('#skPosterV').textContent=Math.round(cfg.poster*100)+'%';
 dock.querySelector('#skDens').value=Math.round(cfg.density*100);dock.querySelector('#skDensV').textContent=Math.round(cfg.density*100)+'%';
 dock.querySelector('#skGlow').value=Math.round(cfg.glow*100);dock.querySelector('#skGlowV').textContent=Math.round(cfg.glow*100)+'%';
+dock.querySelector('#skFit').value=cfg.fit;
 dock.querySelector('#skScan').checked=cfg.scan;dock.querySelector('#skMotion').checked=cfg.motion;
 dock.querySelector('#skUrlL').value=(urls[cfg.skin]||{}).light||'';
 dock.querySelector('#skUrlD').value=(urls[cfg.skin]||{}).dark||'';
@@ -169,14 +183,16 @@ skinsBox.querySelectorAll('button').forEach(function(b){b.style.borderColor=b.da
 rail.querySelectorAll('[data-railskin]').forEach(function(b){b.style.borderColor=b.dataset.railskin===cfg.skin?'var(--accent)':'transparent';});
 modeBtn.textContent=cfg.mode==='dark'?'☀':'🌙';
 }
-function slider(id,key,div,store){dock.querySelector(id).addEventListener('input',function(e){cfg[key]=+e.target.value/div;set(store,String(cfg[key]));applyLive();scheduleHeavy();});}
-slider('#skHue','hueOff',1,'skin-hue');
-slider('#skSat','sat',1,'skin-sat');
-slider('#skLit','lOff',1,'skin-lit');
-slider('#skPoster','poster',100,'skin-poster');
-slider('#skDens','density',100,'skin-density');
-slider('#skGlow','glow',100,'skin-glow');
+function slider(id,key,div,store,live){dock.querySelector(id).addEventListener('input',function(e){cfg[key]=+e.target.value/div;set(store,String(cfg[key]));applyLive();if(live)scheduleParticles();});
+if(!live){dock.querySelector(id).addEventListener('change',function(){scheduleHeavy();});}}
+slider('#skHue','hueOff',1,'skin-hue',false);
+slider('#skSat','sat',1,'skin-sat',false);
+slider('#skLit','lOff',1,'skin-lit',false);
+slider('#skPoster','poster',100,'skin-poster',false);
+slider('#skDens','density',100,'skin-density',true);
+slider('#skGlow','glow',100,'skin-glow',true);
 dock.querySelector('#skScan').addEventListener('change',function(e){cfg.scan=e.target.checked;set('skin-scan',cfg.scan?'1':'0');applyLive();});
+dock.querySelector('#skFit').addEventListener('change',function(e){cfg.fit=e.target.value;set('skin-fit',cfg.fit);applyBg();});
 dock.querySelector('#skMotion').addEventListener('change',function(e){cfg.motion=e.target.checked;set('skin-motion',cfg.motion?'1':'0');if(cfg.motion)requestAnimationFrame(loop);else paint();});
 function setUrl(mode,v){urls[cfg.skin]=urls[cfg.skin]||{};urls[cfg.skin][mode]=v;set('skin-urls',JSON.stringify(urls));loadedUrls={};scheduleHeavy();}
 dock.querySelector('#skUrlL').addEventListener('change',function(e){setUrl('light',e.target.value.trim());});
@@ -184,7 +200,7 @@ dock.querySelector('#skUrlD').addEventListener('change',function(e){setUrl('dark
 dock.querySelector('#skLight').addEventListener('click',function(){setMode('light');});
 dock.querySelector('#skDark').addEventListener('click',function(){setMode('dark');});
 dock.querySelector('#skClose').addEventListener('click',function(){dock.style.display='none';});
-dock.querySelector('#skReset').addEventListener('click',function(){['skin','skin-poster','skin-density','skin-glow','skin-scan','skin-motion','skin-hue','skin-sat','skin-lit','skin-urls'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});urls={};cfg={skin:'ink',mode:root.dataset.theme||'light',poster:.55,density:1,glow:.6,scan:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,hueOff:0,sat:78,lOff:0};applyLive();heavy();});
+dock.querySelector('#skReset').addEventListener('click',function(){['skin','skin-poster','skin-density','skin-glow','skin-scan','skin-motion','skin-hue','skin-sat','skin-lit','skin-fit','skin-urls'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});urls={};cfg={skin:'ink',mode:root.dataset.theme||'light',poster:.55,density:1,glow:.6,scan:false,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,hueOff:0,sat:78,lOff:0,fit:'cover'};applyLive();heavy();});
 dock.querySelector('#skRand').addEventListener('click',function(){var ks=Object.keys(SKINS);cfg.skin=ks[Math.floor(Math.random()*ks.length)];cfg.hueOff=Math.floor(Math.random()*360)-180;set('skin',cfg.skin);set('skin-hue',String(cfg.hueOff));applyLive();heavy();});
 document.addEventListener('click',function(e){if(e.target&&e.target.closest&&e.target.closest('#customToggle')){e.preventDefault();e.stopPropagation();dock.style.display=dock.style.display==='none'?'block':'none';}},true);
 addEventListener('themechange',function(e){cfg.mode=e.detail||root.dataset.theme;applyLive();scheduleHeavy();});
