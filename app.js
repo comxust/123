@@ -268,8 +268,10 @@ function apply(){
 const raw=lsGet(KEY);
 if(!raw){return;}
 const data=JSON.parse(raw);
+if(!window.__skinFX){
 document.documentElement.style.setProperty('--accent','hsl('+data.hue+', '+data.sat+'%, '+accentL(data.hue)+'%)');
 document.documentElement.style.setProperty('--accent-rgb',data.hue+', '+data.sat+'%, 45%');
+}
 if(slider){slider.value=data.hue;}
 if(val){val.textContent=data.hue;}
 if(sat){sat.checked=data.sat<50;}

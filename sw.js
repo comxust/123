@@ -1,5 +1,5 @@
-const CACHE='stars-v14';
-const CORE=['index.html','admin.html','data.html','style.css','app.js','index.js','admin.js','manifest.json','icon.svg','posts.json','404.html'];
+const CACHE='stars-v15';
+const CORE=['index.html','admin.html','data.html','style.css','app.js','index.js','admin.js','manifest.json','icon.svg','posts.json','404.html','themes.js'];
 self.addEventListener('install',function(e){
 e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(CORE);}).then(function(){return self.skipWaiting();}));
 });

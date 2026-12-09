@@ -119,6 +119,7 @@ function postPage(p, slug) {
     '<footer style="margin-top: 4rem; text-align: center; color: #999; font-size: 0.8rem;">\n' +
     '  <a href="' + spa + '">在博客中阅读 (包含评论与互动)</a>\n' +
     '</footer>\n' +
+    '<script src="../../themes.js" defer></script>\n' +
     '</body>\n</html>\n';
 }
 
