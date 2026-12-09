@@ -356,7 +356,7 @@ if(!b){return;}
 var n=+b.getAttribute('data-n');
 var act=b.getAttribute('data-gact');
 var p=null;
-try{var posts=await fetchPosts(getRepo());p=posts.find(function(x){return x.number===n;});}catch(err){toast(t('loadFail')+err.message,'err');return;}
+try{var posts=await fetchPosts(getRepo(),true);p=posts.find(function(x){return x.number===n;});}catch(err){toast(t('loadFail')+err.message,'err');return;}
 if(!p){return;}
 if(act==='view'){
 var box=document.getElementById('gp-'+n);
@@ -374,12 +374,26 @@ var tm=(p.body||'').match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
 if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);}});}
 try{await api('/repos/'+getRepo()+'/labels',{method:'POST',json:{name:'published',color:'1D76DB'}});}catch(e){}
 var cleanBody=(p.body||'').replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels,body:cleanBody}});toast(t('approved'));renderGuest();loadList();}catch(err){toast(t('opFail')+err.message,'err');}
+b.disabled=true;
+try{
+await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{labels:labels,body:cleanBody}});
+var row=b.closest('.row-card');if(row){row.style.opacity='.35';row.style.pointerEvents='none';}
+toast(t('approved'));
+setTimeout(function(){renderGuest();loadList();},400);
+setTimeout(function(){renderGuest();loadList();},2000);
+}catch(err){b.disabled=false;toast(t('opFail')+err.message,'err');}
 return;
 }
 if(act==='no'){
 if(!confirm(t('rejectConfirm').replace('{t}',p.title))){return;}
-try{await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});toast(t('rejected'));renderGuest();}catch(err){toast(t('opFail')+err.message,'err');}
+b.disabled=true;
+try{
+await api('/repos/'+getRepo()+'/issues/'+n,{method:'PATCH',json:{state:'closed'}});
+var row2=b.closest('.row-card');if(row2){row2.style.opacity='.35';row2.style.pointerEvents='none';}
+toast(t('rejected'));
+setTimeout(function(){renderGuest();loadList();},400);
+setTimeout(function(){renderGuest();loadList();},2000);
+}catch(err){b.disabled=false;toast(t('opFail')+err.message,'err');}
 }
 });
 var guestInit=$('#guestInit');

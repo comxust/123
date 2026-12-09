@@ -454,7 +454,7 @@ zh:{
     home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',
     site:'群星闪耀', siteTitle:'我的博客', sub:'一个生长在 GitHub Issues 上的个人博客',
     posts:'文章',words:'总字数',days:'运行天数',
-    search:'搜索标题或正文（Fuse.js）…',min:'分钟',chars:'字',
+    search:'搜索标题或正文…',min:'分钟',chars:'字',
     clearTag:'清除标签', tagsTitle:'标签', archiveTitle:'归档', aboutTitle:'关于', nowTitle:'Now', friendsTitle:'友链',
     fav:'收藏', zen:'沉浸', visits:'访问', visitors:'访客',
     adminEntry:'管理入口', cmdkHint:'按 ⌘K 呼出命令面板',
@@ -786,3 +786,21 @@ function closeLightbox(){
 }
 addEventListener('hashchange',closeLightbox);
 function accentL(h){return (h>=40&&h<=100)?32:((h>=180&&h<=260)?40:45);}
+/* ========== 品牌色同步：favicon / theme-color 跟随主色 ========== */
+(function(){
+function accent(){
+var v=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+return v||'#C8401A';
+}
+function brandSync(){
+var c=accent();
+var meta=document.querySelector('meta[name="theme-color"]');
+if(meta){meta.setAttribute('content',c);}
+var icon=document.querySelector('link[rel="icon"]');
+var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
+if(icon){icon.setAttribute('href','data:image/svg+xml,'+encodeURIComponent(svg));}
+}
+brandSync();
+addEventListener('themechange',brandSync);
+new MutationObserver(brandSync).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-theme']});
+})();
