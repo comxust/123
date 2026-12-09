@@ -71,6 +71,10 @@ s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspect
 +'<rect x="1250" y="120" width="96" height="96" rx="16" fill="#C8401A" opacity=".9"/><text x="1298" y="188" font-size="58" text-anchor="middle" fill="#F7F4EE" font-family="serif">墨</text>'
 +'<path d="M120 260q180-60 360 0" stroke="#221A16" stroke-opacity=".12" stroke-width="6" fill="none"/></svg>';
 }
+var A=accent(),B=SKINS[id][mode].accent2,C=SKINS[id][mode].accent3;
+s=s.split('#C8401A').join(A).split('#E86A3A').join(A).split('#C8102E').join(A).split('#7CFF6B').join(A).split('#3E9B4F').join(A).split('#D6006E').join(A).split('#FF2E9A').join(A);
+s=s.split('#5B2A86').join(B).split('#8B4FD8').join(B).split('#00A87E').join(B).split('#39FFC4').join(B).split('#1F6F5C').join(B).split('#5FD0B0').join(B);
+s=s.split('#FF6A00').join(C).split('#F2B705').join(C).split('#B98A2F').join(C).split('#E4B363').join(C).split('#C99700').join(C);
 return 'data:image/svg+xml,'+encodeURIComponent(s);
 }
 var cfg={skin:get('skin','ink'),mode:document.documentElement.dataset.theme||'light',poster:+get('skin-poster','0.55'),density:+get('skin-density','1'),glow:+get('skin-glow','0.6'),scan:get('skin-scan','0')==='1',motion:get('skin-motion',matchMedia('(prefers-reduced-motion: reduce)').matches?'0':'1')==='1',hueOff:+get('skin-hue','0'),soft:get('skin-soft','0')==='1'};

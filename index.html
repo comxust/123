@@ -42,7 +42,7 @@
       <a href="admin.html" data-i18n="admin">管理</a>
       <button id="themeToggle" class="icon-btn" aria-label="切换暗亮主题">🌙</button>
       <button id="termToggle" class="icon-btn" aria-label="切换终端模式">▮</button>
-      <button id="customToggle" class="icon-btn" aria-label="主题自定义">🎨</button>
+      
       <button id="randBtn" class="icon-btn" aria-label="随机文章">🎲</button>
       <button id="helpBtn" class="icon-btn" aria-label="快捷键帮助">?</button>
       <button id="langBtn" class="icon-btn" aria-label="切换界面语言">EN</button>
@@ -52,14 +52,7 @@
 </header>
 <main id="view" class="container"></main>
 <footer class="foot">Powered by GitHub Issues · <a href="admin.html" data-i18n="adminEntry">管理入口</a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends" data-i18n="friendsTitle">友链</a> <span class="foot-hint" data-i18n="cmdkHint">按 <kbd>⌘K</kbd> 呼出命令面板</span>  <span id="heartbeat" class="heartbeat"></span></footer>
-<div class="custom-panel" id="customPanel" hidden>
-  <div class="custom-inner">
-    <h3>主题自定义</h3>
-    <div class="field"><label for="hueSlider">主色色相 (0-360)</label><input id="hueSlider" type="range" min="0" max="360" value="12"><span id="hueVal">12</span></div>
-    <div class="field"><label class="check"><input type="checkbox" id="satToggle"> 降低饱和度（柔和模式）</label></div>
-    <button class="btn btn--ghost" id="customClose">关闭</button>
-  </div>
-</div>
+
 <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="图片放大查看"><img alt="放大查看图片"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <button class="totop" id="totop" hidden aria-label="回到顶部">↑</button>

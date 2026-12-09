@@ -32,7 +32,6 @@
       <button id="randBtn" class="icon-btn" aria-label="随机文章">🎲</button>
       <button id="helpBtn" class="icon-btn" aria-label="快捷键帮助">?</button>
       <button id="langBtn" class="icon-btn" aria-label="切换界面语言">EN</button>
-      <button id="customToggle" class="icon-btn" aria-label="主题自定义">🎨</button>
     </nav>
   </div>
 </header>
@@ -104,14 +103,7 @@
 </main>
 <footer class="foot">Powered by GitHub Issues · <a href="index.html"><span data-i18n="readEntry">阅读入口</span></a> · <a href="data.html" data-i18n="data">数据</a> · <a href="index.html#/now">Now</a> · <a href="index.html#/friends"><span data-i18n="friends">友链</span></a></footer>
 <div class="toasts" id="toasts" aria-live="polite"></div>
-<div class="custom-panel" id="customPanel" hidden>
-  <div class="custom-inner">
-    <h3>主题自定义</h3>
-    <div class="field"><label for="hueSlider">主色色相 (0-360)</label><input id="hueSlider" type="range" min="0" max="360" value="12"><span id="hueVal">12</span></div>
-    <div class="field"><label class="check"><input type="checkbox" id="satToggle"> 降低饱和度（柔和模式）</label></div>
-    <button class="btn btn--ghost" id="customClose">关闭</button>
-  </div>
-</div>
+
 <div class="help-overlay" id="helpOverlay" hidden role="dialog" aria-modal="true" aria-label="键盘快捷键帮助">
   <div class="help-panel">
     <h3>键盘快捷键</h3>
