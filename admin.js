@@ -203,6 +203,7 @@ labels=labels.filter(function(x){return !STAGES.some(function(s){return s.id===x
 if($('#eStage').value!=='none'){labels.push($('#eStage').value);}
 if(asDraft){labels.push('draft');labels=labels.filter(function(x){return x!=='published';});}
 else{labels.push('published');labels=labels.filter(function(x){return x!=='draft'&&x!=='submission';});}
+if((editing&&isGuest(editing))||/<!--\s*投稿人[：:]/.test(bodyTxt)){if(labels.indexOf('guest')<0){labels.push('guest');}}
 labels=Array.from(new Set(labels));
 try{
 if(editing){
@@ -442,7 +443,10 @@ var changed=false;
 var nb=b.replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
 if(nb!==b){changed=true;}
 var labels=p.labels.map(function(l){return l.name;});
-if(isGuest(p)){
+if(!isGuest(p)&&/<!--\s*投稿人[：:]/.test(nb)){
+if(labels.indexOf('guest')<0){labels.push('guest');changed=true;}
+}
+if(isGuest(p)||labels.indexOf('guest')>=0){
 var tm=b.match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
 if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);changed=true;}});}
 }
