@@ -142,7 +142,6 @@ const actions=[
 {kind:'action',title:'标签页',sub:'#/tags',act:'goto',href:'#/tags'},
 {kind:'action',title:'归档页',sub:'#/archive',act:'goto',href:'#/archive'},
 {kind:'action',title:'管理后台',sub:'admin',act:'goto-admin'},
-{kind:'action',title:'透明数据',sub:'data',act:'goto',href:'data.html'},
 {kind:'action',title:t('submitTitle'),sub:'submit',act:'goto',href:'#/submit'},
 {kind:'action',title:'随机文章',sub:'random',act:'random'}];
 const filtered=q?actions.filter(a=>(a.title+a.sub).toLowerCase().indexOf(q.toLowerCase())>=0):actions;

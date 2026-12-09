@@ -51,6 +51,7 @@ function mountGiscus(title, number){
   s.async = true;
   box.appendChild(s);
 }
+var HOME_PAGE=12,homeShown=0;
 async function renderHome(tag){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){
 view.innerHTML='<div class="empty"><p>加载文章失败：'+esc(e.message)+'</p><p class="muted">请确认仓库为公开且名称正确（当前：'+esc(getRepo())+'）</p><button class="btn btn--primary" id="retryBtn">重试</button></div>';return;}
@@ -62,45 +63,37 @@ const days=Math.max(1,Math.ceil((Date.now()-new Date(first))/864e5));
 const tc={};pub.forEach(p=>tagsOf(p).forEach(t=>{tc[t]=(tc[t]||0)+1;}));
 const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t===tag?' chip--on':'')+'" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+' <span>'+tc[t]+'</span></a>').join('');
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
-view.innerHTML='<section class="hero"><h1>'+(typeof getLang==='function'&&getLang()==='en'?t('site'):'群星闪耀')+'</h1><p class="hero-sub">'+t('sub')+'</p>'+
+const EN=(typeof getLang==='function'&&getLang()==='en');
+homeShown=0;
+view.innerHTML='<section class="hero"><h1>'+(EN?t('site'):'群星闪耀')+'</h1><p class="hero-sub">'+t('sub')+'</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> '+t('posts')+'</span><span><b>'+words.toLocaleString()+'</b> '+t('words')+'</span><span><b>'+days+'</b> '+t('days')+'</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="'+t('search')+'" aria-label="全文搜索">'+
 (tag?'<a class="btn btn--ghost" href="#/">'+t('clearTag')+'</a>':'')+'</div>'+
-(list.length?(pinned?cardHTML(pinned,true):'')+'<div class="cards">'+rest.map(function(p,i){return cardHTML(p,false,i===0&&rest.length>=3);}).join('')+'</div>'
-:emptyHTML(tag?t('noPostsTag'):t('noPosts')));
-const q=$('#q');
+(pinned?cardHTML(pinned,true):'')+'<div class="cards" id="homeCards"></div>'+
+'<div class="row gap" style="justify-content:center;margin:1.4rem 0"><button class="btn btn--ghost" id="homeMore" hidden></button><span id="homeCount" class="muted"></span></div>'+
+(list.length?'':'<div class="empty"><p>'+(tag?t('noPostsTag'):t('noPosts'))+'</p></div>');
+function paintPage(q){
+const box=$('#homeCards');if(!box)return;
+let source=rest;
 if(q){
-q.addEventListener('input',function(){
-const v=q.value.trim();
-const cards=$$('.card',view);
-let matchedNumbers=null;
-if(v){
 const fuse=buildFuseIndex(pub);
-let matchedPosts;
-if(fuse){
-matchedPosts=fuse.search(v).map(function(r){return r.item;});
+source=(fuse?fuse.search(q).map(function(r){return r.item;}):pub.filter(function(p){return (p.title+' '+p.body).toLowerCase().indexOf(q.toLowerCase())>=0;})).filter(function(p){return p!==pinned;});
+homeShown=source.length;
 }else{
-matchedPosts=pub.filter(function(p){return (p.title+' '+p.body).toLowerCase().indexOf(v.toLowerCase())>=0;});
+homeShown=Math.min(rest.length,homeShown+HOME_PAGE);
+source=rest;
 }
-matchedNumbers=matchedPosts.map(function(p){return p.number;});
+box.innerHTML=source.slice(0,homeShown).map(function(p,i){return cardHTML(p,false,i===0&&homeShown>=3);}).join('');
+if(q){$$('.card h2 a',box).forEach(function(a){const n=+a.getAttribute('href').slice(7);const p=pub.find(function(x){return x.number===n;});if(p)a.innerHTML=highlightText(p.title,q);});}
+const more=$('#homeMore'),cnt=$('#homeCount');
+if(more){more.hidden=!!q||homeShown>=rest.length;more.textContent=(EN?'Load more ':'加载更多 ')+'（'+homeShown+'/'+rest.length+'）';}
+if(cnt){cnt.textContent=q?((EN?'matches ':'匹配 ')+source.length):'';}
 }
-cards.forEach(function(c){
-const n=+c.dataset.number;
-const show=!v||matchedNumbers.indexOf(n)>=0;
-c.style.display=show?'':'none';
-const h2=c.querySelector('h2');
-if(!h2){return;}
-const p=pub.find(function(x){return x.number===n;});
-if(!p){return;}
-if(v&&show){
-h2.innerHTML='<a href="#/post/'+n+'">'+highlightText(p.title,v)+'</a>';
-}else{
-h2.innerHTML='<a href="#/post/'+n+'">'+esc(p.title)+'</a>';
-}
-});
-});
-}
+paintPage('');
+const moreBtn=$('#homeMore');if(moreBtn)moreBtn.addEventListener('click',function(){paintPage($('#q')&&$('#q').value.trim());});
+const q=$('#q');
+if(q){q.addEventListener('input',function(){paintPage(q.value.trim());});}
 }
 async function renderTags(){const bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
 let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}

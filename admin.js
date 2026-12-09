@@ -233,7 +233,10 @@ fill.style.width=Math.round(i/files.length*100)+'%';
 const title=f.name.replace(/\.(md|markdown|txt)$/i,'');
 try{
 const text=await f.text();
-await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:text,labels:['published']}});
+const labels=['published'];
+const tgm=text.match(/^<!--\s*tags[：:]\s*(.+?)\s*-->/m);
+if(tgm){tgm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0)labels.push(x);});}
+await api('/repos/'+getRepo()+'/issues',{method:'POST',json:{title:title,body:text,labels:labels}});
 ok++;
 log.textContent+='✓ '+title+'\n';
 }catch(e){
