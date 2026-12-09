@@ -655,52 +655,6 @@ if(nm&&f&&!(f.files||[]).length){nm.textContent=t('importNone');}
 function ipOf(i){var m=(i.body||'').match(/^<!--\s*IP[：:]\s*(.+?)\s*-->/m);return m?m[1].trim():'';}
 Object.assign(I18N.zh,{ipNote:'IP 由投稿页自动记录，仅待审期间存在于 Issue 源码；采纳时自动抹除。'});
 Object.assign(I18N.en,{ipNote:'IP is captured on the submit page and lives in the issue source only while pending; it is stripped on approval.'});
-/* ========== 全站星空 ========== */
-(function(){
-if(window.__starfield){return;}
-window.__starfield=true;
-const canvas=$('#starfield');
-if(!canvas){return;}
-const ctx=canvas.getContext('2d');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let stars=[];
-let w=0,h=0,mx=0,my=0;
-function resize(){
-w=canvas.width=innerWidth;
-h=canvas.height=innerHeight;
-stars=[];
-const count=Math.min(140,Math.floor((w*h)/12000));
-for(let i=0;i<count;i++){
-stars.push({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.2+0.3,a:Math.random()*6.28,s:Math.random()*0.02+0.005});
-}
-}
-function paint(){
-ctx.clearRect(0,0,w,h);
-if(document.documentElement.dataset.theme!=='dark'){return;}
-for(let i=0;i<stars.length;i++){
-const s=stars[i];
-const alpha=0.25+Math.abs(Math.sin(s.a))*0.75;
-ctx.beginPath();
-ctx.arc(s.x+mx*18,s.y+my*18,s.r,0,6.283);
-ctx.fillStyle='rgba(255,255,255,'+alpha.toFixed(2)+')';
-ctx.fill();
-}
-}
-let last=0;
-function loop(ts){
-if(!document.hidden&&ts-last>33){
-last=ts;
-for(let i=0;i<stars.length;i++){stars[i].a+=stars[i].s;}
-paint();
-}
-requestAnimationFrame(loop);
-}
-resize();
-addEventListener('resize',function(){resize();paint();});
-addEventListener('mousemove',function(e){mx=(e.clientX-w/2)/w;my=(e.clientY-h/2)/h;});
-addEventListener('themechange',paint);
-if(reduced){paint();}else{requestAnimationFrame(loop);}
-})();
 /* ========== 发布白名单 ========== */
 const PUB_LABEL='published';
 function isPublished(i){return i.labels.some(function(l){return l.name===PUB_LABEL;});}
@@ -794,13 +748,17 @@ function accent(){
 var v=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
 return v||'#C8401A';
 }
+var __brandRaf=0;
 function brandSync(){
+if(__brandRaf)return;
+__brandRaf=requestAnimationFrame(function(){__brandRaf=0;
 var c=accent();
 var meta=document.querySelector('meta[name="theme-color"]');
 if(meta){meta.setAttribute('content',c);}
 var icon=document.querySelector('link[rel="icon"]');
 var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
 if(icon){icon.setAttribute('href','data:image/svg+xml,'+encodeURIComponent(svg));}
+});
 }
 brandSync();
 addEventListener('themechange',brandSync);
