@@ -444,6 +444,7 @@ view.innerHTML='<h1 class="page-title">'+t('submitTitle')+'</h1><p class="hero-s
 '<div class="field"><label for="sTags">'+t('tagsOpt')+'</label><input id="sTags" class="input" value="'+esc(d?d.tags:'')+'"></div></div>'+
 '<div class="field"><label for="sTitle">'+t('titleLabel')+'</label><input id="sTitle" class="input" value="'+esc(d?d.title:'')+'"></div>'+
 '<div class="md-toolbar"><button type="button" data-smd="h2">H2</button><button type="button" data-smd="bold">'+t('mdBold')+'</button><button type="button" data-smd="italic">'+t('mdItalic')+'</button><button type="button" data-smd="code">'+t('mdCode')+'</button><button type="button" data-smd="pre">'+t('mdPre')+'</button><button type="button" data-smd="link">'+t('mdLink')+'</button><button type="button" data-smd="quote">'+t('mdQuote')+'</button><button type="button" data-smd="list">'+t('mdList')+'</button></div>'+
+'<div class="img-tip row gap"><button type="button" class="btn btn--ghost" id="sImgBtn">🖼 插入图片</button><input type="file" id="sImgFile" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden><span class="muted" id="sImgLog">拖拽 / 粘贴图片到正文区自动上传</span></div>'+
 '<div class="editor-split"><textarea id="sBody" class="input input--mono" placeholder="'+t('bodyPh')+'">'+esc(d?d.body:'')+'</textarea><div id="sPreview" class="preview-pane post-body"></div></div>'+
 '<div class="row gap submit-meta"><span id="sCount" class="muted">0 '+t('chars')+'</span><span id="sHint" class="autosave-hint"></span></div>'+
 '<div class="row gap"><button class="btn btn--primary" id="sGo">'+t('goGithub')+'</button><button class="btn btn--ghost" id="sCopy">'+t('copyAll')+'</button><button class="btn btn--ghost" id="sDown">'+t('downloadMd')+'</button><button class="btn btn--danger" id="sClear">'+t('clearDraft')+'</button></div>'+
@@ -452,6 +453,7 @@ view.innerHTML='<h1 class="page-title">'+t('submitTitle')+'</h1><p class="hero-s
 $$('.md-toolbar button',view).forEach(function(b){b.addEventListener('click',function(){submitMd(b.getAttribute('data-smd'));});});
 ['sPen','sTitle','sTags'].forEach(function(id){$('#'+id).addEventListener('input',writeSubmitDraft);});
 $('#sBody').addEventListener('input',function(){submitPreview();writeSubmitDraft();});
+bindGuestUpload($('#sBody'),$('#sImgBtn'),$('#sImgFile'),$('#sImgLog'));
 $('#sCopy').addEventListener('click',function(){copyText(submitBody()).then(function(){toast(t('copied'));}).catch(function(){toast(t('copyFail'),'err');});});
 $('#sDown').addEventListener('click',function(){
 var blob=new Blob([submitBody()],{type:'text/markdown'});
@@ -519,3 +521,68 @@ if(h){h.textContent=t('restoredAt')+' '+String(n.getHours()).padStart(2,'0')+':'
   });
   mo.observe(document.body, { childList: true, subtree: true });
 })();
+/* ========== 访客投稿图片通道 ========== */
+const GUEST_UPLOAD_URL='https://guest-upload.3037039869.workers.dev/upload';
+function guestCompress(file){
+  return new Promise(function(res){
+    if(!/^image\/(png|jpeg)$/.test(file.type)||file.size<1.5*1024*1024)return res(file);
+    const url=URL.createObjectURL(file);
+    const im=new Image();
+    im.onload=function(){
+      try{
+        const scale=Math.min(1,1600/Math.max(im.width,im.height));
+        const cv=document.createElement('canvas');
+        cv.width=Math.max(1,Math.round(im.width*scale));
+        cv.height=Math.max(1,Math.round(im.height*scale));
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        cv.toBlob(function(b){URL.revokeObjectURL(url);res(b&&b.size<file.size?new File([b],file.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):file);},'image/jpeg',0.85);
+      }catch(e){URL.revokeObjectURL(url);res(file);}
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);res(file);};
+    im.src=url;
+  });
+}
+async function guestUploadOne(file,log){
+  if(!GUEST_UPLOAD_URL){toast('图片通道未配置：可先提交文字，站长采纳后补图','err');return '';}
+  if(!/^image\/(png|jpeg|gif|webp)$/.test(file.type)){toast('仅支持 png/jpg/gif/webp','err');return '';}
+  if(file.size>5*1024*1024){toast('图片超过 5MB','err');return '';}
+  const f=await guestCompress(file);
+  log.textContent='⏳ 上传中：'+(file.name||'image');
+  try{
+    const r=await fetch(GUEST_UPLOAD_URL,{method:'POST',body:f,headers:{'Content-Type':f.type}});
+    const j=await r.json().catch(function(){return {};});
+    if(!r.ok||!j.url){log.textContent='✗ '+(j.error||r.status);toast('上传失败：'+(j.error||r.status),'err');return '';}
+    const key=j.path.split('/assets/img/')[1];
+    window.__imgBlobs=window.__imgBlobs||{};
+    window.__imgBlobs[key]=URL.createObjectURL(f);
+    log.textContent='✓ 已上传，预览即时显示，Pages 约 1 分钟后对外生效';
+    return j.url;
+  }catch(e){log.textContent='✗ 网络错误';toast('上传失败：网络错误','err');return '';}
+}
+function bindGuestUpload(ta,btn,input,log){
+  if(!ta||ta.__gimgBound)return;
+  ta.__gimgBound=true;
+  let busy=false;
+  async function handle(files){
+    const list=Array.from(files||[]).filter(function(f){return /^image\//.test(f.type);});
+    if(!list.length)return;
+    if(busy){toast('上一批图片还在上传','err');return;}
+    busy=true;if(btn)btn.disabled=true;
+    for(const f of list){
+      const url=await guestUploadOne(f,log);
+      if(url){
+        const s=ta.selectionStart||0,e=ta.selectionEnd||0;
+        const text='!['+(f.name||'image').replace(/\.\w+$/,'')+']('+url+')\n';
+        ta.value=ta.value.slice(0,s)+text+ta.value.slice(e);
+        ta.selectionStart=ta.selectionEnd=s+text.length;
+        ta.dispatchEvent(new Event('input'));
+      }
+    }
+    busy=false;if(btn)btn.disabled=false;
+  }
+  if(btn&&input){btn.addEventListener('click',function(){input.click();});input.addEventListener('change',function(){handle(input.files);input.value='';});}
+  ta.addEventListener('paste',function(e){const fs=e.clipboardData&&e.clipboardData.files;if(fs&&fs.length){e.preventDefault();handle(fs);}});
+  ta.addEventListener('dragover',function(e){e.preventDefault();ta.classList.add('img-drop');});
+  ta.addEventListener('dragleave',function(){ta.classList.remove('img-drop');});
+  ta.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();ta.classList.remove('img-drop');handle(e.dataTransfer.files);}});
+}
