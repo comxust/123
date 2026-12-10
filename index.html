@@ -14,6 +14,13 @@
 <meta property="og:url" content="https://comxust.github.io/123/">
 <meta name="twitter:card" content="summary">
 <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<link rel="preconnect" href="https://fonts.loli.net" crossorigin>
+<link href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
+<link id="hljs-light" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
+<link id="hljs-dark" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#C8401A">
+<link rel="stylesheet" href="style.css">
 <script>
 (function(){
 function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
@@ -25,17 +32,12 @@ var mode=g('skin-mode','system');
 var dark=mode==='dark'?true:(mode==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches);
 var c='hsl('+h+', '+sat+'%, '+Math.max(8,Math.min(92,(dark?62:42)+lit))+'%)';
 var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
+var old=document.querySelectorAll('link[rel~="icon"]');
+for(var i=0;i<old.length;i++){old[i].parentNode.removeChild(old[i]);}
 var l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(l);
 var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c);
 })();
 </script>
-<link rel="preconnect" href="https://fonts.loli.net" crossorigin>
-<link href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-<link id="hljs-light" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
-<link id="hljs-dark" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#C8401A">
-<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip-link" href="#view">跳到主要内容</a>
