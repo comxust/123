@@ -346,9 +346,6 @@ body{background:var(--sk-paper,var(--paper,#F7F4EE));color:var(--sk-ink,#221A16)
 ::-webkit-scrollbar-track{background:transparent;}
 ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px;border:2px solid transparent;background-clip:content-box;}
 ::-webkit-scrollbar-thumb:hover{border:1px solid transparent;}
-#skinAurora{position:fixed;inset:-20%;z-index:-2;pointer-events:none;filter:blur(70px);opacity:.55;background:radial-gradient(38% 46% at 22% 28%,var(--aur1,transparent),transparent 70%),radial-gradient(42% 50% at 78% 62%,var(--aur2,transparent),transparent 72%);animation:auroraShift 26s ease-in-out infinite alternate;}
-@keyframes auroraShift{from{transform:translate3d(-3%,-2%,0) scale(1);}to{transform:translate3d(4%,3%,0) scale(1.12);}}
-@media (prefers-reduced-motion: reduce){#skinAurora{animation:none;}}
 .nav,.card,.panel,.row-card,.tagtile,.arch-year-box,.dash-card,.cmdk-panel,.fav-panel,.help-panel,.custom-inner,.preview-pane,.comment-section{background:var(--sk-surface,#FFFDF8);border-color:var(--sk-line,#E4DCCC);}
 .input,textarea.input,select.input{background:var(--sk-surface,#FFFDF8);color:var(--sk-ink,#221A16);}
 #skinRail,#skinDock{background:var(--sk-surface,#FFFDF8);}
