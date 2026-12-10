@@ -130,6 +130,7 @@ view.innerHTML=html;}
 async function renderPost(n){let posts;try{posts=await loadPosts();}catch(e){view.innerHTML=emptyHTML('加载失败：'+e.message);return;}
 const pub=posts.filter(function(p){return pubOk(p);}).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
 const p=pub.find(x=>x.number===n);
+if(!p){try{var one=await cachedGet('/repos/'+getRepo()+'/issues/'+n,300000);if(one&&one.labels){var mr={'meta:about':'#/about','meta:now':'#/now','meta:friends':'#/friends'};for(var mi=0;mi<one.labels.length;mi++){var mn=one.labels[mi].name||'';if(mr[mn]){location.replace(mr[mn]);return;}}if(one.labels.some(function(l){return (l.name||'')==='published';})){p=one;}}}catch(e){}}
 if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML(t('noPosts'));return;}
 bindProgress();scrollTo(0,0);
 const body=renderMD(p.body||'');
