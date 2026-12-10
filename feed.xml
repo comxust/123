@@ -5,19 +5,7 @@
   <link href="https://comxust.github.io/123/" rel="alternate" />
   <link href="https://comxust.github.io/123/feed.xml" rel="self" />
   <id>https://comxust.github.io/123/</id>
-  <updated>2026-12-10T06:19:31Z</updated>
-  <entry>
-    <title>「关于」</title>
-    <link href="https://comxust.github.io/123/posts/9/" rel="alternate" />
-    <id>https://comxust.github.io/123/posts/9/</id>
-    <published>2026-12-10T06:19:31Z</published>
-    <updated>2026-12-10T06:19:31Z</updated>
-    <author><name>comxust</name></author>
-    <category term="published" />
-    <category term="meta:about" />
-    <summary>这是什么 群星闪耀是一座生长在 GitHub Issues 上的个人博客：文章即 issue，标签即工作流，评论即 discussion。 零服务器、零成本，内容由 GitHub Actions 在每次发文时重新构建为静态页面。 技术栈 纯静态前端（原生 JS，无框架）+ GitHub Pages + GitHub Actions； 评论由 Giscus 承载，统计由 Cloudflare Web Analytics 承载，投稿图片经 Cloudflare Worker 中转入库。 投稿与转载 任何人可在「投稿」页起草文章，支持 Markdown、实时预览与图片直传； 站长在投稿箱审核后署名发</summary>
-    <content type="html">&lt;p&gt;这是什么 群星闪耀是一座生长在 GitHub Issues 上的个人博客：文章即 issue，标签即工作流，评论即 discussion。 零服务器、零成本，内容由 GitHub Actions 在每次发文时重新构建为静态页面。 技术栈 纯静态前端（原生 JS，无框架）+ GitHub Pages + GitHub Actions； 评论由 Giscus 承载，统计由 Cloudflare Web Analytics 承载，投稿图片经 Cloudflare Worker 中转入库。 投稿与转载 任何人可在「投稿」页起草文章，支持 Markdown、实时预览与图片直传； 站长在投稿箱审核后署名发布。转载或引用本站文字请注明出处与链接。 联系 想聊特摄、想投喂素材、想报告 bug：直接在任意文章下留言，或走投稿页附笔名来信。&lt;/p&gt;&lt;p&gt;&lt;a href=&quot;https://comxust.github.io/123/posts/9/&quot;&gt;阅读全文 →&lt;/a&gt;&lt;/p&gt;</content>
-  </entry>
+  <updated>2026-12-09T03:12:00Z</updated>
   <entry>
     <title>这回忆的漩涡</title>
     <link href="https://comxust.github.io/123/posts/8/" rel="alternate" />
