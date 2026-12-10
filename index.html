@@ -89,12 +89,12 @@
 <script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
 <script src="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
 <script src="https://unpkg.com/fuse.js@7.0.0"></script>
-<script src="https://unpkg.com/dompurify@3.2.2/dist/purify.min.js" defer></script>
+<script src="https://unpkg.com/dompurify@3.2.2/dist/purify.min.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5ab34da8b2404226afe6dcebb7f47daa"}'></script><!-- End Cloudflare Web Analytics -->
 <script>
 window.addEventListener('error',function(e){
-var v=document.getElementById('view');
-if(v){v.innerHTML='<div class="empty"><p>脚本错误: '+e.message+' @ line '+e.lineno+'</p></div>';}
+console.error('[site]',e.message,(e.filename||'')+':'+(e.lineno||0));
+if(!window.__errToasted&&typeof toast==='function'){window.__errToasted=1;toast('脚本出错：'+(e.message||'未知错误'),'err');}
 });
 </script>
 <script src="themes.js"></script>
