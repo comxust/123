@@ -210,7 +210,8 @@ async function fetchGiscusCounts() {
     const nodes = (j.data && j.data.repository && j.data.repository.discussions && j.data.repository.discussions.nodes) || [];
     const map = {};
     for (const n of nodes) {
-      const m = (n.title || '').match(/#(\d+)$/);
+      const t = n.title || '';
+      const m = t.match(/^post-(\d+)$/) || t.match(/#(\d+)$/);
       if (m) map[+m[1]] = (n.comments && n.comments.totalCount) || 0;
     }
     return map;

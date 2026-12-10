@@ -39,8 +39,8 @@ function mountGiscus(title, number){
   s.setAttribute('data-category', 'Announcements');
   s.setAttribute('data-category-id', 'DIC_kwDOWE6FyM4DM8jv');
   s.setAttribute('data-mapping', 'specific');
-  s.setAttribute('data-term', title + ' #' + number);
-  s.setAttribute('data-strict', '0');
+  s.setAttribute('data-term', 'post-' + number);
+  s.setAttribute('data-strict', '1');
   s.setAttribute('data-reactions-enabled', '1');
   s.setAttribute('data-emit-metadata', '0');
   s.setAttribute('data-input-position', 'top');
