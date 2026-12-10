@@ -3,7 +3,7 @@ const connectCard=$('#connectCard'),adminRoot=$('#adminRoot'),listBox=$('#list')
 filterSel=$('#filter'),repoInput=$('#repoInput'),tokenInput=$('#tokenInput');
 let POSTS=[],editing=null;
 /* ========== 运行时兜底 ========== */
-function pubOk(p){try{return isPublished(p);}catch(e){return !isDraft(p)&&!isMeta(p)&&!p.labels.some(function(l){return l.name==='submission';});}}
+function pubOk(p){try{return isPublished(p)&&!isMeta(p);}catch(e){return !isDraft(p)&&!isMeta(p)&&!p.labels.some(function(l){return l.name==='submission';});}}
 function unrevOk(p){try{return isUnreviewed(p);}catch(e){return !pubOk(p)&&!isDraft(p)&&!isMeta(p);}}
 try{t('site');}catch(e){window.t=function(k){return k;};}
 try{stageOf({labels:[]});}catch(e){window.stageOf=function(){return null;};}
@@ -204,6 +204,7 @@ if($('#eStage').value!=='none'){labels.push($('#eStage').value);}
 if(asDraft){labels.push('draft');labels=labels.filter(function(x){return x!=='published';});}
 else{labels.push('published');labels=labels.filter(function(x){return x!=='draft'&&x!=='submission';});}
 if((editing&&isGuest(editing))||/<!--\s*投稿人[：:]/.test(bodyTxt)){if(labels.indexOf('guest')<0){labels.push('guest');}}
+if(editing){editing.labels.forEach(function(l){if(l.name.indexOf('meta:')===0&&labels.indexOf(l.name)<0){labels.push(l.name);}});}
 labels=Array.from(new Set(labels));
 try{
 if(editing){

@@ -3,7 +3,7 @@ const view=$('#view');
 const CACHE={posts:null,repo:null};
 const COMMENT_REPO='comxust/123-comments';
 /* ========== 运行时兜底 ========== */
-function pubOk(p){try{return isPublished(p);}catch(e){return !isDraft(p)&&!isMeta(p)&&!p.labels.some(function(l){return l.name==='submission';});}}
+function pubOk(p){try{return isPublished(p)&&!isMeta(p);}catch(e){return !isDraft(p)&&!isMeta(p)&&!p.labels.some(function(l){return l.name==='submission';});}}
 function unrevOk(p){try{return isUnreviewed(p);}catch(e){return !pubOk(p)&&!isDraft(p)&&!isMeta(p);}}
 try{t('site');}catch(e){window.t=function(k){return k;};}
 try{stageOf({labels:[]});}catch(e){window.stageOf=function(){return null;};}

@@ -18,7 +18,7 @@ async function fetchAllIssues() {
     const res = await fetch('https://api.github.com/repos/' + REPO + '/issues?state=open&sort=created&direction=desc&per_page=100&page=' + page, { headers });
     if (!res.ok) throw new Error('issues page ' + page + ' -> HTTP ' + res.status);
     const items = await res.json();
-    all = all.concat(items.filter(i => !i.pull_request && !i.labels.some(l => l.name === 'draft')));
+    all = all.concat(items.filter(i => !i.pull_request && !i.labels.some(l => l.name === 'draft') && !i.labels.some(l => l.name.indexOf('meta:') === 0)));
     const link = res.headers.get('link') || '';
     if (!/rel="next"/.test(link) || page >= 20) break;
     page++;
