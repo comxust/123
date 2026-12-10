@@ -32,6 +32,7 @@ function esc(s) {
 }
 function plain(md) {
   return (md || '')
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

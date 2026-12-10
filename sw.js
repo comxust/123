@@ -1,4 +1,4 @@
-const CACHE='stars-v18';
+const CACHE='stars-v19';
 const CORE=['index.html','admin.html','style.css','app.js','index.js','admin.js','manifest.json','icon.svg','posts.json','404.html','themes.js'];
 self.addEventListener('install',function(e){
 e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(CORE);}).then(function(){return self.skipWaiting();}));
@@ -12,8 +12,14 @@ if(req.method!=='GET'){return;}
 const url=new URL(req.url);
 if(req.mode==='navigate'){
 e.respondWith(fetch(req).then(function(res){
+if(res.ok){
 const cp=res.clone();
-caches.open(CACHE).then(function(c){c.put(req,cp);c.put('index.html',cp.clone());});
+caches.open(CACHE).then(function(c){
+c.put(req,cp);
+const u=new URL(req.url),home=new URL(self.registration.scope);
+if(u.pathname===home.pathname||u.pathname===home.pathname+'index.html'){c.put('index.html',cp.clone());}
+});
+}
 return res;
 }).catch(function(){return caches.match(req).then(function(hit){return hit||caches.match('index.html');});}));
 return;

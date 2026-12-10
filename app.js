@@ -404,7 +404,7 @@ var editable=t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELEC
 if(e.key==='Escape'){
 closeHelp();
 var cp=$('#customPanel');if(cp){cp.hidden=true;}
-var lb=$('#lightbox');if(lb){lb.hidden=true;}
+closeLightbox();
 var fd=$('#favDrawer');if(fd){fd.hidden=true;}
 if(document.body.classList.contains('zen')){document.body.classList.remove('zen');var ze=$('#zenExit');if(ze){ze.hidden=true;}}
 var ck=$('#cmdk');if(ck&&!ck.hidden&&typeof closeCmdK==='function'){closeCmdK();}
