@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我的博客 · 群星闪耀</title>
 <meta name="description" content="群星闪耀 · 一个生长在 GitHub Issues 上的个人博客：静态秒开、按篇评论、永久链接。">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://comxust.github.io/123/">
 <link rel="alternate" type="application/atom+xml" title="群星闪耀" href="feed.xml">
 <meta property="og:type" content="website">
@@ -15,6 +14,21 @@
 <meta property="og:url" content="https://comxust.github.io/123/">
 <meta name="twitter:card" content="summary">
 <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<script>
+(function(){
+function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
+var P={mo:12,warm:24,cool:212,ink:12};
+var pre=P[g('skin-preset','ink')]!=null?g('skin-preset','ink'):'ink';
+var hc=g('skin-huec','');var h=hc===''?P[pre]:(+hc);
+var sat=+g('skin-sat','72');var lit=+g('skin-lit','0');
+var mode=g('skin-mode','system');
+var dark=mode==='dark'?true:(mode==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches);
+var c='hsl('+h+', '+sat+'%, '+Math.max(8,Math.min(92,(dark?62:42)+lit))+'%)';
+var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
+var l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(l);
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
 <link href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
 <link id="hljs-light" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
