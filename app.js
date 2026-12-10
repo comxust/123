@@ -23,20 +23,27 @@ t.className='toast toast--'+(type||'info');t.textContent=msg;w.appendChild(t);
 setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),300);},2600);}
 async function api(path,opts){
 opts=opts||{};
-const h=opts.headers||{};
+const method=(opts.method||'GET').toUpperCase();
+const h=Object.assign({},opts.headers);
+if(opts.json){h['Content-Type']='application/json';opts.body=JSON.stringify(opts.json);delete opts.json;}
 const tk=getToken();
 if(tk&&!h.Authorization){h.Authorization='Bearer '+tk;}
-if(opts.json){h['Content-Type']='application/json';opts.body=JSON.stringify(opts.json);delete opts.json;}
+async function send(headers){
 const ctl=('AbortController' in window)?new AbortController():null;
 const timer=ctl?setTimeout(function(){ctl.abort();},15000):null;
-let res;
 try{
-res=await fetch('https://api.github.com'+path,{method:opts.method,headers:h,body:opts.body,signal:ctl?ctl.signal:undefined});
+return await fetch('https://api.github.com'+path,{method:method,headers:headers,body:opts.body,signal:ctl?ctl.signal:undefined});
 }catch(e){
-if(timer){clearTimeout(timer);}
 throw new Error(e&&e.name==='AbortError'?'网络超时（15 秒）':('网络错误: '+e.message));
+}finally{if(timer){clearTimeout(timer);}}
 }
-if(timer){clearTimeout(timer);}
+let res=await send(h);
+if(res.status===401&&h.Authorization){
+lsDel(LS.token);
+delete h.Authorization;
+if(typeof toast==='function'){toast('本机 Token 已失效，已自动清除，改用匿名读取','err');}
+res=await send(h);
+}
 if(!res.ok){
 let m='API '+res.status;
 try{const j=await res.json();m=j.message||m;}catch(e){}
