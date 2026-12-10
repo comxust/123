@@ -762,6 +762,7 @@ var c=accent();
 var meta=document.querySelector('meta[name="theme-color"]');
 if(meta){meta.setAttribute('content',c);}
 var icon=document.querySelector('link[rel="icon"]');
+if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon);}
 var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
 if(icon){icon.setAttribute('href','data:image/svg+xml,'+encodeURIComponent(svg));}
 },240);

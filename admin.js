@@ -265,7 +265,7 @@ status.textContent='打包 '+(i+1)+'/'+posts.length+'：'+p.title;
 let comments=[];
 let reactions=[];
 try{comments=await api('/repos/'+getRepo()+'/issues/'+p.number+'/comments?per_page=100');}catch(e){}
-try{reactions=await api('/repos/'+getRepo()+'/issues/'+p.number+'/reactions?per_page=100');}catch(e){}
+try{reactions=await cachedGet('/repos/'+getRepo()+'/issues/'+p.number+'/reactions?per_page=100',300000);}catch(e){}
 const slug=String(p.number).padStart(4,'0')+'-'+p.title.replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40);
 const fm='---\ntitle: '+JSON.stringify(p.title)+'\ndate: '+p.created_at+'\nlabels: ['+tagsOf(p).map(function(t){return JSON.stringify(t);}).join(', ')+']\nstate: '+(isDraft(p)?'draft':'published')+'\nnumber: '+p.number+'\n---\n\n';
 zip.file('posts/'+slug+'.md',fm+(p.body||''));
@@ -474,7 +474,7 @@ el.textContent=String(n);
 el.hidden=(n===0);
 }catch(e){}
 }
-setInterval(function(){if(!adminRoot.hidden){refreshGuestCount();}},120000);
+setInterval(function(){if(!adminRoot.hidden){refreshGuestCount();}},600000);
 /* ========== ipNote 直写 ========== */
 Object.assign(I18N.zh,{ipNote:'IP 由投稿页自动记录，仅待审期间存在于 Issue 源码；采纳时自动抹除。'});
 Object.assign(I18N.en,{ipNote:'IP is captured on the submit page and lives in the issue source only while pending; it is stripped on approval.'});
