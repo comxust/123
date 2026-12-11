@@ -1,11 +1,25 @@
 {
+  "id": "./",
   "name": "群星闪耀 · Stars Ablaze",
   "short_name": "群星闪耀",
-  "start_url": "index.html",
+  "description": "一个生长在 GitHub Issues 上的个人博客：静态秒开、按篇评论、永久链接。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#F7F4EE",
   "theme_color": "#C8401A",
+  "categories": ["blog", "personal", "reading"],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "投稿", "short_name": "投稿", "url": "./index.html#/submit", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+    { "name": "归档", "short_name": "归档", "url": "./index.html#/archive", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+    { "name": "标签", "short_name": "标签", "url": "./index.html#/tags", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
   ]
 }
