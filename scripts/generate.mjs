@@ -50,6 +50,7 @@ function genFeed(posts) {
   const updated = posts.length ? posts[0].updated_at : new Date().toISOString();
   const entries = posts.map(p => {
     const content = plain(p.body).slice(0, 4000);
+    const fullHtml = marked.parse(normalizeImageMD(p.body || '').replace(/<!--[\s\S]*?-->/g, ''));
     const cats = (p.labels || []).map(l => '    <category term="' + esc(l.name) + '" />').join('\n');
     return '  <entry>\n' +
       '    <title>' + esc(p.title) + '</title>\n' +
@@ -59,7 +60,7 @@ function genFeed(posts) {
       '    <updated>' + esc(p.updated_at) + '</updated>\n' +
       '    <author><name>' + esc(p.user && p.user.login) + '</name></author>\n' + cats + '\n' +
       '    <summary>' + esc(content.slice(0, 300)) + '</summary>\n' +
-      '    <content type="html">' + esc('<p>' + content.replace(/\n/g, '<br/>') + '</p><p><a href="' + SITE_URL + '/posts/' + p.number + '/">阅读全文 →</a></p>') + '</content>\n' +
+      '    <content type="html">' + esc(fullHtml) + '</content>\n' +
       '  </entry>';
   }).join('\n');
   return '<?xml version="1.0" encoding="utf-8"?>\n' +
@@ -73,10 +74,11 @@ function genFeed(posts) {
 }
 
 function genSitemap(posts) {
-  const urls = [{ loc: SITE_URL + '/', pri: '1.0' }, { loc: SITE_URL + '/index.html', pri: '1.0' }, { loc: SITE_URL + '/tags.html', pri: '0.6' }]
-    .concat(posts.map(p => ({ loc: SITE_URL + '/posts/' + p.number + '/', pri: '0.8' })));
+  const head = posts.length ? posts[0].updated_at : null;
+  const urls = [{ loc: SITE_URL + '/', pri: '1.0', mod: head }, { loc: SITE_URL + '/index.html', pri: '1.0', mod: head }, { loc: SITE_URL + '/tags.html', pri: '0.6', mod: null }]
+    .concat(posts.map(p => ({ loc: SITE_URL + '/posts/' + p.number + '/', pri: '0.8', mod: p.updated_at })));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    urls.map(u => '  <url><loc>' + u.loc + '</loc><changefreq>weekly</changefreq><priority>' + u.pri + '</priority></url>').join('\n') +
+    urls.map(u => '  <url><loc>' + u.loc + '</loc>' + (u.mod ? '<lastmod>' + esc(u.mod) + '</lastmod>' : '') + '<changefreq>weekly</changefreq><priority>' + u.pri + '</priority></url>').join('\n') +
     '\n</urlset>\n';
 }
 
@@ -93,6 +95,9 @@ function postPage(p, slug) {
   const penM = (p.body || '').match(/<!--\s*投稿人[：:]\s*(.+?)\s*-->/);
   const pen = penM ? penM[1] : '';
   const html = marked.parse(normalizeImageMD(p.body || '').replace(/<!--[\s\S]*?-->/g, ''));
+  const ogImg = existsSync(join(OUT, 'assets/img/og-default.png')) ? SITE_URL + '/assets/img/og-default.png' : '';
+  const jsonld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: desc, datePublished: p.created_at, dateModified: p.updated_at, author: { '@type': 'Person', name: (p.user && p.user.login) || 'comxust' }, mainEntityOfPage: url, url: url };
+  if (ogImg) jsonld.image = ogImg;
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
@@ -104,7 +109,8 @@ function postPage(p, slug) {
     '<meta property="og:url" content="' + url + '">\n' +
     '<meta property="og:site_name" content="群星闪耀">\n' +
     '<meta property="article:published_time" content="' + esc(p.created_at) + '">\n' +
-    '<meta name="twitter:card" content="summary">\n' +
+    (ogImg ? '<meta property="og:image" content="' + ogImg + '">\n<meta name="twitter:card" content="summary_large_image">\n' : '<meta name="twitter:card" content="summary">\n') +
+    '<script type="application/ld+json">' + JSON.stringify(jsonld).replace(/</g, '\\u003c') + '</script>\n' +
     '<link rel="stylesheet" href="../../style.css">\n' +
     HEAD_BOOT +
     '<style>\n' +
