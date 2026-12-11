@@ -644,7 +644,7 @@ tick();
 if(!('speechSynthesis' in window))return;
 var KEY='tts-rate';
 var rate=parseFloat(localStorage.getItem(KEY)||'1')||1;
-var chunks=[],idx=0,playing=false,paused=false,btn=null,bar=null;
+var chunks=[],idx=0,playing=false,paused=false,btn=null,bar=null,inEnsure=false;
 function zhVoices(){return speechSynthesis.getVoices().filter(function(v){return /zh|chinese|cmn/i.test(v.lang||'');});}
 function text(){var m=document.querySelector('#view .post-main');return m?m.textContent.replace(/\s+/g,' ').trim():'';}
 function build(){
@@ -653,9 +653,16 @@ var sents=t.match(/[^。！？；.!?;\n]+[。！？；.!?;]?/g)||[t];
 chunks=[];
 sents.forEach(function(s){while(s.length>180){chunks.push(s.slice(0,180));s=s.slice(180);}if(s){chunks.push(s);}});
 }
+function setText(el,v){if(el&&el.textContent!==v){el.textContent=v;}}
+function setHidden(el,v){if(el&&el.hidden!==v){el.hidden=v;}}
 function update(){
-if(btn){btn.textContent=playing?(paused?'▶ 继续':'⏸ 暂停'):'🔊 朗读';btn.setAttribute('aria-pressed',String(playing));}
-if(bar){bar.hidden=!playing;var p=bar.querySelector('.tts-pos');if(p){p.textContent=(Math.min(idx+1,chunks.length))+' / '+chunks.length;}var pb=bar.querySelector('.tts-pause');if(pb){pb.textContent=paused?'▶':'⏸';}var r=bar.querySelector('.tts-rate');if(r){r.value=rate;}}
+if(btn){setText(btn,playing?(paused?'▶ 继续':'⏸ 暂停'):'🔊 朗读');if(btn.getAttribute('aria-pressed')!==String(playing)){btn.setAttribute('aria-pressed',String(playing));}}
+if(bar){
+setHidden(bar,!playing);
+setText(bar.querySelector('.tts-pos'),(Math.min(idx+1,Math.max(chunks.length,1)))+' / '+Math.max(chunks.length,1));
+setText(bar.querySelector('.tts-pause'),paused?'▶':'⏸');
+var r=bar.querySelector('.tts-rate');if(r&&+r.value!==rate){r.value=rate;}
+}
 }
 function speakFrom(i){
 idx=i;
@@ -675,16 +682,19 @@ bar.innerHTML='<button type="button" class="tts-pause" aria-label="暂停/继续
 document.body.appendChild(bar);
 bar.querySelector('.tts-pause').addEventListener('click',pause);
 bar.querySelector('.tts-stop').addEventListener('click',stop);
-bar.querySelector('.tts-rate').addEventListener('input',function(e){rate=+e.target.value;try{localStorage.setItem(KEY,String(rate));}catch(err){}});
+bar.querySelector('.tts-rate').addEventListener('input',function(e){rate=+e.target.value;try{localStorage.setItem(KEY,String(rate));}catch(err){}update();});
 function ensure(){
+if(inEnsure)return;inEnsure=true;
+try{
 var tools=document.querySelector('#view .post-tools');
 if(tools&&!tools.querySelector('.tts-btn')){
-btn=document.createElement('button');btn.type='button';btn.className='btn btn--ghost tts-btn';btn.textContent='🔊 朗读';
+btn=document.createElement('button');btn.type='button';btn.className='btn btn--ghost tts-btn';
 btn.addEventListener('click',function(){if(!playing){play();}else{pause();}});
 tools.appendChild(btn);
 }
 if(!document.querySelector('#view .post')){if(playing){stop();}btn=null;}
 update();
+}finally{inEnsure=false;}
 }
 new MutationObserver(ensure).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 addEventListener('hashchange',function(){stop();setTimeout(ensure,0);});
