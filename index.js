@@ -722,3 +722,38 @@ new MutationObserver(tick).observe(document.getElementById('view')||document.bod
 addEventListener('hashchange',function(){setTimeout(tick,0);});
 tick();
 })();
+/* ========== 字号 / 排版调节 ========== */
+(function(){
+var FS_KEY='read-fs',LY_KEY='read-layout';
+var LAYOUTS=['standard','compact','loose'];
+var LNAME={standard:'标准',compact:'紧凑',loose:'宽松'};
+var fs=parseInt(localStorage.getItem(FS_KEY)||'16',10);if(!(fs>=14&&fs<=22))fs=16;
+var ly=LAYOUTS.indexOf(localStorage.getItem(LY_KEY))>=0?localStorage.getItem(LY_KEY):'standard';
+function apply(){
+var r=document.documentElement;
+if(r.style.getPropertyValue('--read-fs')!==fs+'px'){r.style.setProperty('--read-fs',fs+'px');}
+if(r.dataset.readlayout!==ly){r.dataset.readlayout=ly;}
+}
+function ctrl(){
+var tools=document.querySelector('#view .post-tools');if(!tools)return;
+var box=tools.querySelector('.read-ctrl');
+if(!box){
+box=document.createElement('span');box.className='read-ctrl row gap';
+box.innerHTML='<button type="button" class="btn btn--ghost rc-minus" aria-label="减小字号">A−</button><button type="button" class="btn btn--ghost rc-plus" aria-label="增大字号">A＋</button><button type="button" class="btn btn--ghost rc-layout">排版</button><button type="button" class="btn btn--ghost rc-reset">重置</button>';
+tools.appendChild(box);
+box.querySelector('.rc-minus').addEventListener('click',function(){fs=Math.max(14,fs-1);save();});
+box.querySelector('.rc-plus').addEventListener('click',function(){fs=Math.min(22,fs+1);save();});
+box.querySelector('.rc-layout').addEventListener('click',function(){ly=LAYOUTS[(LAYOUTS.indexOf(ly)+1)%LAYOUTS.length];save();});
+box.querySelector('.rc-reset').addEventListener('click',function(){fs=16;ly='standard';save();});
+}
+var lb=box.querySelector('.rc-layout'),want='排版·'+LNAME[ly];
+if(lb.textContent!==want){lb.textContent=want;}
+}
+function save(){try{localStorage.setItem(FS_KEY,String(fs));localStorage.setItem(LY_KEY,ly);}catch(e){}apply();ctrl();}
+var st=document.createElement('style');
+st.textContent='#view .post-body{font-size:var(--read-fs,16px)}html[data-readlayout="compact"] #view .post-body{line-height:1.7}html[data-readlayout="compact"] #view .post-body p{margin:.6em 0}html[data-readlayout="loose"] #view .post-body{line-height:2.25}html[data-readlayout="loose"] #view .post-body p{margin:1.3em 0}html[data-readlayout="compact"] #view .post-wrap{max-width:100%}html[data-readlayout="loose"] #view .post-wrap{max-width:640px;margin:0 auto}';
+document.head.appendChild(st);
+new MutationObserver(function(){ctrl();apply();}).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+addEventListener('hashchange',function(){setTimeout(function(){ctrl();apply();},0);});
+apply();ctrl();
+})();
