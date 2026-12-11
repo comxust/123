@@ -431,37 +431,39 @@ if(k){b.textContent=t(k);}
 }
 applyNavLang();
 addEventListener('langchange',applyNavLang);
-/* ========== 存量投稿清理 ========== */
+/* ========== 存量投稿清理（显式按钮） ========== */
 (function(){
-if(!getToken()){return;}
-addEventListener('load',async function(){
-if(sessionStorage.getItem('swept')){return;}
-sessionStorage.setItem('swept','1');
-var any=false;
+function label(){return getLang()==='en'?'Sweep legacy submissions':'清理存量投稿（抹除 IP / 补 guest 标签）';}
+function addBtn(){
+var tab=document.querySelector('#tab-guest');
+if(!tab||tab.querySelector('#sweepBtn')){return;}
+var b=document.createElement('button');
+b.type='button';b.className='btn btn--ghost';b.id='sweepBtn';b.textContent=label();
+b.addEventListener('click',async function(){
+if(!confirm(getLang()==='en'?'Sweep all posts: strip IP comments and fix guest labels. Continue?':'将遍历全部文章：抹除 IP 注释、补齐 guest/标签。继续？')){return;}
+b.disabled=true;var any=false;
 try{
 var ps=await fetchPosts(getRepo(),true);
 for(var i=0;i<ps.length;i++){
-var p=ps[i];
-var b=p.body||'';
-var changed=false;
-var nb=b.replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
-if(nb!==b){changed=true;}
+var p=ps[i],bdy=p.body||'',changed=false;
+var nb=bdy.replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm,'');
+if(nb!==bdy){changed=true;}
 var labels=p.labels.map(function(l){return l.name;});
-if(!isGuest(p)&&/<!--\s*投稿人[：:]/.test(nb)){
-if(labels.indexOf('guest')<0){labels.push('guest');changed=true;}
-}
+if(!isGuest(p)&&/<!--\s*投稿人[：:]/.test(nb)){if(labels.indexOf('guest')<0){labels.push('guest');changed=true;}}
 if(isGuest(p)||labels.indexOf('guest')>=0){
-var tm=b.match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
+var tm=bdy.match(/^<!--\s*标签[：:]\s*(.+?)\s*-->/m);
 if(tm){tm[1].split(/[,，\s]+/).filter(Boolean).forEach(function(x){if(labels.indexOf(x)<0){labels.push(x);changed=true;}});}
 }
-if(changed){
-await api('/repos/'+getRepo()+'/issues/'+p.number,{method:'PATCH',json:{body:nb,labels:labels}});
-any=true;
+if(changed){await api('/repos/'+getRepo()+'/issues/'+p.number,{method:'PATCH',json:{body:nb,labels:labels}});any=true;}
 }
-}
+toast(any?(getLang()==='en'?'Sweep done':'清理完成'):(getLang()==='en'?'Nothing to sweep':'无需清理'));
 if(any){loadList();}
-}catch(e){}
+}catch(e){toast(t('opFail')+e.message,'err');}
+b.disabled=false;
 });
+tab.appendChild(b);
+}
+if(getToken()){addEventListener('load',addBtn);addEventListener('langchange',function(){var b=document.querySelector('#sweepBtn');if(b){b.textContent=label();}});}
 })();
 /* ========== 投稿计数徽章 ========== */
 async function refreshGuestCount(){

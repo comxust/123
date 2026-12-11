@@ -712,3 +712,6 @@ new MutationObserver(brandSync).observe(document.documentElement,{attributes:tru
 /* ========== 补齐缺失文案键 ========== */
 Object.assign(I18N.zh,{related:'相关文章',syncIssue:'同步自 Issue',toc:'目录'});
 Object.assign(I18N.en,{related:'Related',syncIssue:'Synced from issue',toc:'Contents'});
+/* ========== 投稿隐私文案更新（不再采集 IP） ========== */
+Object.assign(I18N.zh,{ipNote:'投稿经 GitHub 公开页面确认提交；本站不额外采集 IP 等个人信息。'});
+Object.assign(I18N.en,{ipNote:'Submissions are confirmed on GitHub’s public page; this site collects no IP or other personal data.'});

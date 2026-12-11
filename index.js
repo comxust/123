@@ -365,9 +365,10 @@ ta.selectionStart=ta.selectionEnd=s+ins.length;
 submitPreview();
 writeSubmitDraft();
 }
+function cleanComment(v,max){return String(v||'').replace(/-->/g,'').replace(/</g,'').replace(/\r?\n/g,' ').trim().slice(0,max||24);}
 function submitBody(ip){
-var pen=($('#sPen').value||'').trim()||t('guestDefault');
-var tags=($('#sTags').value||'').trim();
+var pen=cleanComment($('#sPen').value,24)||t('guestDefault');
+var tags=cleanComment($('#sTags').value,60);
 var head='<!-- 投稿人：'+pen+' -->\n';
 if(tags){head+='<!-- 标签：'+tags+' -->\n';}
 if(ip){head+='<!-- IP：'+ip+' -->\n';}
@@ -422,16 +423,7 @@ var title=($('#sTitle').value||'').trim();
 var body=$('#sBody').value||'';
 if(!title){toast(t('needTitle'),'err');return;}
 if(!body.trim()){toast(t('needBody'),'err');return;}
-var ip='';
-try{
-var ctl=new AbortController();
-var tm=setTimeout(function(){ctl.abort();},3000);
-var r=await fetch('https://api.ipify.org?format=json',{signal:ctl.signal});
-clearTimeout(tm);
-var j=await r.json();
-ip=j.ip||'';
-}catch(e){}
-var full=submitBody(ip);
+var full=submitBody('');
 var base='https://github.com/'+getRepo()+'/issues/new?labels='+encodeURIComponent('submission')+'&title='+encodeURIComponent(title);
 var url=base+'&body='+encodeURIComponent(full);
 if(url.length>6000){
