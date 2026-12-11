@@ -38,7 +38,7 @@ return res;
 }).catch(function(){return caches.match(req);}));
 return;
 }
-if(url.hostname.indexOf('unpkg.com')>=0||url.hostname.indexOf('jsdelivr.net')>=0||url.hostname.indexOf('loli.net')>=0||url.hostname.indexOf('gstatic')>=0){
+if(url.hostname.indexOf('unpkg.com')>=0||url.hostname.indexOf('jsdelivr.net')>=0||url.hostname.indexOf('loli.net')>=0||url.hostname.indexOf('gstatic')>=0||url.hostname.indexOf('npmmirror.com')>=0){
 e.respondWith(caches.match(req).then(function(hit){
 const net=fetch(req).then(function(res){
 cachePut(req,res);

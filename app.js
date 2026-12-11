@@ -715,3 +715,6 @@ Object.assign(I18N.en,{related:'Related',syncIssue:'Synced from issue',toc:'Cont
 /* ========== 投稿隐私文案更新（不再采集 IP） ========== */
 Object.assign(I18N.zh,{ipNote:'投稿经 GitHub 公开页面确认提交；本站不额外采集 IP 等个人信息。'});
 Object.assign(I18N.en,{ipNote:'Submissions are confirmed on GitHub’s public page; this site collects no IP or other personal data.'});
+/* ========== 品牌名统一 ========== */
+Object.assign(I18N.zh,{siteTitle:'群星闪耀'});
+Object.assign(I18N.en,{siteTitle:'Stars Ablaze'});

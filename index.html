@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的博客 · 群星闪耀</title>
+<title>群星闪耀</title>
 <meta name="description" content="群星闪耀 · 一个生长在 GitHub Issues 上的个人博客：静态秒开、按篇评论、永久链接。">
 <link rel="canonical" href="https://comxust.github.io/123/">
 <link rel="alternate" type="application/atom+xml" title="群星闪耀" href="feed.xml">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="群星闪耀">
-<meta property="og:title" content="群星闪耀 · 我的博客">
+<meta property="og:title" content="群星闪耀">
 <meta property="og:description" content="一个生长在 GitHub Issues 上的个人博客：静态秒开、按篇评论、永久链接。">
 <meta property="og:url" content="https://comxust.github.io/123/">
 <meta name="twitter:card" content="summary">
-<script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
+<script>document.documentElement.dataset.theme=(function(){try{var m=localStorage.getItem('skin-mode');if(m==='dark')return 'dark';if(m==='light')return 'light';}catch(e){}return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';})()</script>
 <link rel="preconnect" href="https://fonts.loli.net" crossorigin>
 <link href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@600;700;900&display=swap" rel="stylesheet">
-<link id="hljs-light" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github.min.css">
-<link id="hljs-dark" rel="stylesheet" href="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/styles/github-dark.min.css" disabled>
+<link id="hljs-light" rel="stylesheet" href="https://registry.npmmirror.com/@highlightjs/cdn-assets/11.9.0/files/styles/github.min.css">
+<link id="hljs-dark" rel="stylesheet" href="https://registry.npmmirror.com/@highlightjs/cdn-assets/11.9.0/files/styles/github-dark.min.css" disabled>
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#C8401A">
@@ -66,7 +66,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('co
 <div class="progress" id="progress" hidden></div>
 <header class="nav" id="nav">
   <div class="nav-inner">
-    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name" data-i18n="siteTitle">我的博客</span></a>
+    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name" data-i18n="siteTitle">群星闪耀</span></a>
     <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks">
       <a href="index.html" class="active" aria-current="page" data-i18n="home">首页</a>
@@ -121,10 +121,10 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('co
     <button class="btn btn--ghost" id="helpClose">关闭</button>
   </div>
 </div>
-<script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
-<script src="https://unpkg.com/@highlightjs/cdn-assets@11.9.0/highlight.min.js"></script>
-<script src="https://unpkg.com/fuse.js@7.0.0"></script>
-<script src="https://unpkg.com/dompurify@3.2.2/dist/purify.min.js"></script>
+<script src="https://registry.npmmirror.com/marked/12.0.2/files/marked.min.js"></script>
+<script src="https://registry.npmmirror.com/@highlightjs/cdn-assets/11.9.0/files/highlight.min.js"></script>
+<script src="https://registry.npmmirror.com/fuse.js/7.0.0/files/dist/fuse.min.js"></script>
+<script src="https://registry.npmmirror.com/dompurify/3.2.2/files/dist/purify.min.js"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5ab34da8b2404226afe6dcebb7f47daa"}'></script><!-- End Cloudflare Web Analytics -->
 <script>
 window.addEventListener('error',function(e){
