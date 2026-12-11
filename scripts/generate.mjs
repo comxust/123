@@ -84,7 +84,9 @@ function postPage(p, slug) {
   const desc = plain(p.body).slice(0, 160) || p.title;
   const url = SITE_URL + '/posts/' + (slug || p.number) + '/';
   const spa = SITE_URL + '/index.html#/post/' + p.number;
-  const html = marked.parse(normalizeImageMD(p.body || ''));
+    const penM = (p.body || '').match(/<!--\s*投稿人[：:]\s*(.+?)\s*-->/);
+  const pen = penM ? penM[1] : '';
+    const html = marked.parse(normalizeImageMD(p.body || '').replace(/<!--[\s\S]*?-->/g, ''));
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
     '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
     '<meta name="description" content="' + esc(desc) + '">\n' +
@@ -102,6 +104,7 @@ function postPage(p, slug) {
     '  body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #333; background: #fff; }\n' +
     '  .post-head h1 { font-size: 2rem; margin-bottom: 0.5rem; }\n' +
     '  .meta { color: #666; font-size: 0.9rem; margin-bottom: 2rem; }\n' +
+    '  .byline { color: #0066cc; font-weight: 600; }\n' +
     '  .post-body img { max-width: 100%; height: auto; }\n' +
     '  .post-body pre { background: #f6f8fa; padding: 1rem; border-radius: 6px; overflow-x: auto; }\n' +
     '  .post-body code { background: #f6f8fa; padding: 0.2em 0.4em; border-radius: 3px; }\n' +
@@ -110,13 +113,14 @@ function postPage(p, slug) {
     '  @media (prefers-color-scheme: dark) {\n' +
     '    body { background: #1a1a1a; color: #e0e0e0; }\n' +
     '    .post-body pre, .post-body code { background: #2d2d2d; }\n' +
+    '    .byline { color: #79b8ff; }\n' +
     '  }\n' +
     '</style>\n' +
     '</head>\n<body>\n' +
     '<a href="../../index.html" class="back-link">← 返回首页</a>\n' +
     '<article class="post">\n' +
     '  <header class="post-head"><h1>' + esc(p.title) + '</h1>\n' +
-    '  <div class="meta"><time>发布于 ' + esc(p.created_at.split('T')[0]) + '</time></div></header>\n' +
+    '  <div class="meta"><time>发布于 ' + p.created_at.slice(0,10) + '</time>' + (pen ? ' · 署名 <b class="byline">' + esc(pen) + '</b>（访客投稿）' : '') + '</div></header>\n' +
     '  <div class="post-body">' + html + '</div>\n' +
     '</article>\n' +
     '<footer style="margin-top: 4rem; text-align: center; color: #999; font-size: 0.8rem;">\n' +
