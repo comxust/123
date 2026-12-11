@@ -639,3 +639,58 @@ st.textContent='.series-home{margin:8px 0 4px}.series-title{font-family:var(--se
 document.head.appendChild(st);
 tick();
 })();
+/* ========== 语音朗读 TTS ========== */
+(function(){
+if(!('speechSynthesis' in window))return;
+var KEY='tts-rate';
+var rate=parseFloat(localStorage.getItem(KEY)||'1')||1;
+var chunks=[],idx=0,playing=false,paused=false,btn=null,bar=null;
+function zhVoices(){return speechSynthesis.getVoices().filter(function(v){return /zh|chinese|cmn/i.test(v.lang||'');});}
+function text(){var m=document.querySelector('#view .post-main');return m?m.textContent.replace(/\s+/g,' ').trim():'';}
+function build(){
+var t=text();if(!t){chunks=[];return;}
+var sents=t.match(/[^。！？；.!?;\n]+[。！？；.!?;]?/g)||[t];
+chunks=[];
+sents.forEach(function(s){while(s.length>180){chunks.push(s.slice(0,180));s=s.slice(180);}if(s){chunks.push(s);}});
+}
+function update(){
+if(btn){btn.textContent=playing?(paused?'▶ 继续':'⏸ 暂停'):'🔊 朗读';btn.setAttribute('aria-pressed',String(playing));}
+if(bar){bar.hidden=!playing;var p=bar.querySelector('.tts-pos');if(p){p.textContent=(Math.min(idx+1,chunks.length))+' / '+chunks.length;}var pb=bar.querySelector('.tts-pause');if(pb){pb.textContent=paused?'▶':'⏸';}var r=bar.querySelector('.tts-rate');if(r){r.value=rate;}}
+}
+function speakFrom(i){
+idx=i;
+if(i>=chunks.length){stop();return;}
+var u=new SpeechSynthesisUtterance(chunks[i]);
+u.lang='zh-CN';var vs=zhVoices();if(vs.length){u.voice=vs[0];}
+u.rate=rate;
+u.onend=function(){if(playing&&!paused){speakFrom(idx+1);}};
+u.onerror=function(){if(playing&&!paused){speakFrom(idx+1);}};
+speechSynthesis.speak(u);update();
+}
+function play(){build();if(!chunks.length){return;}playing=true;paused=false;speechSynthesis.cancel();speakFrom(0);}
+function pause(){if(!playing){return;}if(paused){speechSynthesis.resume();paused=false;}else{speechSynthesis.pause();paused=true;}update();}
+function stop(){playing=false;paused=false;speechSynthesis.cancel();update();}
+bar=document.createElement('div');bar.className='tts-bar';bar.hidden=true;
+bar.innerHTML='<button type="button" class="tts-pause" aria-label="暂停/继续">⏸</button><span class="tts-pos"></span><label>语速<input type="range" class="tts-rate" min="0.5" max="2" step="0.1"></label><button type="button" class="tts-stop" aria-label="停止">⏹</button>';
+document.body.appendChild(bar);
+bar.querySelector('.tts-pause').addEventListener('click',pause);
+bar.querySelector('.tts-stop').addEventListener('click',stop);
+bar.querySelector('.tts-rate').addEventListener('input',function(e){rate=+e.target.value;try{localStorage.setItem(KEY,String(rate));}catch(err){}});
+function ensure(){
+var tools=document.querySelector('#view .post-tools');
+if(tools&&!tools.querySelector('.tts-btn')){
+btn=document.createElement('button');btn.type='button';btn.className='btn btn--ghost tts-btn';btn.textContent='🔊 朗读';
+btn.addEventListener('click',function(){if(!playing){play();}else{pause();}});
+tools.appendChild(btn);
+}
+if(!document.querySelector('#view .post')){if(playing){stop();}btn=null;}
+update();
+}
+new MutationObserver(ensure).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+addEventListener('hashchange',function(){stop();setTimeout(ensure,0);});
+addEventListener('pagehide',stop);
+var st=document.createElement('style');
+st.textContent='.tts-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:70;display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;background:var(--sk-surface,var(--card));border:1px solid var(--sk-line,var(--border));box-shadow:0 10px 30px rgba(0,0,0,.2)}.tts-bar[hidden]{display:none}.tts-bar button{background:transparent;border:1px solid var(--sk-line,var(--border));color:var(--sk-ink,var(--ink));border-radius:999px;width:30px;height:30px;cursor:pointer}.tts-bar button:hover{border-color:var(--accent);color:var(--accent)}.tts-pos{font-family:var(--mono);font-size:12px;color:var(--sk-muted,var(--muted))}.tts-bar label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sk-muted,var(--muted))}.tts-bar input[type=range]{width:90px;accent-color:var(--accent)}';
+document.head.appendChild(st);
+ensure();
+})();
