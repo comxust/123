@@ -4,6 +4,7 @@
 import { writeFileSync, mkdirSync, readdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { marked } from 'marked';
+import { deflateSync } from 'node:zlib';
 
 const REPO = process.env.GITHUB_REPOSITORY || 'comxust/123';
 const SITE_URL = (process.env.SITE_URL || 'https://comxust.github.io/' + REPO.split('/')[1]).replace(/\/$/, '');
@@ -282,3 +283,24 @@ async function main() {
   console.log('[site-gen] done: feed.xml, sitemap.xml, robots.txt, tags.html, posts.json, posts/*');
 }
 main().catch(e => { console.error('[site-gen] FAILED:', e.message); process.exit(1); });
+/* ========== OG 分享卡片（构建期出图，无依赖） ========== */
+const CRC_T=(()=>{const t=new Int32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c;}return t;})();
+function crc32(b){let c=-1;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&0xFF]^(c>>>8);return (c^-1)>>>0;}
+function pchunk(type,data){const len=Buffer.alloc(4);len.writeUInt32BE(data.length);const td=Buffer.concat([Buffer.from(type,'ascii'),data]);const crc=Buffer.alloc(4);crc.writeUInt32BE(crc32(td));return Buffer.concat([len,td,crc]);}
+function encodePNG(w,h,px){const stride=w*4;const raw=Buffer.alloc(h*(stride+1));for(let y=0;y<h;y++){raw[y*(stride+1)]=0;Buffer.from(px.buffer,px.byteOffset+y*stride,stride).copy(raw,y*(stride+1)+1);}const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(w,0);ihdr.writeUInt32BE(h,4);ihdr[8]=8;ihdr[9]=6;return Buffer.concat([Buffer.from([0x89,0x50,0x4E,0x47,0x0D,0x0A,0x1A,0x0A]),pchunk('IHDR',ihdr),pchunk('IDAT',deflateSync(raw)),pchunk('IEND',Buffer.alloc(0))]);}
+function genOG(){
+  const W=1200,H=630,px=new Uint8Array(W*H*4);
+  const BG=[200,64,26],CREAM=[247,244,238],AMBER=[255,180,84];
+  function set(x,y,c,a){x=x|0;y=y|0;if(x<0||y<0||x>=W||y>=H)return;const i=(y*W+x)*4;px[i]=c[0];px[i+1]=c[1];px[i+2]=c[2];px[i+3]=Math.round(255*(a==null?1:a));}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)set(x,y,BG);
+  const cx=430,cy=315,a=210,b=210;
+  for(let y=cy-b;y<=cy+b;y++)for(let x=cx-a;x<=cx+a;x++){const nx=Math.abs(x-cx)/a,ny=Math.abs(y-cy)/b;if(Math.pow(nx,2/3)+Math.pow(ny,2/3)<=1)set(x,y,CREAM);}
+  const stars=[[760,150,10,CREAM],[880,240,6,AMBER],[960,330,12,CREAM],[880,430,7,AMBER],[760,500,9,CREAM],[1060,180,5,AMBER],[1080,470,6,CREAM]];
+  for(const s of stars){for(let y=s[1]-s[2];y<=s[1]+s[2];y++)for(let x=s[0]-s[2];x<=s[0]+s[2];x++){if((x-s[0])*(x-s[0])+(y-s[1])*(y-s[1])<=s[2]*s[2])set(x,y,s[3]);}}
+  for(let x=24;x<W-24;x++){set(x,24,CREAM,0.5);set(x,H-25,CREAM,0.5);}
+  for(let y=24;y<H-24;y++){set(24,y,CREAM,0.5);set(W-25,y,CREAM,0.5);}
+  mkdirSync(join(OUT,'assets','img'),{recursive:true});
+  writeFileSync(join(OUT,'assets','img','og-default.png'),encodePNG(W,H,px));
+  console.log('[site-gen] og card written');
+}
+genOG();

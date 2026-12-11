@@ -1,0 +1,26 @@
+name: backup
+
+on:
+  schedule:
+    - cron: '0 4 * * 1'   # 每周一 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 导出全部 Issues
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh issue list --repo ${{ github.repository }} --state all --limit 1000 --json number,title,body,labels,createdAt,updatedAt,state > issues.json
+      - name: 发布为 Release 附件
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: backup-latest
+          name: 自动备份（每周一）
+          files: issues.json
+          prerelease: true
