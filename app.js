@@ -771,3 +771,6 @@ brandSync();
 addEventListener('themechange',brandSync);
 new MutationObserver(brandSync).observe(document.documentElement,{attributes:true,attributeFilter:['style','data-theme']});
 })();
+/* ========== 补齐缺失文案键 ========== */
+Object.assign(I18N.zh,{related:'相关文章',syncIssue:'同步自 Issue',toc:'目录'});
+Object.assign(I18N.en,{related:'Related',syncIssue:'Synced from issue',toc:'Contents'});
