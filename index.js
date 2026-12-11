@@ -186,6 +186,7 @@ if(h==='#/archive')return renderArchive();
 if(h==='#/about')return renderMeta('meta:about',t('aboutTitle'));
 if(h==='#/now')return renderMeta('meta:now',t('nowTitle'));
 if(h==='#/friends')return renderMeta('meta:friends',t('friendsTitle'));
+if(h==='#/history')return renderHistory();
 return renderHome(null);}
 addEventListener('hashchange',router);
 router();
@@ -757,3 +758,29 @@ new MutationObserver(function(){ctrl();apply();}).observe(document.getElementByI
 addEventListener('hashchange',function(){setTimeout(function(){ctrl();apply();},0);});
 apply();ctrl();
 })();
+/* ========== 阅读历史 ========== */
+var __histStamp=0,__histDone=-1,__histPending=0;
+addEventListener('hashchange',function(){__histStamp++;var h=location.hash||'';__histPending=(h.indexOf('#/post/')===0)?+h.slice(7):0;});
+function recordHistory(){
+if(!__histPending||__histDone===__histStamp)return;
+var p=(window.getPublishedPosts?window.getPublishedPosts():[]).find(function(x){return x.number===__histPending;});
+if(!p)return;
+__histDone=__histStamp;
+var list;try{list=JSON.parse(localStorage.getItem('read-history')||'[]');}catch(e){list=[];}
+list=list.filter(function(x){return x.n!==p.number;});
+list.unshift({n:p.number,t:p.title,at:Date.now()});
+try{localStorage.setItem('read-history',JSON.stringify(list.slice(0,100)));}catch(e){}
+}
+function renderHistory(){
+var bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
+var list;try{list=JSON.parse(localStorage.getItem('read-history')||'[]');}catch(e){list=[];}
+var html='<h1 class="page-title">'+t('historyTitle')+'</h1>';
+if(!list.length){view.innerHTML=html+emptyHTML(t('noHistory'));return;}
+html+='<div class="row gap" style="justify-content:flex-end"><button class="btn btn--ghost" id="histClear">'+t('clearHistory')+'</button></div>';
+html+='<div class="panel">'+list.map(function(x){return '<div class="row-card"><div class="row-main"><h3><a href="#/post/'+x.n+'">'+esc(x.t)+'</a></h3><div class="meta"><time>'+fmtDate(new Date(x.at).toISOString())+'</time></div></div></div>';}).join('')+'</div>';
+view.innerHTML=html;
+var c=$('#histClear');if(c)c.addEventListener('click',function(){try{localStorage.removeItem('read-history');}catch(e){}renderHistory();});
+}
+new MutationObserver(recordHistory).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+__histPending=(location.hash||'').indexOf('#/post/')===0?+location.hash.slice(7):0;
+recordHistory();

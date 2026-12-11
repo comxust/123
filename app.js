@@ -718,3 +718,5 @@ Object.assign(I18N.en,{ipNote:'Submissions are confirmed on GitHub’s public pa
 /* ========== 品牌名统一 ========== */
 Object.assign(I18N.zh,{siteTitle:'群星闪耀'});
 Object.assign(I18N.en,{siteTitle:'Stars Ablaze'});
+Object.assign(I18N.zh,{historyTitle:'阅读历史',noHistory:'还没有阅读记录，去读一篇文章吧。',clearHistory:'清空历史'});
+Object.assign(I18N.en,{historyTitle:'Reading History',noHistory:'No reading history yet. Read a post first.',clearHistory:'Clear history'});
