@@ -538,3 +538,59 @@ function bindGuestUpload(ta,btn,input,log){
   ta.addEventListener('dragleave',function(){ta.classList.remove('img-drop');});
   ta.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length){e.preventDefault();ta.classList.remove('img-drop');handle(e.dataTransfer.files);}});
 }
+/* ========== 阅读进度保存与续读 ========== */
+(function(){
+var KEY='read-progress';
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){return {};}}
+function save(m){try{localStorage.setItem(KEY,JSON.stringify(m));}catch(e){}}
+function cur(){var h=location.hash||'';return h.indexOf('#/post/')===0?+h.slice(7):0;}
+function max(){var h=document.documentElement;return Math.max(1,h.scrollHeight-innerHeight);}
+var map=load(),lastPost=cur(),pending=0,restoring=false,saveTick=false;
+function prune(){var ks=Object.keys(map);if(ks.length>60){ks.sort(function(a,b){return (map[b].t||0)-(map[a].t||0);});ks.slice(60).forEach(function(k){delete map[k];});}}
+function record(n){
+n=n||cur();if(!n)return;
+var p=Math.min(1,Math.max(0,scrollY/max()));
+if(p>=0.98){map[n]={done:true,t:Date.now()};}
+else if(p>0.02){map[n]={p:p,y:scrollY,t:Date.now()};}
+else{delete map[n];}
+prune();save(map);
+}
+addEventListener('scroll',function(){
+var n=cur();if(!n||restoring)return;lastPost=n;
+if(saveTick)return;saveTick=true;
+requestAnimationFrame(function(){saveTick=false;record(n);});
+},{passive:true});
+addEventListener('hashchange',function(){record(lastPost);lastPost=cur();pending=lastPost;tryRestore();setTimeout(tryRestore,600);});
+addEventListener('pagehide',function(){record(lastPost||cur());});
+function ready(){var m=document.querySelector('#view .post-main');return m&&m.children.length>0;}
+function tryRestore(){
+var n=pending||cur();if(!n||!ready())return;
+var rec=map[n];if(!rec||rec.done||!rec.p)return;
+if(Date.now()-(rec.t||0)>7*864e5)return;
+pending=0;restoring=true;
+var target=Math.round(rec.p*max());
+requestAnimationFrame(function(){requestAnimationFrame(function(){
+scrollTo(0,target);restoring=false;
+if(typeof toast==='function'){toast('已恢复上次阅读位置 · '+Math.round(rec.p*100)+'%');}
+});});
+}
+var view=document.getElementById('view')||document.body;
+new MutationObserver(function(){if(cur()&&pending){tryRestore();}}).observe(view,{childList:true,subtree:true});
+function badges(){
+document.querySelectorAll('#view .card[data-number]').forEach(function(c){
+var rec=map[+c.getAttribute('data-number')];
+var want=rec?(rec.done?'已读':(rec.p?'读到 '+Math.round(rec.p*100)+'%':'')):'';
+var old=c.querySelector('.rp-badge');
+if(!want){if(old){old.remove();}return;}
+if(old&&old.textContent===want){return;}
+if(old){old.remove();}
+var b=document.createElement('span');b.className='rp-badge'+(rec.done?' rp-done':'');b.textContent=want;
+var meta=c.querySelector('.meta');(meta||c).appendChild(b);
+});
+}
+new MutationObserver(badges).observe(view,{childList:true,subtree:true});
+var st=document.createElement('style');
+st.textContent='.rp-badge{margin-left:auto;padding:1px 8px;border-radius:999px;font-size:11px;border:1px solid var(--sk-line,var(--border));color:var(--sk-accent2,var(--accent));background:var(--sk-surface,var(--card));}.rp-badge.rp-done{color:var(--sk-muted,var(--muted));}';
+document.head.appendChild(st);
+badges();pending=cur();tryRestore();setTimeout(tryRestore,800);
+})();
