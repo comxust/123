@@ -12,6 +12,19 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     const url = new URL(request.url);
     if (url.pathname === '/health') return json({ ok: true }, 200, cors);
+    if (request.method === 'GET' && url.pathname === '/view') {
+      const n = (url.searchParams.get('post') || '').replace(/[^0-9]/g, '');
+      if (!n) return json({ error: 'bad post' }, 400, cors);
+      let v = 0;
+      if (env.VIEWS) { v = (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) + 1; await env.VIEWS.put('v:' + n, String(v)); }
+      return json({ views: v }, 200, cors);
+    }
+    if (request.method === 'GET' && url.pathname === '/views') {
+      const n = (url.searchParams.get('post') || '').replace(/[^0-9]/g, '');
+      if (!n) return json({ error: 'bad post' }, 400, cors);
+      const v = env.VIEWS ? (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) : 0;
+      return json({ views: v }, 200, cors);
+    }
     if (request.method !== 'POST' || url.pathname !== '/upload') return json({ error: 'not found' }, 404, cors);
     if (origin && origin !== allowed) return json({ error: 'origin forbidden' }, 403, cors);
     const ip = request.headers.get('CF-Connecting-IP') || 'anon';

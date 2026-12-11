@@ -696,3 +696,29 @@ st.textContent='.tts-bar{position:fixed;left:50%;transform:translateX(-50%);bott
 document.head.appendChild(st);
 ensure();
 })();
+/* ========== 文章阅读量（Worker+KV） ========== */
+(function(){
+var VIEW_URL='https://guest-upload.3037039869.workers.dev';
+var cache={},inflight={};
+function cur(){var h=location.hash||'';return h.indexOf('#/post/')===0?+h.slice(7):0;}
+function show(n,v){
+var meta=document.querySelector('#view .post .meta');if(!meta)return;
+var el=meta.querySelector('.view-count');var want='👁 '+v;
+if(!el){el=document.createElement('span');el.className='view-count';meta.appendChild(el);}
+if(el.textContent!==want){el.textContent=want;}
+}
+function tick(){
+var n=cur();if(!n)return;
+if(cache[n]!=null){show(n,cache[n]);return;}
+if(inflight[n])return;inflight[n]=1;
+var inc=false;try{inc=!sessionStorage.getItem('viewed:'+n);}catch(e){}
+fetch(VIEW_URL+(inc?'/view?post=':'/views?post=')+n).then(function(r){if(!r.ok){throw 0;}return r.json();}).then(function(j){
+cache[n]=j.views||0;
+if(inc){try{sessionStorage.setItem('viewed:'+n,'1');}catch(e){}}
+show(n,cache[n]);
+}).catch(function(){inflight[n]=0;});
+}
+new MutationObserver(tick).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
+addEventListener('hashchange',function(){setTimeout(tick,0);});
+tick();
+})();
