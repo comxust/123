@@ -24,13 +24,31 @@
 <script>
 (function(){
 function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}
-var P={mo:12,warm:24,cool:212,ink:12};
-var pre=P[g('skin-preset','ink')]!=null?g('skin-preset','ink'):'ink';
-var hc=g('skin-huec','');var h=hc===''?P[pre]:(+hc);
+function cl(v,a,b){return Math.max(a,Math.min(b,v));}
+var P={warm:{h:24,ns:26},cool:{h:212,ns:20},ink:{h:12,ns:8},mo:{h:12,ns:8}};
+var pre=P[g('skin-preset','ink')]?g('skin-preset','ink'):'ink';
+var hc=g('skin-huec','');var h=hc===''?P[pre].h:(+hc);var ns=P[pre].ns;
 var sat=+g('skin-sat','72');var lit=+g('skin-lit','0');
 var mode=g('skin-mode','system');
 var dark=mode==='dark'?true:(mode==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches);
-var c='hsl('+h+', '+sat+'%, '+Math.max(8,Math.min(92,(dark?62:42)+lit))+'%)';
+var r=document.documentElement.style;
+r.setProperty('--accent','hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)');
+r.setProperty('--sk-accent2','hsl('+((h+160)%360)+', '+sat+'%, '+(dark?60:40)+'%)');
+r.setProperty('--sk-accent3','hsl('+((h+45)%360)+', '+sat+'%, '+(dark?62:45)+'%)');
+if(dark){
+r.setProperty('--sk-paper','hsl('+h+','+ns+'%,'+cl(7+lit*.3,2,20)+'%)');
+r.setProperty('--sk-surface','hsl('+h+','+Math.max(4,ns-4)+'%,'+cl(11+lit*.3,4,26)+'%)');
+r.setProperty('--sk-ink','hsl('+h+',10%,92%)');
+r.setProperty('--sk-muted','hsl('+h+',6%,64%)');
+r.setProperty('--sk-line','hsl('+h+','+Math.max(4,ns-2)+'%,20%)');
+}else{
+r.setProperty('--sk-paper','hsl('+h+','+ns+'%,'+cl(96+lit*.2,80,99)+'%)');
+r.setProperty('--sk-surface','hsl('+h+','+Math.min(40,ns+6)+'%,'+cl(99+lit*.1,84,100)+'%)');
+r.setProperty('--sk-ink','hsl('+h+',16%,12%)');
+r.setProperty('--sk-muted','hsl('+h+',8%,40%)');
+r.setProperty('--sk-line','hsl('+h+','+Math.max(6,ns-6)+'%,86%)');
+}
+var c='hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)';
 var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
 var old=document.querySelectorAll('link[rel~="icon"]');
 for(var i=0;i<old.length;i++){old[i].parentNode.removeChild(old[i]);}
