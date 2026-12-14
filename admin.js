@@ -667,36 +667,43 @@ return String(w)
 }
 async function fetchWikisource(q){
 var api='https://zh.wikisource.org/w/api.php';
-var s=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=8&format=json&origin=*').then(function(r){return r.json();});
+q=String(q||'').trim();
+var direct='';
+var mUrl=q.match(/wikisource\.org\/wiki\/([^?#]+)/);
+if(mUrl){try{direct=decodeURIComponent(mUrl[1].replace(/_/g,' '));}catch(e){direct=mUrl[1];}}
+else if(q.indexOf(' ')<0&&q.length<=60){direct=q;}
+if(direct){
+var t0=await grab(direct);
+if(t0&&t0.length>=300){return wrap(direct,t0);}
+}
+var s=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=20&format=json&origin=*').then(function(r){return r.json();});
 var hits=(s&&s.query&&s.query.search)||[];
 if(!hits.length){return '未找到：'+q+'\n（维基文库无此条目；若是在售网文则受版权保护，不会被收录。）';}
 var cands=[];
-for(var i=0;i<hits.length&&cands.length<4;i++){
-var title=hits[i].title;
-var ext='';
-var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=text&variant=zh-hans&format=json&origin=*').then(function(r){return r.json();});
-var html=(p&&p.parse&&p.parse.text&&p.parse.text['*'])||'';
-if(html){
-var doc=new DOMParser().parseFromString(html,'text/html');
-doc.querySelectorAll('.mw-editsection,sup.reference,style,script').forEach(function(n){n.remove();});
-ext=(doc.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
-}
-if(ext.length<300){
-var pw=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&origin=*').then(function(r){return r.json();});
-ext=cleanWikitext((pw&&pw.parse&&pw.parse.wikitext&&pw.parse.wikitext['*'])||'');
-}
+for(var i=0;i<hits.length&&cands.length<6;i++){
+var ext=await grab(hits[i].title);
 if(ext.length<300){continue;}
-cands.push({title:title,txt:ext,aux:/考證|校勘|序$|跋$|目錄$/.test(title)});
+cands.push({title:hits[i].title,txt:ext});
 }
-if(!cands.length){return '命中条目但正文为空（纯扫描页）：\n'+hits.slice(0,8).map(function(h){return '· '+h.title+' https://zh.wikisource.org/wiki/'+encodeURIComponent(h.title);}).join('\n')+'\n请换更精确篇名（如「西遊記 第001回」）。';}
+if(!cands.length){return '命中条目但正文为空（纯扫描页）：\n'+hits.slice(0,8).map(function(h){return '· '+h.title+' https://zh.wikisource.org/wiki/'+encodeURIComponent(h.title);}).join('\n');}
 var chapRe=/第[零一二三四五六七八九十百两\d]+[回章节卷]/;
-var badRe=/判決|判决|裁定|民事|刑事|行政|公告|條例|条例|辦法|办法|合同|通知|聲明|声明|決議|决议|報告|报告|考證|校勘|序$|跋$|目錄$|目录$/;
-function score(c){var s=0;
-if(chapRe.test(q)){if(c.title.indexOf('/')>=0)s+=2;if(chapRe.test(c.title))s+=2;}
-else{if(c.title.indexOf('/')<0)s+=2;}
-if(!badRe.test(c.title))s+=1;
-return s;}
+var badRe=/判決|判决|裁定|民事|刑事|行政|公告|條例|条例|辦法|办法|合同|通知|聲明|声明|決議|决议|報告|报告|考證|校勘|詳注|详注|評注|评注|批注|注$|註$|序$|跋$|目錄$|目录$/;
+function score(c){var s2=0;
+if(chapRe.test(q)){if(c.title.indexOf('/')>=0)s2+=2;if(chapRe.test(c.title))s2+=2;}
+else{if(c.title.indexOf('/')<0)s2+=2;}
+if(!badRe.test(c.title))s2+=1;
+return s2;}
 var pick=cands.slice().sort(function(a,b){return score(b)-score(a);})[0];
 var body=pick.txt.length>30000?pick.txt.slice(0,30000)+'\n\n……（过长已截断，全文见来源链接）':pick.txt;
-return '# '+pick.title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(pick.title)+'\n\n'+body;
+return wrap(pick.title,body);
+function wrap(title,b2){return '# '+title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(title)+'\n\n'+b2;}
+}
+async function grab(title){
+var api='https://zh.wikisource.org/w/api.php';
+var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=text&variant=zh-hans&format=json&origin=*').then(function(r){return r.json();}).catch(function(){return null;});
+var html=(p&&p.parse&&p.parse.text&&p.parse.text['*'])||'';
+if(!html){return '';}
+var doc=new DOMParser().parseFromString(html,'text/html');
+doc.querySelectorAll('.mw-editsection,sup.reference,style,script').forEach(function(n){n.remove();});
+return (doc.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
 }
