@@ -1,2 +1,26 @@
-# 选题池，一行一个
-历史上的今天
+# 英语阅读选题池（每天随机抽一条，难度轮换）
+# —— 每日短文（AI 自创，最稳，无编造风险）——
+写一篇适合 A2 的英语短文：主题「My Weekend」，附中文导读与5个生词
+写一篇适合 B1 的英语短文：主题「Ordering Coffee」，附中文导读与5个生词
+写一篇适合 B1 的英语短文：主题「A Rainy Day Commute」，附中文导读与5个生词
+写一篇适合 B2 的英语短文：主题「Working From Home」，附中文导读与5个生词
+写一篇适合 B2 的英语短文：主题「City Life and Loneliness」，附中文导读与5个生词
+写一篇适合 C1 的英语短文：主题「The Art of Saying No」，附中文导读与5个生词
+# —— 词汇与地道表达 ——
+讲透 take 的 10 种地道用法
+近义词辨析：big / large / great / enormous
+一个中式英语纠错：把「学习知识」说对
+一个地道习语：break a leg 的来历与用法
+词根 spect（看）：串起 inspect / respect / prospect / spectator
+# —— 语法易错点 ——
+现在完成时 vs 一般过去时，一次讲清
+定语从句 that 与 which 怎么选
+if 条件句里的虚拟语气
+冠词 a / an / the 的直觉规则
+介词搭配：depend on / look forward to 为什么这么用
+# —— 文化与习语溯源 ——
+为什么英语里 cat 和 dog 的「地位」不同
+OK 这个词的起源
+green-eyed 为什么是嫉妒
+数字 13 与 Friday 的迷信由来
+颜色词的文化差异：red / blue / green 的联想
