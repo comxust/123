@@ -349,3 +349,4 @@ body{background:var(--sk-paper,var(--paper,#F7F4EE));color:var(--sk-ink,#221A16)
 .nav,.card,.panel,.row-card,.tagtile,.arch-year-box,.dash-card,.cmdk-panel,.fav-panel,.help-panel,.custom-inner,.preview-pane,.comment-section{background:var(--sk-surface,#FFFDF8);border-color:var(--sk-line,#E4DCCC);}
 .input,textarea.input,select.input{background:var(--sk-surface,#FFFDF8);color:var(--sk-ink,#221A16);}
 #skinRail,#skinDock{background:var(--sk-surface,#FFFDF8);}
+.post-tools{flex-wrap:wrap}

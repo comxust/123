@@ -751,7 +751,7 @@ if(lb.textContent!==want){lb.textContent=want;}
 }
 function save(){try{localStorage.setItem(FS_KEY,String(fs));localStorage.setItem(LY_KEY,ly);}catch(e){}apply();ctrl();}
 var st=document.createElement('style');
-st.textContent='#view .post-body{font-size:var(--read-fs,16px)}html[data-readlayout="compact"] #view .post-body{line-height:1.7}html[data-readlayout="compact"] #view .post-body p{margin:.6em 0}html[data-readlayout="loose"] #view .post-body{line-height:2.25}html[data-readlayout="loose"] #view .post-body p{margin:1.3em 0}html[data-readlayout="compact"] #view .post-wrap{max-width:100%}html[data-readlayout="loose"] #view .post-wrap{max-width:640px;margin:0 auto}';
+st.textContent='.read-ctrl{margin-top:0}#view .post-body{font-size:var(--read-fs,16px)}html[data-readlayout="compact"] #view .post-body{line-height:1.7}html[data-readlayout="compact"] #view .post-body p{margin:.6em 0}html[data-readlayout="loose"] #view .post-body{line-height:2.25}html[data-readlayout="loose"] #view .post-body p{margin:1.3em 0}html[data-readlayout="compact"] #view .post-wrap{max-width:100%}html[data-readlayout="loose"] #view .post-wrap{max-width:640px;margin:0 auto}';
 document.head.appendChild(st);
 new MutationObserver(function(){ctrl();apply();}).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 addEventListener('hashchange',function(){setTimeout(function(){ctrl();apply();},0);});
