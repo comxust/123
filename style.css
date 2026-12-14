@@ -25,7 +25,7 @@ html{scrollbar-color:var(--border) transparent}
 .hero-sub{color:var(--muted);margin:0 0 20px}
 .stats{display:flex;flex-wrap:wrap;gap:22px;font-family:var(--mono);font-size:14px;color:var(--muted)}
 .stats b{color:var(--accent);font-size:20px;margin-right:4px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.chips:empty{display:none;margin:0}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border:1px solid var(--border);border-radius:999px;background:var(--card);color:var(--muted);text-decoration:none;font-size:13px;transition:.2s}
 .chip:hover{border-color:var(--accent);color:var(--accent)}
 .chip--on{background:var(--accent);border-color:var(--accent);color:#fff}

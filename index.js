@@ -135,16 +135,14 @@ if(!p){const bar=$('#progress');if(bar)bar.hidden=true;view.innerHTML=emptyHTML(
 bindProgress();scrollTo(0,0);
 const body=renderMD(p.body||'');
 const hs=$$('h2,h3',body).map(h=>'<a class="toc-'+h.tagName.toLowerCase()+'" href="#'+h.id+'" data-sec="'+h.id+'">'+esc(h.textContent)+'</a>').join('');
-const rx=await fetchReactions(getRepo(),n);
 const issueUrl='https://github.com/'+getRepo()+'/issues/'+n;
-const rxHTML=Object.keys(rx).map(k=>'<a class="chip" href="'+issueUrl+'" target="_blank" rel="noopener">'+(REACT_EMO[k]||k)+' '+rx[k]+'</a>').join('');
 const idx=pub.indexOf(p),prev=pub[idx-1],next=pub[idx+1];
 const rel=pub.filter(x=>x!==p&&tagsOf(p).some(t=>tagsOf(x).indexOf(t)>=0)).slice(0,3);
 const stg=stageOf(p);
 view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'+
 '<article class="post"><header class="post-head"><h1>'+esc(p.title)+'</h1>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>'+readMin(p.body)+' '+t('min')+'</span><span>'+wordCount(p.body).toLocaleString()+' '+t('chars')+'</span><span>💬 '+(p.gc!=null?p.gc:p.comments)+'</span>'+(stg?'<span class="stage">'+stg.emoji+' '+stg.name+'</span>':'')+((isGuest(p)||penOf(p))?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
-(rxHTML?'<div class="chips">'+rxHTML+'</div>':'')+
+'<div class="chips" id="rxBox"></div>'+
 '<div class="row gap post-tools"><button class="btn btn--ghost" data-fav="'+p.number+'">☆ '+t('fav')+'</button><button class="btn btn--ghost" id="zenBtn">🕯 '+t('zenMode')+'</button><button class="btn btn--ghost" id="copyLink">🔗 永久链接</button></div></header>'+
 '<div class="post-wrap'+(hs?' post-wrap--toc':'')+'">'+(hs?'<aside class="toc"><b>'+t('toc')+'</b>'+hs+'</aside>':'')+'<div class="post-main"></div></div>'+
 '<footer class="post-foot"><div class="pn">'+
@@ -156,6 +154,7 @@ view.innerHTML='<nav class="crumb"><a href="#/">← '+t('allPosts')+'</a></nav>'
 $('.post-main',view).appendChild(body);
 $$('.toc a',view).forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();
 const el=document.getElementById(a.dataset.sec);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));
+fetchReactions(getRepo(),n).then(function(rx){var box=view.querySelector('#rxBox');if(!box)return;var html=Object.keys(rx).map(function(k){return '<a class="chip" href="'+issueUrl+'" target="_blank" rel="noopener">'+(REACT_EMO[k]||k)+' '+rx[k]+'</a>';}).join('');if(html){box.innerHTML=html;}else{box.remove();}}).catch(function(){var b2=view.querySelector('#rxBox');if(b2)b2.remove();});
 mountGiscus(p.title, p.number);}
 async function renderMeta(label,title){
 const bar=$('#progress');
