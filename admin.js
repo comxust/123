@@ -648,12 +648,15 @@ document.head.appendChild(st);
 if(getToken()){ensure();}
 addEventListener('load',function(){if(getToken()){ensure();}});
 })();
-/* ========== 原文抓取（维基文库·公版/自由版权） ========== */
+/* ========== 原文抓取（维基文库·公版，多候选择优） ========== */
 function cleanWikitext(w){
 return String(w)
 .replace(/<!--[\s\S]*?-->/g,'')
+.replace(/<pages[^>]*\/?>/gi,'')
+.replace(/<section[^>]*\/?>/gi,'')
 .replace(/\{\{[^{}]*\}\}/g,'')
 .replace(/\[\[(?:File|Image):[^\]]*\]\]/gi,'')
+.replace(/\[\[Category:[^\]]*\]\]/gi,'')
 .replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,'$1')
 .replace(/\[\[([^\]]*)\]\]/g,'$1')
 .replace(/'''([^']*)'''/g,'$1')
@@ -664,13 +667,27 @@ return String(w)
 }
 async function fetchWikisource(q){
 var api='https://zh.wikisource.org/w/api.php';
-var s=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=1&format=json&origin=*').then(function(r){return r.json();});
-var hit=s&&s.query&&s.query.search&&s.query.search[0];
-if(!hit)return '未找到：'+q+'\n（维基文库无此条目。若是在售网文，它受版权保护不会被收录，也无法合法抓取全文。）';
-var title=hit.title;
+var s=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=8&format=json&origin=*').then(function(r){return r.json();});
+var hits=(s&&s.query&&s.query.search)||[];
+if(!hits.length){return '未找到：'+q+'\n（维基文库无此条目；若是在售网文则受版权保护，不会被收录。）';}
+var cands=[];
+for(var i=0;i<hits.length&&cands.length<4;i++){
+var title=hits[i].title;
+var ext='';
+var e=await fetch(api+'?action=query&prop=extracts&explaintext=1&titles='+encodeURIComponent(title)+'&format=json&origin=*').then(function(r){return r.json();});
+var pages=e&&e.query&&e.query.pages;
+if(pages){for(var k in pages){ext=pages[k].extract||'';}}
+ext=String(ext).replace(/\n{3,}/g,'\n\n').trim();
+if(ext.length<300){
 var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&origin=*').then(function(r){return r.json();});
-var wt=(p&&p.parse&&p.parse.wikitext&&p.parse.wikitext['*'])||'';
-var txt=cleanWikitext(wt);
-if(txt.length>30000){txt=txt.slice(0,30000)+'\n\n……（过长已截断，全文见来源链接）';}
-return '# '+title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(title)+'\n\n'+txt;
+ext=cleanWikitext((p&&p.parse&&p.parse.wikitext&&p.parse.wikitext['*'])||'');
+}
+if(ext.length<300){continue;}
+cands.push({title:title,txt:ext,aux:/考證|校勘|序$|跋$|目錄$/.test(title)});
+}
+if(!cands.length){return '命中条目但正文为空（纯扫描页）：\n'+hits.slice(0,8).map(function(h){return '· '+h.title+' https://zh.wikisource.org/wiki/'+encodeURIComponent(h.title);}).join('\n')+'\n请换更精确篇名（如「西遊記 第001回」）。';}
+var good=cands.filter(function(c){return !c.aux;});
+var pick=good[0]||cands[0];
+var body=pick.txt.length>30000?pick.txt.slice(0,30000)+'\n\n……（过长已截断，全文见来源链接）':pick.txt;
+return '# '+pick.title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(pick.title)+'\n\n'+body;
 }
