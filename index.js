@@ -738,7 +738,7 @@ function ctrl(){
 var tools=document.querySelector('#view .post-tools');if(!tools)return;
 var box=tools.querySelector('.read-ctrl');
 if(!box){
-box=document.createElement('span');box.className='read-ctrl row gap';
+box=document.createElement('span');box.className='read-ctrl';
 box.innerHTML='<button type="button" class="btn btn--ghost rc-minus" aria-label="减小字号">A−</button><button type="button" class="btn btn--ghost rc-plus" aria-label="增大字号">A＋</button><button type="button" class="btn btn--ghost rc-layout">排版</button><button type="button" class="btn btn--ghost rc-reset">重置</button>';
 tools.appendChild(box);
 box.querySelector('.rc-minus').addEventListener('click',function(){fs=Math.max(14,fs-1);save();});
@@ -751,7 +751,7 @@ if(lb.textContent!==want){lb.textContent=want;}
 }
 function save(){try{localStorage.setItem(FS_KEY,String(fs));localStorage.setItem(LY_KEY,ly);}catch(e){}apply();ctrl();}
 var st=document.createElement('style');
-st.textContent='.read-ctrl{margin-top:0}#view .post-body{font-size:var(--read-fs,16px)}html[data-readlayout="compact"] #view .post-body{line-height:1.7}html[data-readlayout="compact"] #view .post-body p{margin:.6em 0}html[data-readlayout="loose"] #view .post-body{line-height:2.25}html[data-readlayout="loose"] #view .post-body p{margin:1.3em 0}html[data-readlayout="compact"] #view .post-wrap{max-width:100%}html[data-readlayout="loose"] #view .post-wrap{max-width:640px;margin:0 auto}';
+st.textContent='.read-ctrl{display:inline-flex;align-items:center;gap:8px;margin:0}#view .post-body{font-size:var(--read-fs,16px)}html[data-readlayout="compact"] #view .post-body{line-height:1.7}html[data-readlayout="compact"] #view .post-body p{margin:.6em 0}html[data-readlayout="loose"] #view .post-body{line-height:2.25}html[data-readlayout="loose"] #view .post-body p{margin:1.3em 0}html[data-readlayout="compact"] #view .post-wrap{max-width:100%}html[data-readlayout="loose"] #view .post-wrap{max-width:640px;margin:0 auto}';
 document.head.appendChild(st);
 new MutationObserver(function(){ctrl();apply();}).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 addEventListener('hashchange',function(){setTimeout(function(){ctrl();apply();},0);});
