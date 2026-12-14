@@ -686,8 +686,14 @@ if(ext.length<300){continue;}
 cands.push({title:title,txt:ext,aux:/考證|校勘|序$|跋$|目錄$/.test(title)});
 }
 if(!cands.length){return '命中条目但正文为空（纯扫描页）：\n'+hits.slice(0,8).map(function(h){return '· '+h.title+' https://zh.wikisource.org/wiki/'+encodeURIComponent(h.title);}).join('\n')+'\n请换更精确篇名（如「西遊記 第001回」）。';}
-var good=cands.filter(function(c){return !c.aux;});
-var pick=good[0]||cands[0];
+var chapRe=/第[零一二三四五六七八九十百两\d]+[回章节卷]/;
+var badRe=/判決|判决|裁定|民事|刑事|行政|公告|條例|条例|辦法|办法|合同|通知|聲明|声明|決議|决议|報告|报告|考證|校勘|序$|跋$|目錄$|目录$/;
+function score(c){var s=0;
+if(chapRe.test(q)){if(c.title.indexOf('/')>=0)s+=2;if(chapRe.test(c.title))s+=2;}
+else{if(c.title.indexOf('/')<0)s+=2;}
+if(!badRe.test(c.title))s+=1;
+return s;}
+var pick=cands.slice().sort(function(a,b){return score(b)-score(a);})[0];
 var body=pick.txt.length>30000?pick.txt.slice(0,30000)+'\n\n……（过长已截断，全文见来源链接）':pick.txt;
 return '# '+pick.title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(pick.title)+'\n\n'+body;
 }
