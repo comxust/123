@@ -35,15 +35,16 @@ jobs:
             T=$( { grep -v '^[[:space:]]*$' ai-topics.txt 2>/dev/null | grep -v '^#'; } | shuf -n 1); fi
           if [ -z "$T" ]; then T="一篇关于阅读与整理的随笔"; fi
           echo "value=$T" >> "$GITHUB_OUTPUT"
-      - name: 调用智谱生成草稿（解析 text 块 + 失败换备用模型）
+      - name: 调用智谱生成草稿
         id: llm
         env:
           LLM_KEY: ${{ secrets.LLM_KEY }}
           TOPIC: ${{ steps.topic.outputs.value }}
         run: |
+          TODAY=$(date '+%Y年%m月%d日')
           MODELS="${LLM_MODEL:-glm-4.5-flash} glm-4.7-flash glm-4.5-flash"
           for M in $(printf '%s\n' $MODELS | awk '!seen[$0]++'); do
-            body=$(jq -n --arg p "$TOPIC" --arg m "$M" '{model: $m, max_tokens: 8192, system: "你是博客「群星闪耀」的写作助手。产出一篇中文 Markdown 文章：第一行必须是「# 标题」，随后正文。真诚、有信息量、不堆砌辞藻。除文章外不要输出任何解释。", messages: [{role: "user", content: $p}]}')
+            body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「群星闪耀」的写作助手。今天是 \($d)。根据选题产出一篇中文 Markdown 文章：第一行必须是「# 标题」，随后正文。真诚、有信息量、不堆砌辞藻。除文章外不要输出任何解释。", messages: [{role: "user", content: $p}]}')
             resp=$(curl -sS -X POST "$LLM_BASE/v1/messages" -H "content-type: application/json" -H "x-api-key: $LLM_KEY" -H "anthropic-version: 2023-06-01" -d "$body")
             text=$(printf '%s' "$resp" | jq -r '[.content[]? | select(.type=="text") | .text] | join("\n")')
             if [ -n "$text" ]; then
