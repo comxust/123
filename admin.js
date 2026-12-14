@@ -602,7 +602,7 @@ function ensure(){
 if(panel)return;
 panel=document.createElement('div');panel.className='ai-panel';panel.hidden=true;
 panel.innerHTML='<div class="ai-box"><h3>AI 助手 · 草稿</h3>'+
-'<div class="field"><label>模式</label><select id="aiMode" class="input"><option value="draft">写全文</option><option value="outline">标题+大纲</option><option value="meta">摘要+标签</option></select></div>'+
+'<div class="field"><label>模式</label><select id="aiMode" class="input"><option value="draft">写全文</option><option value="outline">标题+大纲</option><option value="meta">摘要+标签</option><option value="quote">原文抓取（维基文库·公版）</option></select></div>'+
 '<div class="field"><label>选题 / 提示</label><textarea id="aiPrompt" class="input input--mono" rows="3" placeholder="例：假面骑士 Decade 的叙事结构考据"></textarea></div>'+
 '<div class="row gap"><button class="btn btn--primary" id="aiGo">生成</button><button class="btn btn--ghost" id="aiFill">填入编辑器</button><button class="btn btn--ghost" id="aiCopy">复制</button><button class="btn btn--ghost" id="aiClose">关闭</button></div>'+
 '<pre id="aiOut" class="ai-out"></pre><p class="muted">AI 只产草稿；填入编辑器后仍需你审核并点发布。</p></div>';
@@ -611,8 +611,14 @@ panel.addEventListener('click',function(e){if(e.target===panel){panel.hidden=tru
 panel.querySelector('#aiClose').addEventListener('click',function(){panel.hidden=true;});
 panel.querySelector('#aiGo').addEventListener('click',async function(){
 var out=panel.querySelector('#aiOut');out.textContent='生成中…';
+var mode=panel.querySelector('#aiMode').value;
+var prompt=panel.querySelector('#aiPrompt').value;
+if(mode==='quote'){
+try{out.textContent=await fetchWikisource(prompt);}catch(e){out.textContent='抓取失败: '+e.message;}
+return;
+}
 try{
-var r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({prompt:panel.querySelector('#aiPrompt').value,mode:panel.querySelector('#aiMode').value})});
+var r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({prompt:prompt,mode:mode})});
 var j=await r.json();
 out.textContent=r.ok?(j.text||'(空)'):('错误: '+(j.error||r.status)+(j.detail?'\n'+j.detail:''));
 }catch(e){out.textContent='网络错误: '+e.message;}
@@ -642,3 +648,29 @@ document.head.appendChild(st);
 if(getToken()){ensure();}
 addEventListener('load',function(){if(getToken()){ensure();}});
 })();
+/* ========== 原文抓取（维基文库·公版/自由版权） ========== */
+function cleanWikitext(w){
+return String(w)
+.replace(/<!--[\s\S]*?-->/g,'')
+.replace(/\{\{[^{}]*\}\}/g,'')
+.replace(/\[\[(?:File|Image):[^\]]*\]\]/gi,'')
+.replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,'$1')
+.replace(/\[\[([^\]]*)\]\]/g,'$1')
+.replace(/'''([^']*)'''/g,'$1')
+.replace(/''([^']*)''/g,'$1')
+.replace(/^=+\s*([^=\n]+?)\s*=+\s*$/gm,'## $1')
+.replace(/\n{3,}/g,'\n\n')
+.trim();
+}
+async function fetchWikisource(q){
+var api='https://zh.wikisource.org/w/api.php';
+var s=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=1&format=json&origin=*').then(function(r){return r.json();});
+var hit=s&&s.query&&s.query.search&&s.query.search[0];
+if(!hit)return '未找到：'+q+'\n（维基文库无此条目。若是在售网文，它受版权保护不会被收录，也无法合法抓取全文。）';
+var title=hit.title;
+var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&origin=*').then(function(r){return r.json();});
+var wt=(p&&p.parse&&p.parse.wikitext&&p.parse.wikitext['*'])||'';
+var txt=cleanWikitext(wt);
+if(txt.length>30000){txt=txt.slice(0,30000)+'\n\n……（过长已截断，全文见来源链接）';}
+return '# '+title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(title)+'\n\n'+txt;
+}
