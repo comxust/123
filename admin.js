@@ -706,6 +706,10 @@ var bookTitle='';
 var bp=await parsePage(book);
 if(bp&&bp.html){bookTitle=bp.title;}
 if(!bookTitle){
+var cv=await fetch(api+'?action=query&titles='+encodeURIComponent(book)+'&converttitles=1&format=json&origin=*').then(function(r){return r.json();}).catch(function(){return null;});
+if(cv&&cv.query&&cv.query.pages){for(var ck in cv.query.pages){if(cv.query.pages[ck].title){bookTitle=cv.query.pages[ck].title;break;}}}
+}
+if(!bookTitle){
 var bs=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(book)+'&srlimit=5&format=json&origin=*').then(function(r){return r.json();});
 var bh=(bs&&bs.query&&bs.query.search)||[];
 for(var bi=0;bi<bh.length;bi++){if(bh[bi].title.indexOf('/')<0&&!badLite.test(bh[bi].title)){bookTitle=bh[bi].title;break;}}
