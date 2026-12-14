@@ -665,16 +665,66 @@ return String(w)
 .replace(/\n{3,}/g,'\n\n')
 .trim();
 }
+/* ========== 维基文库抓取（含章节目录解析） ========== */
+async function parsePage(title){
+var api='https://zh.wikisource.org/w/api.php';
+var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=text&variant=zh-hans&format=json&origin=*').then(function(r){return r.json();}).catch(function(){return null;});
+if(!p||!p.parse||!p.parse.text){return null;}
+return {title:p.parse.title||title,html:p.parse.text['*']||''};
+}
+function textOf(html){
+var doc=new DOMParser().parseFromString(html,'text/html');
+doc.querySelectorAll('.mw-editsection,sup.reference,style,script').forEach(function(n){n.remove();});
+return (doc.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+}
+async function grab(title){var pp=await parsePage(title);return pp?textOf(pp.html):'';}
+function zh2num(s){
+if(/^\d+$/.test(s))return parseInt(s,10);
+var D={零:0,一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,两:2};var n=0,sec=0;
+for(var i=0;i<s.length;i++){var c=s[i];
+if(c==='百'){sec=(sec||1)*100;n+=sec;sec=0;}
+else if(c==='千'){sec=(sec||1)*1000;n+=sec;sec=0;}
+else if(c==='十'){sec=(sec||1)*10;n+=sec;sec=0;}
+else if(D[c]!=null){sec=sec*10+D[c];}}
+return n+sec;
+}
+function chapNum(str){var m=String(str).match(/第([零一二三四五六七八九十百千两\d]+)[回章节卷]/);return m?zh2num(m[1]):-1;}
 async function fetchWikisource(q){
 var api='https://zh.wikisource.org/w/api.php';
 q=String(q||'').trim();
+function wrap(title,b2){return '# '+title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(title)+'\n\n'+b2;}
 var direct='';
 var mUrl=q.match(/wikisource\.org\/wiki\/([^?#]+)/);
 if(mUrl){try{direct=decodeURIComponent(mUrl[1].replace(/_/g,' '));}catch(e){direct=mUrl[1];}}
 else if(q.indexOf(' ')<0&&q.length<=60){direct=q;}
-if(direct){
-var t0=await grab(direct);
-if(t0&&t0.length>=300){return wrap(direct,t0);}
+if(direct){var t0=await grab(direct);if(t0&&t0.length>=300){return wrap(direct,t0);}}
+var badLite=/考證|校勘|詳注|详注|評注|评注|批注/;
+var need=chapNum(q);
+if(need>0){
+var book=q.replace(/第[零一二三四五六七八九十百千两\d]+[回章节卷]/g,'').trim();
+var bookTitle='';
+var bp=await parsePage(book);
+if(bp&&bp.html){bookTitle=bp.title;}
+if(!bookTitle){
+var bs=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(book)+'&srlimit=5&format=json&origin=*').then(function(r){return r.json();});
+var bh=(bs&&bs.query&&bs.query.search)||[];
+for(var bi=0;bi<bh.length;bi++){if(bh[bi].title.indexOf('/')<0&&!badLite.test(bh[bi].title)){bookTitle=bh[bi].title;break;}}
+}
+if(bookTitle){
+var mp=await parsePage(bookTitle);
+if(mp){
+var doc=new DOMParser().parseFromString(mp.html,'text/html');
+var as=doc.querySelectorAll('a[href^="/wiki/"]');
+for(var ai=0;ai<as.length;ai++){
+var ht=as[ai].getAttribute('href').slice(6);
+try{ht=decodeURIComponent(ht);}catch(e){}
+ht=ht.replace(/_/g,' ');
+if(ht.indexOf(bookTitle+'/')!==0){continue;}
+var cn=chapNum(ht);if(cn<0){cn=chapNum(as[ai].textContent);}
+if(cn===need){var ct=await grab(ht);if(ct&&ct.length>=300){return wrap(ht,ct);}}
+}
+}
+}
 }
 var s=await fetch(api+'?action=query&list=search&srsearch='+encodeURIComponent(q)+'&srlimit=20&format=json&origin=*').then(function(r){return r.json();});
 var hits=(s&&s.query&&s.query.search)||[];
@@ -696,14 +746,4 @@ return s2;}
 var pick=cands.slice().sort(function(a,b){return score(b)-score(a);})[0];
 var body=pick.txt.length>30000?pick.txt.slice(0,30000)+'\n\n……（过长已截断，全文见来源链接）':pick.txt;
 return wrap(pick.title,body);
-function wrap(title,b2){return '# '+title+'\n\n> 来源：维基文库（公版/自由版权） https://zh.wikisource.org/wiki/'+encodeURIComponent(title)+'\n\n'+b2;}
-}
-async function grab(title){
-var api='https://zh.wikisource.org/w/api.php';
-var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=text&variant=zh-hans&format=json&origin=*').then(function(r){return r.json();}).catch(function(){return null;});
-var html=(p&&p.parse&&p.parse.text&&p.parse.text['*'])||'';
-if(!html){return '';}
-var doc=new DOMParser().parseFromString(html,'text/html');
-doc.querySelectorAll('.mw-editsection,sup.reference,style,script').forEach(function(n){n.remove();});
-return (doc.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
 }
