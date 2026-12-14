@@ -16,7 +16,7 @@ function skeletonHTML(){return '<div class="hero"><div class="sk sk-line w60"></
 '<div class="cards">'+Array(4).fill('<div class="card"><div class="sk sk-line w80"></div><div class="sk sk-line w100"></div><div class="sk sk-line w40"></div></div>').join('')+'</div>';}
 function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true">'+
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
-'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">墨</text></svg><p>'+esc(msg)+'</p></div>';}
+'<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">英</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big,wide){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
 const ex=excerptOf(p.body);
 return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
@@ -65,7 +65,7 @@ const chips=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>'<a class="chip'+(t=
 const pinned=list.find(isPinned);const rest=list.filter(p=>p!==pinned);
 const EN=(typeof getLang==='function'&&getLang()==='en');
 homeShown=0;
-view.innerHTML='<section class="hero"><h1>'+(EN?t('site'):'群星闪耀')+'</h1><p class="hero-sub">'+t('sub')+'</p>'+
+view.innerHTML='<section class="hero"><h1>'+(EN?t('site'):'每日英语')+'</h1><p class="hero-sub">'+t('sub')+'</p>'+
 '<div class="stats"><span><b>'+pub.length+'</b> '+t('posts')+'</span><span><b>'+words.toLocaleString()+'</b> '+t('words')+'</span><span><b>'+days+'</b> '+t('days')+'</span></div>'+
 (chips?'<div class="chips">'+chips+'</div>':'')+'</section>'+
 '<div class="toolbar"><input id="q" class="input" type="search" placeholder="'+t('search')+'" aria-label="全文搜索">'+
@@ -119,7 +119,7 @@ let html='<h1 class="page-title">'+t('archiveTitle')+'</h1><p class="hero-sub">'
 '<div class="arch-nav">'+years.map(y=>'<a href="#y-'+y+'">'+y+'</a>').join('')+'</div>';
 years.forEach(function(y){
 const yCount=Object.keys(tree[y]).reduce(function(s,m){return s+tree[y][m].length;},0);
-html+='<details class="arch-year-box" id="y-'+y+'" open><summary class="arch-year"><b>'+y+'</b><span class="seal-mini">墨</span><span class="arch-count">'+yCount+' '+t('posts')+'</span></summary>';
+html+='<details class="arch-year-box" id="y-'+y+'" open><summary class="arch-year"><b>'+y+'</b><span class="seal-mini">英</span><span class="arch-count">'+yCount+' '+t('posts')+'</span></summary>';
 Object.keys(tree[y]).sort((a,b)=>b-a).forEach(function(m){
 html+='<div class="arch-month"><div class="arch-month-name">'+y+' · '+m+'</div>'+
 tree[y][m].map(function(p){return '<div class="arch-item"><time>'+fmtDate(p.created_at).slice(5)+'</time><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></div>';}).join('')+'</div>';

@@ -1,4 +1,4 @@
-const CACHE='stars-v19';
+const CACHE='stars-v20';
 const CORE=['index.html','admin.html','style.css','app.js','index.js','admin.js','manifest.json','icon.svg','posts.json','404.html','themes.js'];
 const SCOPE_PATH=(function(){try{return new URL(self.registration.scope).pathname;}catch(e){return '/';}})();
 function isShell(p){return p===SCOPE_PATH||p===SCOPE_PATH+'index.html';}

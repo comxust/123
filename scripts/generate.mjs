@@ -66,7 +66,7 @@ function genFeed(posts) {
   }).join('\n');
   return '<?xml version="1.0" encoding="utf-8"?>\n' +
     '<feed xmlns="http://www.w3.org/2005/Atom">\n' +
-    '  <title>群星闪耀</title>\n' +
+    '  <title>每日英语</title>\n' +
     '  <subtitle>以 GitHub Issues 为数据库的纯静态博客</subtitle>\n' +
     '  <link href="' + SITE_URL + '/" rel="alternate" />\n' +
     '  <link href="' + SITE_URL + '/feed.xml" rel="self" />\n' +
@@ -87,7 +87,7 @@ function genRobots() {
   return 'User-agent: *\nAllow: /\nDisallow: /admin.html\nSitemap: ' + SITE_URL + '/sitemap.xml\n';
 }
 
-const HEAD_BOOT = `<script>(function(){function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}function cl(v,a,b){return Math.max(a,Math.min(b,v));}var P={warm:{h:24,ns:26},cool:{h:212,ns:20},ink:{h:12,ns:8},mo:{h:12,ns:8}};var pre=P[g('skin-preset','ink')]?g('skin-preset','ink'):'ink';var hc=g('skin-huec','');var h=hc===''?P[pre].h:(+hc);var ns=P[pre].ns;var sat=+g('skin-sat','72');var lit=+g('skin-lit','0');var mode=g('skin-mode','system');var dark=mode==='dark'?true:(mode==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement.style;r.setProperty('--accent','hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)');r.setProperty('--sk-accent2','hsl('+((h+160)%360)+', '+sat+'%, '+(dark?60:40)+'%)');r.setProperty('--sk-accent3','hsl('+((h+45)%360)+', '+sat+'%, '+(dark?62:45)+'%)');if(dark){r.setProperty('--sk-paper','hsl('+h+','+ns+'%,'+cl(7+lit*.3,2,20)+'%)');r.setProperty('--sk-surface','hsl('+h+','+Math.max(4,ns-4)+'%,'+cl(11+lit*.3,4,26)+'%)');r.setProperty('--sk-ink','hsl('+h+',10%,92%)');r.setProperty('--sk-muted','hsl('+h+',6%,64%)');r.setProperty('--sk-line','hsl('+h+','+Math.max(4,ns-2)+'%,20%)');}else{r.setProperty('--sk-paper','hsl('+h+','+ns+'%,'+cl(96+lit*.2,80,99)+'%)');r.setProperty('--sk-surface','hsl('+h+','+Math.min(40,ns+6)+'%,'+cl(99+lit*.1,84,100)+'%)');r.setProperty('--sk-ink','hsl('+h+',16%,12%)');r.setProperty('--sk-muted','hsl('+h+',8%,40%)');r.setProperty('--sk-line','hsl('+h+','+Math.max(6,ns-6)+'%,86%)');}var c='hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)';var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';var old=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<old.length;i++){old[i].parentNode.removeChild(old[i]);}var l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(l);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c);})();</script>\n`;
+const HEAD_BOOT = `<script>(function(){function g(k,d){try{var v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}}function cl(v,a,b){return Math.max(a,Math.min(b,v));}var P={warm:{h:24,ns:26},cool:{h:212,ns:20},ink:{h:12,ns:8},mo:{h:12,ns:8}};var pre=P[g('skin-preset','ink')]?g('skin-preset','ink'):'ink';var hc=g('skin-huec','');var h=hc===''?P[pre].h:(+hc);var ns=P[pre].ns;var sat=+g('skin-sat','72');var lit=+g('skin-lit','0');var mode=g('skin-mode','system');var dark=mode==='dark'?true:(mode==='light'?false:matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement.style;r.setProperty('--accent','hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)');r.setProperty('--sk-accent2','hsl('+((h+160)%360)+', '+sat+'%, '+(dark?60:40)+'%)');r.setProperty('--sk-accent3','hsl('+((h+45)%360)+', '+sat+'%, '+(dark?62:45)+'%)');if(dark){r.setProperty('--sk-paper','hsl('+h+','+ns+'%,'+cl(7+lit*.3,2,20)+'%)');r.setProperty('--sk-surface','hsl('+h+','+Math.max(4,ns-4)+'%,'+cl(11+lit*.3,4,26)+'%)');r.setProperty('--sk-ink','hsl('+h+',10%,92%)');r.setProperty('--sk-muted','hsl('+h+',6%,64%)');r.setProperty('--sk-line','hsl('+h+','+Math.max(4,ns-2)+'%,20%)');}else{r.setProperty('--sk-paper','hsl('+h+','+ns+'%,'+cl(96+lit*.2,80,99)+'%)');r.setProperty('--sk-surface','hsl('+h+','+Math.min(40,ns+6)+'%,'+cl(99+lit*.1,84,100)+'%)');r.setProperty('--sk-ink','hsl('+h+',16%,12%)');r.setProperty('--sk-muted','hsl('+h+',8%,40%)');r.setProperty('--sk-line','hsl('+h+','+Math.max(6,ns-6)+'%,86%)');}var c='hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)';var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">英</text></svg>';var old=document.querySelectorAll('link[rel~="icon"]');for(var i=0;i<old.length;i++){old[i].parentNode.removeChild(old[i]);}var l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(l);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',c);})();</script>\n`;
 
 function postPage(p, slug) {
   const desc = plain(p.body).slice(0, 160) || p.title;
@@ -101,14 +101,14 @@ function postPage(p, slug) {
   if (ogImg) jsonld.image = ogImg;
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
-    '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
+    '<title>' + esc(p.title) + ' · 每日英语</title>\n' +
     '<meta name="description" content="' + esc(desc) + '">\n' +
     '<link rel="canonical" href="' + url + '">\n' +
     '<meta property="og:type" content="article">\n' +
     '<meta property="og:title" content="' + esc(p.title) + '">\n' +
     '<meta property="og:description" content="' + esc(desc) + '">\n' +
     '<meta property="og:url" content="' + url + '">\n' +
-    '<meta property="og:site_name" content="群星闪耀">\n' +
+    '<meta property="og:site_name" content="每日英语">\n' +
     '<meta property="article:published_time" content="' + esc(p.created_at) + '">\n' +
     (ogImg ? '<meta property="og:image" content="' + ogImg + '">\n<meta name="twitter:card" content="summary_large_image">\n' : '<meta name="twitter:card" content="summary">\n') +
     '<script type="application/ld+json">' + JSON.stringify(jsonld).replace(/</g, '\\u003c') + '</script>\n' +
@@ -148,7 +148,7 @@ function tagsPage(posts) {
   const counts = {};
   posts.forEach(p => (p.labels || []).forEach(l => { counts[l.name] = (counts[l.name] || 0) + 1; }));
   const spa = SITE_URL + '/index.html#/tags';
-  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n<title>标签 · 群星闪耀</title>\n' +
+  return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n<title>标签 · 每日英语</title>\n' +
     '<link rel="canonical" href="' + spa + '">\n<script>location.replace("' + spa + '");</script>\n' +
     '</head>\n<body>\n<h1>标签</h1>\n<ul>\n' +
     Object.keys(counts).map(t => '<li><a href="' + SITE_URL + '/index.html#/tag/' + encodeURIComponent(t) + '">' + esc(t) + ' (' + counts[t] + ')</a></li>').join('\n') +
@@ -184,7 +184,7 @@ function assignSlugs(posts) {
 function redirectPage(p, slug) {
   const to = SITE_URL + '/posts/' + slug + '/';
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
-    '<title>' + esc(p.title) + ' · 群星闪耀</title>\n' +
+    '<title>' + esc(p.title) + ' · 每日英语</title>\n' +
     '<link rel="canonical" href="' + to + '">\n' +
     '<meta http-equiv="refresh" content="0;url=' + to + '">\n' +
     '<script>location.replace("' + to + '");</script>\n' +

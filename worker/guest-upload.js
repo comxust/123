@@ -40,7 +40,7 @@ export default {
       const body = await request.json().catch(() => null);
       if (!body || !body.prompt) return json({ error: 'prompt required' }, 400, cors);
       const SYS = {
-        draft: '你是博客「群星闪耀」的写作助手。根据选题产出一篇中文 Markdown 文章：第一行必须是「# 标题」，随后是正文。真诚、有信息量、不堆砌辞藻。除文章外不要输出任何解释。',
+        draft: '你是博客「每日英语」的写作助手。根据选题产出一篇中文 Markdown 文章：第一行必须是「# 标题」，随后是正文。真诚、有信息量、不堆砌辞藻。除文章外不要输出任何解释。',
         outline: '你是写作助手。根据选题给出「# 标题」+ 分点大纲（Markdown），不要写全文，不要额外解释。',
         meta: '你是 SEO 助手。根据用户给的文章标题/正文，输出一行中文 description（≤160字）和一行「标签: a, b, c」。不要额外解释。'
       };

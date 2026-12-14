@@ -191,7 +191,7 @@ __fuseIndexPosts=posts;return __fuseIndex;}
 function highlightText(text,q){if(!q||!text)return esc(text);const re=new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
 return esc(text).replace(re,'<mark>$1</mark>');}
 window.buildFuseIndex=buildFuseIndex;window.highlightText=highlightText;
-/* ========== P2: 生长阶段 / 终端模式 / 墨章彩蛋 ========== */
+/* ========== P2: 生长阶段 / 终端模式 / 英章彩蛋 ========== */
 const STAGES=[{id:'seedling',emoji:'🌱',name:'幼苗'},{id:'growing',emoji:'🌿',name:'生长'},{id:'evergreen',emoji:'🌲',name:'常青'}];
 function stageOf(i){
 return STAGES.find(function(s){return i.labels.some(function(l){return l.name===s.id;});})||null;
@@ -218,10 +218,10 @@ const n=(+lsGet('seal-count')||0)+1;
 lsSet('seal-count',String(n));
 const s=document.createElement('span');
 s.className='stamp-anim';
-s.textContent='墨';
+s.textContent='英';
 document.body.appendChild(s);
 setTimeout(function(){s.remove();},900);
-if(n===5){toast('已钤墨 · 你与本站同钤');}
+if(n===5){toast('已钤英 · 你与本站同钤');}
 });
 })();
 /* ========== Batch A: 心跳 & 自定义器 ========== */
@@ -446,7 +446,7 @@ var LANG=lsGet('lang')||'zh';
 var I18N={
 zh:{
     home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',
-    site:'群星闪耀', siteTitle:'我的博客', sub:'一个生长在 GitHub Issues 上的个人博客',
+    site:'每日英语', siteTitle:'English', sub:'一个生长在 GitHub Issues 上的个人博客',
     posts:'文章',words:'总字数',days:'运行天数',
     search:'搜索标题或正文…',min:'分钟',chars:'字',
     clearTag:'清除标签', tagsTitle:'标签', archiveTitle:'归档', aboutTitle:'关于', nowTitle:'Now', friendsTitle:'友链',
@@ -464,7 +464,7 @@ zh:{
 },
 en:{
     home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',
-    site:'Stars Ablaze', siteTitle:'My Blog', sub:'A personal blog growing on GitHub Issues',
+    site:'Daily English', siteTitle:'My Blog', sub:'A personal blog growing on GitHub Issues',
     posts:'Posts',words:'Words',days:'Days',
     search:'Search titles or body…',min:'min',chars:'words',
     clearTag:'Clear', tagsTitle:'Tags', archiveTitle:'Archive', aboutTitle:'About', nowTitle:'Now', friendsTitle:'Friends',
@@ -701,7 +701,7 @@ var meta=document.querySelector('meta[name="theme-color"]');
 if(meta){meta.setAttribute('content',c);}
 var icon=document.querySelector('link[rel="icon"]');
 if(!icon){icon=document.createElement('link');icon.rel='icon';document.head.appendChild(icon);}
-var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
+var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">英</text></svg>';
 if(icon){icon.setAttribute('href','data:image/svg+xml,'+encodeURIComponent(svg));}
 },240);
 }
@@ -716,7 +716,7 @@ Object.assign(I18N.en,{related:'Related',syncIssue:'Synced from issue',toc:'Cont
 Object.assign(I18N.zh,{ipNote:'投稿经 GitHub 公开页面确认提交；本站不额外采集 IP 等个人信息。'});
 Object.assign(I18N.en,{ipNote:'Submissions are confirmed on GitHub’s public page; this site collects no IP or other personal data.'});
 /* ========== 品牌名统一 ========== */
-Object.assign(I18N.zh,{siteTitle:'群星闪耀'});
-Object.assign(I18N.en,{siteTitle:'Stars Ablaze'});
+Object.assign(I18N.zh,{siteTitle:'每日英语'});
+Object.assign(I18N.en,{siteTitle:'Daily English'});
 Object.assign(I18N.zh,{historyTitle:'阅读历史',noHistory:'还没有阅读记录，去读一篇文章吧。',clearHistory:'清空历史'});
 Object.assign(I18N.en,{historyTitle:'Reading History',noHistory:'No reading history yet. Read a post first.',clearHistory:'Clear history'});

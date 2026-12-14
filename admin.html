@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>博客管理 · 群星闪耀</title>
+<title>博客管理 · 每日英语</title>
 <script>document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +41,7 @@ r.setProperty('--sk-muted','hsl('+h+',8%,40%)');
 r.setProperty('--sk-line','hsl('+h+','+Math.max(6,ns-6)+'%,86%)');
 }
 var c='hsl('+h+', '+sat+'%, '+cl((dark?62:42)+lit,8,92)+'%)';
-var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">墨</text></svg>';
+var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="'+c+'"/><text x="32" y="42" font-size="34" text-anchor="middle" fill="#fff" font-family="serif">英</text></svg>';
 var old=document.querySelectorAll('link[rel~="icon"]');
 for(var i=0;i<old.length;i++){old[i].parentNode.removeChild(old[i]);}
 var l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(svg);document.head.appendChild(l);
@@ -56,7 +56,7 @@ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('co
 <a class="skip-link" href="#main">跳到主要内容</a>
 <header class="nav" id="nav">
   <div class="nav-inner">
-    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">墨</span><span class="brand-name" data-i18n="admin">博客管理</span></a>
+    <a class="brand" href="index.html"><span class="seal" aria-hidden="true">英</span><span class="brand-name" data-i18n="admin">博客管理</span></a>
     <button class="nav-burger icon-btn" id="burger" aria-label="打开菜单" aria-expanded="false">☰</button>
     <nav class="nav-links" id="navLinks">
       <a href="index.html" data-i18n="home">首页</a>

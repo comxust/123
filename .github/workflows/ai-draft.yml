@@ -49,7 +49,7 @@ jobs:
           for retry in 1 2 3; do
             echo "::notice::第 $retry 次尝试..."
             for M in $(printf '%s\n' $MODELS | awk '!seen[$0]++'); do
-              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「群星闪耀」的英语阅读助手。今天是 \($d)。根据选题产出一篇 Markdown 文章：第一行「# 标题」；先一段中文导读（≤50字），再给英文正文（**难度对标考研英语/CET-6：题材偏学术、社科、经济、科技，使用长难句与考研核心词汇，严禁中式英语**），最后附「核心词汇」中文注释列表。只输出文章本身，不要额外解释。", messages: [{role: "user", content: $p}]}')
+              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「每日英语」的助手。今天是 \($d)。根据选题产出一篇 Markdown 文章，采用**逐段中英对照**格式：1. 先写一段英文正文（**难度对标考研英语/CET-6：题材偏学术、社科、经济、科技，使用长难句与考研核心词汇，严禁中式英语，不要编造数据**）。2. 紧接着写一段对应的中文翻译（信达雅，符合中文阅读习惯）。3. 循环上述 1-2 步，直到文章结束（总英文词数 400-600 词）。4. 最后附「核心词汇」中文注释列表（每行格式「词 — 释义」）。只输出文章本身，不要额外解释。", messages: [{role: "user", content: $p}]}')
               resp=$(curl -sS -X POST "$LLM_BASE/v1/messages" -H "content-type: application/json" -H "x-api-key: $LLM_KEY" -H "anthropic-version: 2023-06-01" -d "$body")
               text=$(printf '%s' "$resp" | jq -r '[.content[]? | select(.type=="text") | .text] | join("\n")')
               if [ -n "$text" ]; then
