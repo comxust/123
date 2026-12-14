@@ -594,3 +594,51 @@ function bindImageUpload(ta,btn,input,log){
 }
 /* ===== IMG MODULE END ===== */
 if(typeof bindImageUpload!=='function'){window.bindImageUpload=function(){toast('图片上传模块缺失：请确认 admin.js 末尾已追加上传模块','err');};}
+/* ========== AI 助手（人审：只产草稿，填入编辑器由你发布） ========== */
+(function(){
+var AI_URL='https://guest-upload.3037039869.workers.dev/ai';
+var panel=null,btn=null;
+function ensure(){
+if(panel)return;
+panel=document.createElement('div');panel.className='ai-panel';panel.hidden=true;
+panel.innerHTML='<div class="ai-box"><h3>AI 助手 · 草稿</h3>'+
+'<div class="field"><label>模式</label><select id="aiMode" class="input"><option value="draft">写全文</option><option value="outline">标题+大纲</option><option value="meta">摘要+标签</option></select></div>'+
+'<div class="field"><label>选题 / 提示</label><textarea id="aiPrompt" class="input input--mono" rows="3" placeholder="例：假面骑士 Decade 的叙事结构考据"></textarea></div>'+
+'<div class="row gap"><button class="btn btn--primary" id="aiGo">生成</button><button class="btn btn--ghost" id="aiFill">填入编辑器</button><button class="btn btn--ghost" id="aiCopy">复制</button><button class="btn btn--ghost" id="aiClose">关闭</button></div>'+
+'<pre id="aiOut" class="ai-out"></pre><p class="muted">AI 只产草稿；填入编辑器后仍需你审核并点发布。</p></div>';
+document.body.appendChild(panel);
+panel.addEventListener('click',function(e){if(e.target===panel){panel.hidden=true;}});
+panel.querySelector('#aiClose').addEventListener('click',function(){panel.hidden=true;});
+panel.querySelector('#aiGo').addEventListener('click',async function(){
+var out=panel.querySelector('#aiOut');out.textContent='生成中…';
+try{
+var r=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+getToken()},body:JSON.stringify({prompt:panel.querySelector('#aiPrompt').value,mode:panel.querySelector('#aiMode').value})});
+var j=await r.json();
+out.textContent=r.ok?(j.text||'(空)'):('错误: '+(j.error||r.status)+(j.detail?'\n'+j.detail:''));
+}catch(e){out.textContent='网络错误: '+e.message;}
+});
+panel.querySelector('#aiFill').addEventListener('click',function(){
+var txt=panel.querySelector('#aiOut').textContent||'';
+if(!txt||txt==='生成中…'){toast('先生成内容','err');return;}
+var lines=txt.split('\n');var title='';var body=txt;
+if(/^#\s+/.test(lines[0])){title=lines[0].replace(/^#\s+/,'').trim();body=lines.slice(1).join('\n').replace(/^\n+/,'');}
+if(typeof openEditor==='function'){openEditor(null);}
+var tEl=$('#eTitle'),bEl=$('#eBody');
+if(tEl&&title){tEl.value=title;tEl.dispatchEvent(new Event('input'));}
+if(bEl){bEl.value=body;bEl.dispatchEvent(new Event('input'));}
+panel.hidden=true;toast('已填入编辑器，请审核后再发布');
+});
+panel.querySelector('#aiCopy').addEventListener('click',function(){
+var txt=panel.querySelector('#aiOut').textContent||'';
+if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('已复制');});}
+});
+btn=document.createElement('button');btn.type='button';btn.className='btn btn--primary ai-fab';btn.textContent='🤖 AI';
+btn.addEventListener('click',function(){if(!getToken()){toast('先连接 Token','err');return;}ensure();panel.hidden=false;});
+document.body.appendChild(btn);
+var st=document.createElement('style');
+st.textContent='.ai-fab{position:fixed;right:18px;bottom:64px;z-index:65}.ai-panel{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.5);display:grid;place-items:center}.ai-panel[hidden]{display:none}.ai-box{width:min(680px,92vw);max-height:86vh;overflow:auto;background:var(--sk-surface,var(--card));border:1px solid var(--sk-line,var(--border));border-radius:16px;padding:20px}.ai-out{white-space:pre-wrap;max-height:40vh;overflow:auto;background:var(--sk-paper,var(--paper));border:1px solid var(--sk-line,var(--border));border-radius:10px;padding:12px;font-family:var(--mono);font-size:13px}';
+document.head.appendChild(st);
+}
+if(getToken()){ensure();}
+addEventListener('load',function(){if(getToken()){ensure();}});
+})();

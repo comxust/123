@@ -6,7 +6,7 @@ export default {
     const cors = {
       'Access-Control-Allow-Origin': allowed,
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, X-Turnstile-Token',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Turnstile-Token, Authorization',
       'Access-Control-Max-Age': '86400',
     };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -24,6 +24,35 @@ export default {
       if (!n) return json({ error: 'bad post' }, 400, cors);
       const v = env.VIEWS ? (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) : 0;
       return json({ views: v }, 200, cors);
+    }
+    if (request.method === 'POST' && url.pathname === '/ai') {
+      const tk = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+      if (!tk) return json({ error: 'auth required' }, 401, cors);
+      const ur = await fetch('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'ai-proxy', Accept: 'application/vnd.github+json' } });
+      if (!ur.ok) return json({ error: 'bad token' }, 401, cors);
+      const uj = await ur.json().catch(() => ({}));
+      if ((uj.login || '') !== (env.OWNER_LOGIN || 'comxust')) return json({ error: 'forbidden' }, 403, cors);
+      const ip2 = request.headers.get('CF-Connecting-IP') || 'anon';
+      const now2 = Date.now(); const rec2 = hits.get('ai:' + ip2) || { n: 0, t: now2 };
+      if (now2 - rec2.t > 60000) { rec2.n = 0; rec2.t = now2; }
+      rec2.n++; hits.set('ai:' + ip2, rec2);
+      if (rec2.n > 10) return json({ error: 'rate limited' }, 429, cors);
+      const body = await request.json().catch(() => null);
+      if (!body || !body.prompt) return json({ error: 'prompt required' }, 400, cors);
+      const SYS = {
+        draft: '你是博客「群星闪耀」的写作助手。根据选题产出一篇中文 Markdown 文章：第一行必须是「# 标题」，随后是正文。真诚、有信息量、不堆砌辞藻。除文章外不要输出任何解释。',
+        outline: '你是写作助手。根据选题给出「# 标题」+ 分点大纲（Markdown），不要写全文，不要额外解释。',
+        meta: '你是 SEO 助手。根据用户给的文章标题/正文，输出一行中文 description（≤160字）和一行「标签: a, b, c」。不要额外解释。'
+      };
+      const r = await fetch((env.LLM_BASE || 'https://api.z.ai/api/anthropic') + '/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': env.LLM_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: env.LLM_MODEL || 'glm-4.5-flash', max_tokens: 4096, system: SYS[body.mode] || SYS.draft, messages: [{ role: 'user', content: String(body.prompt).slice(0, 8000) }] })
+      });
+      if (!r.ok) { const t = await r.text(); return json({ error: 'llm ' + r.status, detail: t.slice(0, 300) }, 502, cors); }
+      const j = await r.json();
+      const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+      return json({ text: text }, 200, cors);
     }
     if (request.method !== 'POST' || url.pathname !== '/upload') return json({ error: 'not found' }, 404, cors);
     if (origin && origin !== allowed) return json({ error: 'origin forbidden' }, 403, cors);
