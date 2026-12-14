@@ -1,31 +1,78 @@
-# 考研英语阅读选题池（题材偏学术/社科/经济/科技）
+# 英语阅读选题池（题材偏学术/社科/经济/科技，难度对标 CET-6/考研）
 # —— 科技与社会 ——
 The Ethical Dilemmas of Artificial Intelligence in Healthcare
 How Remote Work is Reshaping Urban Economics
 The Psychological Impact of Social Media on Teenagers
 Why Nuclear Energy is Making a Comeback in Climate Debates
 The Rise of Gig Economy and Its Challenge to Labor Laws
+The Role of Big Tech in Shaping Public Opinion
+How 5G Technology is Transforming Smart Cities
+The Privacy Paradox: Why We Share Data Despite Concerns
+The Impact of Automation on Middle-Class Jobs
+Why Open-Source Software is Critical for Innovation
 # —— 经济与商业 ——
 The Hidden Costs of Fast Fashion on Global Supply Chains
 How Central Banks Use Interest Rates to Control Inflation
 The Economics of Space Tourism: Who Will Benefit?
 Why Small Businesses Struggle to Adopt Digital Transformation
 The Impact of Aging Population on Pension Systems
+The Rise of Cryptocurrency and Its Challenge to Traditional Banking
+How Globalization Affects Local Cultures and Economies
+The Economics of Climate Change: Carbon Pricing vs. Regulation
+Why Monopolies in Tech Harm Consumer Welfare
+The Impact of Trade Wars on Global Supply Chains
 # —— 心理与认知 ——
 The Science Behind Procrastination: Is it a Time Management Issue?
 How Bilingualism Affects Cognitive Development in Children
 The Role of Sleep in Memory Consolidation and Learning
 Why We Fall for Fake News: A Cognitive Bias Perspective
 The Psychology of Consumer Behavior During Economic Recessions
+The Impact of Mindfulness Meditation on Stress Reduction
+How Social Comparison on Social Media Affects Self-Esteem
+The Psychology of Habit Formation and Breaking
+Why We Overvalue Immediate Rewards: Temporal Discounting Explained
+The Impact of Childhood Trauma on Adult Relationships
 # —— 环境与可持续 ——
 The True Cost of Carbon Credits: Do They Actually Work?
 How Microplastics are Entering the Human Food Chain
 The Debate Over Genetically Modified Crops: Safety vs. Yield
 Why Renewable Energy Storage is the Next Big Challenge
 The Impact of Deforestation on Indigenous Communities
+The Economics of Biodiversity Loss: Why Nature Matters
+How Urban Green Spaces Improve Public Health
+The Role of Individual Action vs. Systemic Change in Climate Policy
+The Impact of Ocean Acidification on Marine Ecosystems
+Why Sustainable Agriculture is Critical for Food Security
 # —— 教育与文化 ——
 Is the Traditional University Degree Still Relevant in the AI Era?
 The Cultural Implications of Global English as a Lingua Franca
 How Standardized Testing Affects Educational Equity
 The Role of Public Libraries in the Digital Age
 Why Learning a Second Language Matters in a Globalized World
+The Impact of Online Learning on Student Engagement
+How Cultural Diversity Enhances Innovation in Organizations
+The Role of Arts Education in Cognitive Development
+Why Critical Thinking is More Important Than Rote Memorization
+The Impact of Social Media on Political Polarization
+# —— 社会与公共政策 ——
+The Challenges of Integrating Immigrants in European Societies
+How Universal Basic Income Could Reshape the Welfare State
+The Impact of Gentrification on Urban Communities
+Why Public Transportation is Critical for Sustainable Cities
+The Role of NGOs in Humanitarian Crises
+How Criminal Justice Reform Affects Recidivism Rates
+The Impact of Housing Affordability on Young Adults
+Why Civic Engagement is Declining in Democracies
+The Role of Media Literacy in Combating Misinformation
+How Aging Infrastructure Threatens Economic Growth
+# —— 医学与健康 ——
+The Rise of Antibiotic Resistance: A Global Health Crisis
+How Gut Microbiome Affects Mental Health
+The Ethics of Gene Editing in Human Embryos
+Why Vaccine Hesitancy Persists Despite Scientific Consensus
+The Impact of Air Pollution on Respiratory Diseases
+How Telemedicine is Transforming Healthcare Access
+The Role of Placebo Effect in Clinical Trials
+Why Mental Health Stigma Prevents People from Seeking Help
+The Impact of Ultra-Processed Foods on Metabolic Health
+How Personalized Medicine is Changing Cancer Treatment
