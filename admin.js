@@ -674,13 +674,16 @@ var cands=[];
 for(var i=0;i<hits.length&&cands.length<4;i++){
 var title=hits[i].title;
 var ext='';
-var e=await fetch(api+'?action=query&prop=extracts&explaintext=1&titles='+encodeURIComponent(title)+'&format=json&origin=*').then(function(r){return r.json();});
-var pages=e&&e.query&&e.query.pages;
-if(pages){for(var k in pages){ext=pages[k].extract||'';}}
-ext=String(ext).replace(/\n{3,}/g,'\n\n').trim();
+var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=text&variant=zh-hans&format=json&origin=*').then(function(r){return r.json();});
+var html=(p&&p.parse&&p.parse.text&&p.parse.text['*'])||'';
+if(html){
+var doc=new DOMParser().parseFromString(html,'text/html');
+doc.querySelectorAll('.mw-editsection,sup.reference,style,script').forEach(function(n){n.remove();});
+ext=(doc.body.textContent||'').replace(/\n{3,}/g,'\n\n').trim();
+}
 if(ext.length<300){
-var p=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&origin=*').then(function(r){return r.json();});
-ext=cleanWikitext((p&&p.parse&&p.parse.wikitext&&p.parse.wikitext['*'])||'');
+var pw=await fetch(api+'?action=parse&page='+encodeURIComponent(title)+'&prop=wikitext&format=json&origin=*').then(function(r){return r.json();});
+ext=cleanWikitext((pw&&pw.parse&&pw.parse.wikitext&&pw.parse.wikitext['*'])||'');
 }
 if(ext.length<300){continue;}
 cands.push({title:title,txt:ext,aux:/考證|校勘|序$|跋$|目錄$/.test(title)});
