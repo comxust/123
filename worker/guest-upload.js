@@ -5,30 +5,47 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': allowed,
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-Turnstile-Token, Authorization',
       'Access-Control-Max-Age': '86400',
     };
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: cors });
+    }
+
     const url = new URL(request.url);
-    if (url.pathname === '/health') return json({ ok: true }, 200, cors);
+
+    if (url.pathname === '/health') {
+      return json({ ok: true }, 200, cors);
+    }
+
+    if (url.pathname === '/' && request.method === 'GET') {
+      return json({ ok: true, service: 'guest-upload', upload: 'POST /upload', health: '/health', views: 'GET /views?post=N', view: 'GET /view?post=N', ai: 'POST /ai', dict: 'GET /dict?q=word' }, 200, cors);
+    }
+
     if (request.method === 'GET' && url.pathname === '/view') {
       const n = (url.searchParams.get('post') || '').replace(/[^0-9]/g, '');
       if (!n) return json({ error: 'bad post' }, 400, cors);
       let v = 0;
-      if (env.VIEWS) { v = (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) + 1; await env.VIEWS.put('v:' + n, String(v)); }
+      if (env.VIEWS) { 
+        v = (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) + 1; 
+        await env.VIEWS.put('v:' + n, String(v)); 
+      }
       return json({ views: v }, 200, cors);
     }
+
     if (request.method === 'GET' && url.pathname === '/views') {
       const n = (url.searchParams.get('post') || '').replace(/[^0-9]/g, '');
       if (!n) return json({ error: 'bad post' }, 400, cors);
       const v = env.VIEWS ? (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) : 0;
       return json({ views: v }, 200, cors);
     }
+
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict3:' + q;
+      const ck = 'dict4:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -69,7 +86,12 @@ export default {
                 s = s.trim();
                 if (s.length > 1 && hasCn(s) && !NOISE.test(s)) {
                   const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-                  trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s });
+                  if (pm) {
+                    const zh = pm[2].trim();
+                    if (zh.length > 1 && hasCn(zh)) trans.push({ pos: pm[1], zh });
+                  } else {
+                    trans.push({ pos: '', zh: s });
+                  }
                 }
               });
             }
@@ -83,7 +105,12 @@ export default {
               if (text.length < 3 || text.length > 80 || NOISE.test(text)) return;
               if (!hasCn(text)) return;
               const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-              trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
+              if (pm) {
+                const zh = pm[2].trim();
+                if (zh.length > 1 && hasCn(zh)) trans.push({ pos: pm[1], zh });
+              } else {
+                trans.push({ pos: '', zh: text });
+              }
             });
           });
         }
@@ -132,49 +159,73 @@ export default {
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
       return json(out, 200, cors);
     }
+    
     if (request.method === 'POST' && url.pathname === '/ai') {
       const tk = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       if (!tk) return json({ error: 'auth required' }, 401, cors);
+      
       const ur = await fetch('https://api.github.com/user', { headers: { Authorization: 'Bearer ' + tk, 'User-Agent': 'ai-proxy', Accept: 'application/vnd.github+json' } });
       if (!ur.ok) return json({ error: 'bad token' }, 401, cors);
       const uj = await ur.json().catch(() => ({}));
       if ((uj.login || '') !== (env.OWNER_LOGIN || 'comxust')) return json({ error: 'forbidden' }, 403, cors);
+      
       const ip2 = request.headers.get('CF-Connecting-IP') || 'anon';
       const now2 = Date.now(); const rec2 = hits.get('ai:' + ip2) || { n: 0, t: now2 };
       if (now2 - rec2.t > 60000) { rec2.n = 0; rec2.t = now2; }
       rec2.n++; hits.set('ai:' + ip2, rec2);
       if (rec2.n > 10) return json({ error: 'rate limited' }, 429, cors);
+      
       const body = await request.json().catch(() => null);
       if (!body || !body.prompt) return json({ error: 'prompt required' }, 400, cors);
+      
       const SYS = {
-        draft: '你是博客「每日英语」的写作助手。根据选题产出一篇中文 Markdown 文章：第一行必须是「# 标题」，随后是正文。真诚、有信息量、不堆砌辞藻。除文章外不要输出任何解释。',
+        draft: '你是博客「群星闪耀」的助手。先判断用户意图：①若用户要求"原文/全文/引用/摘录/背诵"某篇已有作品（如古典名著章节），直接输出该作品原文本身，不要写解说、赏析、介绍或背景铺垫；若无法逐字确认，明确说"无法保证逐字准确"并给出最接近版本或建议权威来源，切勿编造。②若用户要求"写/创作/生成"文章，才产出中文 Markdown 文章：第一行「# 标题」+正文，真诚有信息量。除所请求内容外不输出多余解释。',
         outline: '你是写作助手。根据选题给出「# 标题」+ 分点大纲（Markdown），不要写全文，不要额外解释。',
         meta: '你是 SEO 助手。根据用户给的文章标题/正文，输出一行中文 description（≤160字）和一行「标签: a, b, c」。不要额外解释。'
       };
-      const r = await fetch((env.LLM_BASE || 'https://api.z.ai/api/anthropic') + '/v1/messages', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': env.LLM_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: env.LLM_MODEL || 'glm-4.5-flash', max_tokens: 4096, system: SYS[body.mode] || SYS.draft, messages: [{ role: 'user', content: String(body.prompt).slice(0, 8000) }] })
-      });
-      if (!r.ok) { const t = await r.text(); return json({ error: 'llm ' + r.status, detail: t.slice(0, 300) }, 502, cors); }
+      
+      const MODELS = [env.LLM_MODEL || 'glm-4.5-flash', env.LLM_MODEL_FALLBACK || 'glm-4.7-flash'].filter(function (m, i, a) { return m && a.indexOf(m) === i; });
+      let r = null, lastErr = '';
+      for (const m of MODELS) {
+        r = await fetch((env.LLM_BASE || 'https://api.z.ai/api/anthropic') + '/v1/messages', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-api-key': env.LLM_KEY, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ model: m, max_tokens: 8192, system: SYS[body.mode] || SYS.draft, messages: [{ role: 'user', content: String(body.prompt).slice(0, 8000) }] })
+        });
+        if (r.ok) break;
+        lastErr = (await r.text()).slice(0, 300);
+        if (r.status < 500) break;
+      }
+      
+      if (!r.ok) return json({ error: 'llm ' + r.status, detail: lastErr }, 502, cors);
       const j = await r.json();
       const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
       return json({ text: text }, 200, cors);
     }
-    if (request.method !== 'POST' || url.pathname !== '/upload') return json({ error: 'not found' }, 404, cors);
-    if (origin && origin !== allowed) return json({ error: 'origin forbidden' }, 403, cors);
+
+    if (origin && origin !== allowed) {
+      return json({ error: 'origin forbidden' }, 403, cors);
+    }
+
+    if (request.method !== 'POST' || url.pathname !== '/upload') {
+      return json({ error: 'not found' }, 404, cors);
+    }
+
     const ip = request.headers.get('CF-Connecting-IP') || 'anon';
     const now = Date.now();
     const rec = hits.get(ip) || { n: 0, t: now };
     if (now - rec.t > 60000) { rec.n = 0; rec.t = now; }
     rec.n++; hits.set(ip, rec);
     if (rec.n > 20) return json({ error: 'rate limited' }, 429, cors);
+
     const ct = (request.headers.get('Content-Type') || '').split(';')[0].trim();
     const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' }[ct];
     if (!ext) return json({ error: 'unsupported type' }, 415, cors);
+
     const buf = await request.arrayBuffer();
     if (buf.byteLength === 0) return json({ error: 'empty' }, 400, cors);
     if (buf.byteLength > 5 * 1024 * 1024) return json({ error: 'too large' }, 413, cors);
+
     const head = new Uint8Array(buf.slice(0, 12));
     const okMagic =
       (ct === 'image/png' && head[0] === 0x89 && head[1] === 0x50) ||
@@ -182,6 +233,7 @@ export default {
       (ct === 'image/gif' && head[0] === 0x47 && head[1] === 0x49) ||
       (ct === 'image/webp' && head[8] === 0x57 && head[9] === 0x45);
     if (!okMagic) return json({ error: 'bad magic' }, 415, cors);
+
     if (env.TURNSTILE_SECRET) {
       const vr = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
         method: 'POST',
@@ -191,6 +243,7 @@ export default {
       const vj = await vr.json().catch(() => ({}));
       if (!vj.success) return json({ error: 'captcha failed' }, 403, cors);
     }
+
     const key = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
     const path = 'assets/img/guest/' + key;
     const gr = await fetch('https://api.github.com/repos/' + (env.GITHUB_REPO || 'comxust/123') + '/contents/' + path, {
@@ -202,6 +255,7 @@ export default {
     return json({ url: 'https://comxust.github.io/123/' + path, path: path }, 200, cors);
   },
 };
+
 function toBase64(buf) {
   const u = new Uint8Array(buf);
   let s = '';
@@ -209,6 +263,7 @@ function toBase64(buf) {
   for (let i = 0; i < u.length; i += CH) s += String.fromCharCode.apply(null, u.subarray(i, i + CH));
   return btoa(s);
 }
+
 function json(o, status, cors) {
   return new Response(JSON.stringify(o), { status, headers: Object.assign({ 'Content-Type': 'application/json' }, cors) });
 }
