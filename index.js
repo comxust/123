@@ -1018,7 +1018,7 @@ function toggleVoc(w){
 var lw=w.toLowerCase(),a=vocList(),i=a.findIndex(function(x){return x.w===lw;});
 if(i>=0){a.splice(i,1);vocSave(a);toast(en()?'Removed':'已移出生词本');return;}
 var d=(pop&&pop.__d)||dictCache(w)||{};
-a.unshift({w:lw,ph:d.ph||(d.us?'/'+d.us+'/':''),zh:glossOf(w)||((d.zhSenses&&d.zhSenses[0]&&d.zhSenses[0].zh)||''),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
+a.unshift({w:lw,ph:d.ph||(d.us?'/'+d.us+'/':''),zh:glossOf(w)||((d.zhSenses&&d.zhSenses[0]&&d.zhSenses[0].zh)||''),senses:(d.zhSenses||[]).map(function(s){return {pos:s.pos||'',zh:s.zh};}),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
 vocSave(a);toast(en()?'Added to book':'已加入生词本');
 }
 async function openDict(w,anchor){
@@ -1061,7 +1061,7 @@ function closeDrawer(){if(drawer)drawer.hidden=true;}
 function renderDrawer(){
 var box=drawer.querySelector('#vocList'),a=vocList();
 if(!a.length){box.innerHTML='<div class="empty"><p>'+(en()?'No words yet. Click English words in posts.':'还没有生词，点正文英文单词查询并加入。')+'</p></div>';return;}
-box.innerHTML=a.map(function(x){return '<div class="fav-item"><div style="flex:1;min-width:0"><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ph||'')+'</span><div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.zh||x.def||'')+'</div></div><button class="icon-btn" data-voc-rm="'+esc(x.w)+'" aria-label="移除">✕</button></div>';}).join('');
+box.innerHTML=a.map(function(x){return '<div class="fav-item"><div style="flex:1;min-width:0"><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ph||'')+'</span><div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc((x.senses&&x.senses.length)?x.senses.map(function(s){return (s.pos?s.pos+' ':'')+s.zh;}).join('；'):(x.zh||x.def||''))+'</div></div><button class="icon-btn" data-voc-rm="'+esc(x.w)+'" aria-label="移除">✕</button></div>';}).join('');
 box.querySelectorAll('[data-voc-rm]').forEach(function(b){b.addEventListener('click',function(){var w=b.getAttribute('data-voc-rm');vocSave(vocList().filter(function(x){return x.w!==w;}));renderDrawer();});});
 }
 function exportAnki(){
@@ -1069,7 +1069,7 @@ var a=vocList();
 if(!a.length){toast(en()?'Book is empty':'生词本是空的','err');return;}
 var lines=['#separator:tab','#html:true'];
 a.slice().reverse().forEach(function(x){
-var back=(x.zh?esc(x.zh)+'<br>':'')+esc(x.def||'')+(x.ex?'<br><i>'+esc(x.ex)+'</i>':'');
+var back=((x.senses&&x.senses.length)?x.senses.map(function(s){return (s.pos?esc(s.pos)+' ':'')+esc(s.zh);}).join('<br>'):(x.zh?esc(x.zh):''))+(x.def?'<br>'+esc(x.def):'')+(x.ex?'<br><i>'+esc(x.ex)+'</i>':'');
 lines.push(esc(x.w)+'\t'+esc(x.ph||'')+'\t'+back);
 });
 var blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
@@ -1130,13 +1130,13 @@ try{
 if(typeof window.dictLookup!=='function')return;
 var d=await window.dictLookup(x.w);
 if(!d||!d.zhSenses||!d.zhSenses.length)return;
-var nz=d.zhSenses[0].zh;
-if(!nz||nz===x.zh)return;
-x.zh=nz;
-if(!x.ph&&d.ph)x.ph=d.ph;
+var sn=d.zhSenses.map(function(s){return {pos:s.pos||'',zh:s.zh};});
+var same=x.senses&&x.senses.length===sn.length&&x.senses[0]&&x.senses[0].zh===sn[0].zh;
+if(same)return;
+x.senses=sn;x.zh=sn[0].zh;if(!x.ph&&d.ph)x.ph=d.ph;
 var arr=vocAll();var it=arr.find(function(v){return v.w===x.w;});
-if(it){it.zh=nz;if(!it.ph&&d.ph)it.ph=d.ph;vocSave(arr);}
-var el=document.querySelector('#pracAns .dp-zh');if(el)el.textContent=nz;
+if(it){it.senses=sn;it.zh=sn[0].zh;if(!it.ph&&d.ph)it.ph=d.ph;lsSet('vocab',JSON.stringify(arr));}
+renderSrsAns(x);
 }catch(e){}
 })();
 })();
@@ -1214,6 +1214,15 @@ if(PRAC.n>0)queue=queue.slice(0,PRAC.n);
 PRAC.ses={kind:PRAC.mode,queue:queue,idx:0,ok:0,wrong:[]};
 if(PRAC.mode==='srs')renderSrs();else renderDict();
 }
+function renderSrsAns(x){
+var el=document.getElementById('pracAns');if(!el)return;
+var h='';
+if(x.senses&&x.senses.length){h=x.senses.map(function(s){return '<div class="dp-def"><i>'+esc(s.pos||'')+'</i> '+esc(s.zh)+'</div>';}).join('');}
+else{h='<div class="dp-zh" style="color:var(--accent)">'+esc(x.zh||x.def||'')+'</div>';}
+if(x.def&&x.zh)h+='<div class="muted" style="font-size:13px;margin-top:6px">'+esc(x.def)+'</div>';
+if(x.ex)h+='<div class="dp-ex">'+esc(x.ex)+'</div>';
+el.innerHTML=h;
+}
 function renderSrs(){
 var s=PRAC.ses,body=$('#pracBody');
 if(s.idx>=s.queue.length){renderSummary();return;}
@@ -1221,7 +1230,7 @@ var x=s.queue[s.idx];
 body.innerHTML=pracHead(s)+'<div class="prac-card panel" id="pracCard"><div class="prac-word">'+esc(x.w)+'</div><div class="muted">'+esc(x.ph||'')+'</div><button type="button" class="btn btn--ghost" id="pracSay">🔊</button><div id="pracAns" hidden style="margin-top:14px;text-align:left"><div class="dp-zh" style="color:var(--accent)">'+esc(x.zh||x.def||'')+'</div>'+(x.def&&x.zh?'<div class="muted" style="font-size:13px;margin-top:6px">'+esc(x.def)+'</div>':'')+(x.ex?'<div class="dp-ex">'+esc(x.ex)+'</div>':'')+'</div><div class="row gap" style="justify-content:center;margin-top:16px" id="pracBtns"><button type="button" class="btn btn--primary" id="pracReveal">'+(pracEn()?'Show answer':'显示答案')+'</button></div></div>';
 $('#pracSay').addEventListener('click',function(){pracPlay(x.w);});
 $('#pracReveal').addEventListener('click',function(){
-$('#pracAns').hidden=false;
+$('#pracAns').hidden=false;renderSrsAns(x);
 $('#pracBtns').innerHTML='<button type="button" class="btn btn--ghost" data-g="0" style="color:var(--danger,#c0392b)">'+(pracEn()?'Forgot':'忘记')+'</button><button type="button" class="btn btn--ghost" data-g="1">'+(pracEn()?'Fuzzy':'模糊')+'</button><button type="button" class="btn btn--primary" data-g="2">'+(pracEn()?'Known':'认识')+'</button>';
 $$('#pracBtns [data-g]').forEach(function(b){b.addEventListener('click',function(){var g=+b.dataset.g;srsGrade(x.w,g);if(g===2){s.ok++;flash(true);}else{s.wrong.push(x);flash(false);}s.idx++;setTimeout(renderSrs,280);});});
 });
