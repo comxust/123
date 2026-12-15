@@ -47,7 +47,7 @@ export default {
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
       
       // 强制刷新旧缓存，改用 dict5: 前缀
-      const ck = 'dict6:' + q;
+      const ck = 'dict7:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -176,7 +176,7 @@ export default {
       
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
       
-      if (out && out.trans) out.trans = out.trans.filter(t => /^[\u4e00-\u9fff（(]/.test(t.zh));
+      if (out && out.trans) out.trans = out.trans.filter(t => /^[\u4e00-\u9fff（(]/.test(t.zh) && !/[。！？!?…]/.test(t.zh));
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
       return json(out, 200, cors);
     }
