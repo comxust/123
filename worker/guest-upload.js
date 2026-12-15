@@ -59,10 +59,19 @@ export default {
         const trans = [];
         (html.match(/<div[^>]*class="[^"]*trans-container[^"]*"[^>]*>([\s\S]*?)<\/div>/g) || []).forEach(block => {
           (block.match(/<p[^>]*>([\s\S]*?)<\/p>/g) || []).forEach(item => {
-            const text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
-            if (text.length > 1 && !NOISE.test(text) && hasCn(text)) {
-              const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-              trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
+            let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
+            text = text.replace(/\s+/g, ' ').trim();
+            if (text.length < 3 || NOISE.test(text)) return;
+            const sepIdx = text.indexOf('；');
+            if (sepIdx > 0) {
+              const zhPart = text.slice(sepIdx + 1);
+              zhPart.split(/[；;]/).forEach(s => {
+                s = s.trim();
+                if (s.length > 1 && hasCn(s) && !NOISE.test(s)) {
+                  const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+                  trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s });
+                }
+              });
             }
           });
         });
