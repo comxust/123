@@ -25,36 +25,51 @@ export default {
       const v = env.VIEWS ? (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) : 0;
       return json({ views: v }, 200, cors);
     }
-        if (request.method === 'GET' && url.pathname === '/dict') {
+    if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict:' + q;
-      if (env.VIEWS) {
-        const hit = await env.VIEWS.get(ck);
-        if (hit) return json(JSON.parse(hit), 200, cors);
-      }
+      const ck = 'dict2:' + q;
+      if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
       const recd = hits.get('d:' + ipd) || { n: 0, t: nowd };
       if (nowd - recd.t > 60000) { recd.n = 0; recd.t = nowd; }
       recd.n++; hits.set('d:' + ipd, recd);
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
-      try {
-        const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://dict.youdao.com/' } });
-        if (!r.ok) return json({ error: 'upstream ' + r.status }, 502, cors);
+      const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9' };
+      async function fromYoudao() {
+        const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/' }, UA) });
+        if (!r.ok) throw new Error('yd ' + r.status);
         const j = await r.json();
         const ec = (j.ec && j.ec.word) || (j.simple && j.simple.word) || {};
         const trs = (ec.trs || []).map(t => ({ pos: t.pos || '', zh: t.tran || '' })).filter(t => t.zh);
-        if (!trs.length) return json({ error: 'no entry' }, 404, cors);
-        const out = {
-          w: q,
-          us: ec.usphone || '', uk: ec.ukphone || '',
-          exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean),
-          trans: trs.slice(0, 6)
-        };
-        if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
-        return json(out, 200, cors);
-      } catch (e) { return json({ error: 'upstream fail' }, 502, cors); }
+        if (!trs.length) throw new Error('yd empty');
+        return { w: q, us: ec.usphone || '', uk: ec.ukphone || '', exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), trans: trs.slice(0, 6), src: 'youdao' };
+      }
+      async function fromBing() {
+        const r = await fetch('https://cn.bing.com/dict/search?q=' + encodeURIComponent(q), { headers: UA });
+        if (!r.ok) throw new Error('bing ' + r.status);
+        const html = await r.text();
+        const m = html.match(/<meta name="description" content="([^"]*)"/);
+        if (!m) throw new Error('bing meta');
+        const desc = m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+        const us = (desc.match(/美\[([^\]]*)\]/) || [])[1] || '';
+        const uk = (desc.match(/英\[([^\]]*)\]/) || [])[1] || '';
+        let body = desc.replace(/^.*?(?:英|美)\[[^\]]*\]，/, '');
+        body = body.split('；网络释义')[0].split('网络释义')[0];
+        const trans = body.split(/；|;/).map(s => s.trim()).filter(Boolean).map(s => {
+          const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+          return pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s };
+        }).filter(t => t.zh);
+        if (!trans.length) throw new Error('bing empty');
+        return { w: q, us, uk, exam: [], trans: trans.slice(0, 6), src: 'bing' };
+      }
+      let out = null, err = '';
+      try { out = await fromYoudao(); } catch (e) { err += e.message + ';'; }
+      if (!out) { try { out = await fromBing(); } catch (e) { err += e.message; } }
+      if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
+      if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
+      return json(out, 200, cors);
     }
     if (request.method === 'POST' && url.pathname === '/ai') {
       const tk = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
