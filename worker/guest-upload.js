@@ -46,8 +46,8 @@ export default {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
       
-      // 强制刷新旧缓存，改用 dict4: 前缀
-      const ck = 'dict4:' + q;
+      // 强制刷新旧缓存，改用 dict5: 前缀
+      const ck = 'dict5:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -58,7 +58,7 @@ export default {
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
       
       const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
-      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词形变化|派生词|习惯用语|常用例句)/i;
+      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词形变化|派生词|习惯用语|常用例句|以上来源于|WordNet|网络释义|双语词典)/i;
       
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
 
@@ -103,7 +103,8 @@ export default {
             } else {
               text.split(/[；;,，]/).forEach(s => {
                 s = s.trim();
-                if (s.length > 1 && s.length < 30 && hasCn(s) && !NOISE.test(s)) trans.push({ pos: '', zh: s });
+                // 限制长度 < 15，过滤掉 "continuous casting 全连铸" 这种长短语
+                if (s.length > 1 && s.length < 15 && hasCn(s) && !NOISE.test(s)) trans.push({ pos: '', zh: s });
               });
             }
           });
@@ -115,7 +116,7 @@ export default {
             const items = phrsMatch[1].match(/<li[^>]*>([\s\S]*?)<\/li>/g) || [];
             items.forEach(item => {
               let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').trim();
-              if (text.length > 1 && text.length < 30 && hasCn(text) && !NOISE.test(text)) {
+              if (text.length > 1 && text.length < 15 && hasCn(text) && !NOISE.test(text)) {
                  trans.push({ pos: '', zh: text });
               }
             });
@@ -147,7 +148,7 @@ export default {
         for (let i = 0; i < defs.length && i < 6; i++) {
           const zh = defs[i].replace(/<[^>]+>/g, '').trim();
           const pos = poss[i] ? poss[i].replace(/<[^>]+>/g, '').trim() : '';
-          if (zh.length > 1 && hasCn(zh) && !NOISE.test(zh)) trans.push({ pos, zh });
+          if (zh.length > 1 && zh.length < 20 && hasCn(zh) && !NOISE.test(zh)) trans.push({ pos, zh });
         }
         if (!trans.length) {
           const m = html.match(/<meta name="description" content="([^"]*)"/);
@@ -157,7 +158,7 @@ export default {
             body = body.split('；网络释义')[0].split('网络释义')[0];
             body.split(/；|;/).forEach(s => {
               s = s.trim();
-              if (s.length > 1 && !NOISE.test(s) && hasCn(s)) {
+              if (s.length > 1 && s.length < 20 && !NOISE.test(s) && hasCn(s)) {
                 const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
                 trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s });
               }
