@@ -45,17 +45,23 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
+      
+      // 强制刷新旧缓存，改用 dict4: 前缀
       const ck = 'dict4:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
+      
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
       const recd = hits.get('d:' + ipd) || { n: 0, t: nowd };
       if (nowd - recd.t > 60000) { recd.n = 0; recd.t = nowd; }
       recd.n++; hits.set('d:' + ipd, recd);
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
+      
       const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
       const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词形变化|派生词|习惯用语|常用例句)/i;
+      
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
+
       async function fromYoudaoJson() {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
         if (!r.ok) throw new Error('ydj ' + r.status);
@@ -65,58 +71,68 @@ export default {
         if (!trs.length) throw new Error('ydj empty');
         return { w: q, us: ec.usphone || '', uk: ec.ukphone || '', exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), trans: trs.slice(0, 6), src: 'youdao' };
       }
+
       async function fromYoudaoWeb() {
         const r = await fetch('https://www.youdao.com/w/' + encodeURIComponent(q) + '/', { headers: UA });
         if (!r.ok) throw new Error('ydw ' + r.status);
         const html = await r.text();
-        const usM = html.match(/美\s*\[([^\]]+)\]/);
-        const ukM = html.match(/英\s*\[([^\]]+)\]/);
-        const us = usM ? usM[1] : '';
-        const uk = ukM ? ukM[1] : '';
+        
+        const usM = html.match(/美\s*\[([^\]]+)\]/) || html.match(/class="us-phone"[^>]*>([^<]+)</);
+        const ukM = html.match(/英\s*\[([^\]]+)\]/) || html.match(/class="uk-phone"[^>]*>([^<]+)</);
+        const us = usM ? usM[1].trim() : '';
+        const uk = ukM ? ukM[1].trim() : '';
+
         const trans = [];
-        (html.match(/<div[^>]*class="[^"]*trans-container[^"]*"[^>]*>([\s\S]*?)<\/div>/g) || []).forEach(block => {
-          (block.match(/<p[^>]*>([\s\S]*?)<\/p>/g) || []).forEach(item => {
-            let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
+        
+        const blocks = html.match(/<div[^>]*class="[^"]*trans-container[^"]*"[^>]*>([\s\S]*?)<\/div>/g) || [];
+        blocks.forEach(block => {
+          let cleanBlock = block.replace(/<br\s*\/?>/gi, '；');
+          const items = cleanBlock.match(/<(?:p|li)[^>]*>([\s\S]*?)<\/(?:p|li)>/g) || [];
+          items.forEach(item => {
+            let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').trim();
             text = text.replace(/\s+/g, ' ').trim();
-            if (text.length < 3 || NOISE.test(text)) return;
-            const sepIdx = text.indexOf('；');
-            if (sepIdx > 0) {
-              const zhPart = text.slice(sepIdx + 1);
-              zhPart.split(/[；;]/).forEach(s => {
+            if (text.length < 2 || NOISE.test(text)) return;
+
+            const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+            if (pm) {
+              const pos = pm[1];
+              pm[2].split(/[；;,，]/).forEach(s => {
                 s = s.trim();
-                if (s.length > 1 && hasCn(s) && !NOISE.test(s)) {
-                  const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-                  if (pm) {
-                    const zh = pm[2].trim();
-                    if (zh.length > 1 && hasCn(zh)) trans.push({ pos: pm[1], zh });
-                  } else {
-                    trans.push({ pos: '', zh: s });
-                  }
-                }
+                if (s.length > 1 && hasCn(s) && !NOISE.test(s)) trans.push({ pos, zh: s });
+              });
+            } else {
+              text.split(/[；;,，]/).forEach(s => {
+                s = s.trim();
+                if (s.length > 1 && s.length < 30 && hasCn(s) && !NOISE.test(s)) trans.push({ pos: '', zh: s });
               });
             }
           });
         });
+
         if (!trans.length) {
-          (html.match(/<ul[^>]*>([\s\S]*?)<\/ul>/g) || []).forEach(list => {
-            (list.match(/<li[^>]*>([\s\S]*?)<\/li>/g) || []).forEach(li => {
-              let text = li.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
-              text = text.replace(/\s+/g, ' ').trim();
-              if (text.length < 3 || text.length > 80 || NOISE.test(text)) return;
-              if (!hasCn(text)) return;
-              const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-              if (pm) {
-                const zh = pm[2].trim();
-                if (zh.length > 1 && hasCn(zh)) trans.push({ pos: pm[1], zh });
-              } else {
-                trans.push({ pos: '', zh: text });
+          const phrsMatch = html.match(/<ul[^>]*id="phrsListTab"[^>]*>([\s\S]*?)<\/ul>/);
+          if (phrsMatch) {
+            const items = phrsMatch[1].match(/<li[^>]*>([\s\S]*?)<\/li>/g) || [];
+            items.forEach(item => {
+              let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').trim();
+              if (text.length > 1 && text.length < 30 && hasCn(text) && !NOISE.test(text)) {
+                 trans.push({ pos: '', zh: text });
               }
             });
-          });
+          }
         }
+
         if (!trans.length) throw new Error('ydw empty');
-        return { w: q, us, uk, exam: [], trans: trans.slice(0, 6), src: 'youdao' };
+        
+        const uniqueTrans = [];
+        const seen = new Set();
+        for (const t of trans) {
+          if (!seen.has(t.zh)) { seen.add(t.zh); uniqueTrans.push(t); }
+        }
+
+        return { w: q, us, uk, exam: [], trans: uniqueTrans.slice(0, 6), src: 'youdao' };
       }
+
       async function fromBing() {
         const r = await fetch('https://cn.bing.com/dict/search?q=' + encodeURIComponent(q), { headers: UA, redirect: 'follow' });
         if (!r.ok) throw new Error('bing ' + r.status);
@@ -151,11 +167,14 @@ export default {
         if (!trans.length) throw new Error('bing empty');
         return { w: q, us, uk, exam: [], trans: trans.slice(0, 6), src: 'bing' };
       }
+
       let out = null, err = '';
       try { out = await fromYoudaoJson(); } catch (e) { err += e.message + ';'; }
       if (!out) { try { out = await fromYoudaoWeb(); } catch (e) { err += e.message + ';'; } }
       if (!out) { try { out = await fromBing(); } catch (e) { err += e.message; } }
+      
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
+      
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
       return json(out, 200, cors);
     }
