@@ -25,6 +25,37 @@ export default {
       const v = env.VIEWS ? (parseInt(await env.VIEWS.get('v:' + n), 10) || 0) : 0;
       return json({ views: v }, 200, cors);
     }
+        if (request.method === 'GET' && url.pathname === '/dict') {
+      const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
+      if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
+      const ck = 'dict:' + q;
+      if (env.VIEWS) {
+        const hit = await env.VIEWS.get(ck);
+        if (hit) return json(JSON.parse(hit), 200, cors);
+      }
+      const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
+      const nowd = Date.now();
+      const recd = hits.get('d:' + ipd) || { n: 0, t: nowd };
+      if (nowd - recd.t > 60000) { recd.n = 0; recd.t = nowd; }
+      recd.n++; hits.set('d:' + ipd, recd);
+      if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
+      try {
+        const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://dict.youdao.com/' } });
+        if (!r.ok) return json({ error: 'upstream ' + r.status }, 502, cors);
+        const j = await r.json();
+        const ec = (j.ec && j.ec.word) || (j.simple && j.simple.word) || {};
+        const trs = (ec.trs || []).map(t => ({ pos: t.pos || '', zh: t.tran || '' })).filter(t => t.zh);
+        if (!trs.length) return json({ error: 'no entry' }, 404, cors);
+        const out = {
+          w: q,
+          us: ec.usphone || '', uk: ec.ukphone || '',
+          exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean),
+          trans: trs.slice(0, 6)
+        };
+        if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
+        return json(out, 200, cors);
+      } catch (e) { return json({ error: 'upstream fail' }, 502, cors); }
+    }
     if (request.method === 'POST' && url.pathname === '/ai') {
       const tk = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
       if (!tk) return json({ error: 'auth required' }, 401, cors);

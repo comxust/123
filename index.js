@@ -908,7 +908,7 @@ if(mm)return mm[1].trim();
 return '';
 }
 /* -- 词典缓存与查询 -- */
-function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
+function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===2&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
 function dictStore(w,d){
 lsSet(DKEY+w,JSON.stringify({t:Date.now(),d:d}));
 try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(DKEY)===0)ks.push(k);}
@@ -937,24 +937,57 @@ if(!t||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))return '';
 return t;
 }catch(e){return '';}
 }
-async function dictFetch(w){
+var DICT_PROXY='https://guest-upload.3037039869.workers.dev/dict';
+async function youdaoFetch(w){
+try{
+var ctl=new AbortController();var tm=setTimeout(function(){ctl.abort();},6000);
+var r=await fetch(DICT_PROXY+'?q='+encodeURIComponent(w),{signal:ctl.signal});
+clearTimeout(tm);
+if(!r.ok)return null;
+var j=await r.json();
+if(!j||!j.trans||!j.trans.length)return null;
+return j;
+}catch(e){return null;}
+}
+var STOP={the:1,a:1,an:1,of:1,to:1,in:1,is:1,are:1,was:1,were:1,be:1,been:1,or:1,and:1,for:1,on:1,at:1,by:1,with:1,from:1,as:1,it:1,its:1,that:1,this:1,which:1,who:1,whom:1,whose:1,have:1,has:1,had:1,do:1,does:1,did:1,not:1,no:1,so:1,such:1,very:1,more:1,most:1,than:1,then:1,there:1,here:1,when:1,where:1,how:1,what:1,all:1,any:1,each:1,every:1,some:1,one:1,two:1,into:1,upon:1,about:1,over:1,under:1,between:1,through:1,during:1,before:1,after:1,above:1,below:1,up:1,down:1,out:1,off:1,again:1,further:1,once:1};
+function ctxTokens(t){return (String(t).toLowerCase().match(/[a-z]+/g)||[]).filter(function(x){return x.length>2&&!STOP[x];});}
+function bestSense(ms,ctx){
+if(!ctx||!ms.length)return 0;
+var ct=ctxTokens(ctx),best=0,bs=-1;
+ms.forEach(function(m,i){
+var score=0;ctxTokens(m.def+' '+(m.ex||'')).forEach(function(x){if(ct.indexOf(x)>=0)score++;});
+if(score>bs){bs=score;best=i;}
+});
+return best;
+}
+async function dictFetch(w,ctx){
 var hit=dictCache(w);if(hit)return hit;
 var chain=lemmaChain(w);
-for(var i=0;i<chain.length;i++){
+var yd=null;
+for(var i=0;i<chain.length&&!yd;i++){yd=await youdaoFetch(chain[i]);}
+var ph='',audio='',ms=[];
+for(var i2=0;i2<chain.length;i2++){
 try{
-var r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(chain[i]));
+var r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(chain[i2]));
 if(!r.ok)continue;
 var j=await r.json();var e0=j[0]||{};
-var ph=e0.phonetic||((e0.phonetics||[]).find(function(p){return p.text;})||{}).text||'';
-var audio=((e0.phonetics||[]).find(function(p){return p.audio;})||{}).audio||'';
-var ms=[];
+ph=e0.phonetic||((e0.phonetics||[]).find(function(p){return p.text;})||{}).text||'';
+audio=((e0.phonetics||[]).find(function(p){return p.audio;})||{}).audio||'';
 (e0.meanings||[]).slice(0,3).forEach(function(mn){(mn.definitions||[]).slice(0,2).forEach(function(d){ms.push({pos:mn.partOfSpeech||'',def:d.definition||'',ex:d.example||''});});});
-var zhMT=ms.length?await mtZh(ms[0].def):'';
-var out={w:chain[i],ph:ph,audio:audio,ms:ms,zhMT:zhMT};
-dictStore(w,out);return out;
+break;
 }catch(e){}
 }
-return null;
+if(!yd&&!ms.length)return null;
+var zhSenses=[],src='';
+if(yd){zhSenses=yd.trans.map(function(t){return {pos:t.pos,zh:t.zh};});src='youdao';}
+else{
+var bi=bestSense(ms,ctx);
+var idxs=[bi];ms.forEach(function(_,i){if(i!==bi&&idxs.length<3)idxs.push(i);});
+for(var k=0;k<idxs.length;k++){var t=await mtZh(ms[idxs[k]].def);if(t)zhSenses.push({pos:ms[idxs[k]].pos,zh:t});}
+src='mt';
+}
+var out={v:2,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
+dictStore(w,out);return out;
 }
 /* -- 释义弹卡 -- */
 var pop=null,popWord='';
@@ -970,7 +1003,7 @@ function toggleVoc(w){
 var lw=w.toLowerCase(),a=vocList(),i=a.findIndex(function(x){return x.w===lw;});
 if(i>=0){a.splice(i,1);vocSave(a);toast(en()?'Removed':'已移出生词本');return;}
 var d=(pop&&pop.__d)||dictCache(w)||{};
-a.unshift({w:lw,ph:d.ph||'',zh:glossOf(w)||d.zhMT||'',def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
+a.unshift({w:lw,ph:d.ph||(d.us?'/'+d.us+'/':''),zh:glossOf(w)||((d.zhSenses&&d.zhSenses[0]&&d.zhSenses[0].zh)||''),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
 vocSave(a);toast(en()?'Added to book':'已加入生词本');
 }
 async function openDict(w,anchor){
@@ -987,17 +1020,21 @@ pop.querySelector('.dp-x').addEventListener('click',closePop);
 pop.querySelector('.dp-say').addEventListener('click',function(){playAudio(pop.dataset.audio||'',w);});
 pop.querySelector('.dp-add').addEventListener('click',function(){toggleVoc(w);syncAdd();});
 var g=glossOf(w);
-var d=await dictFetch(w);
+var d=await dictFetch(w,(anchor.closest('p,li')||{}).textContent||'');
 if(!pop||popWord!==w)return;
 pop.__d=d;
 if(d&&d.audio)pop.dataset.audio=d.audio;
-if(d&&!d.zhMT&&d.ms.length){d.zhMT=await mtZh(d.ms[0].def);dictStore(w,d);}
 var html='';
-if(d&&d.ph)html+='<div class="dp-ph">'+esc(d.ph)+'</div>';
+var phTxt=d?(d.ph||((d.us||d.uk)?'/'+(d.us||d.uk)+'/':'')):'';
+if(phTxt)html+='<div class="dp-ph">'+esc(phTxt)+'</div>';
+if(d&&d.exam&&d.exam.length)html+='<div style="margin:4px 0">'+d.exam.map(function(t){return '<span style="display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border-radius:999px;font-size:11px;border:1px solid var(--accent);color:var(--accent)">'+esc(t)+'</span>';}).join('')+'</div>';
 if(g)html+='<div class="dp-zh">'+(en()?'Gloss in this post: ':'本文注释：')+esc(g)+'</div>';
-if(d&&d.zhMT)html+='<div class="dp-zh" style="color:var(--sk-ink,var(--ink))">'+(en()?'Chinese (MT): ':'中文释义（机翻）：')+esc(d.zhMT)+'</div>';
+if(d&&d.zhSenses&&d.zhSenses.length){
+html+='<div>'+d.zhSenses.map(function(s){return '<div class="dp-def"><i>'+esc(s.pos||'')+'</i> '+esc(s.zh)+'</div>';}).join('')+'</div>';
+html+='<div style="font-size:11px;color:var(--sk-muted,var(--muted));margin-top:4px">'+(d.src==='youdao'?(en()?'Source: Youdao EN-ZH dictionary':'释义来源：有道英汉词典'):(en()?'Source: MT, context-ranked (reference only)':'释义来源：机翻（按语境排序），仅供参考'))+'</div>';
+}
 if(d&&d.ms.length){html+='<details style="margin:6px 0"><summary style="cursor:pointer;color:var(--sk-muted,var(--muted));font-size:12px">'+(en()?'English definitions':'英文原文释义')+'</summary>'+d.ms.slice(0,4).map(function(m){return '<div class="dp-def"><i>'+esc(m.pos)+'</i> '+esc(m.def)+(m.ex?'<div class="dp-ex">'+esc(m.ex)+'</div>':'')+'</div>';}).join('')+'</details>';}
-else if(!g&&!(d&&d.zhMT)){html+='<div class="muted">'+(en()?'No definition (network or word form). You can still add it.':'未查到释义（网络或词形原因），仍可加入生词本。')+'</div>';}
+else if(!g&&!(d&&d.zhSenses&&d.zhSenses.length)){html+='<div class="muted">'+(en()?'No definition (network or word form). You can still add it.':'未查到释义（网络或词形原因），仍可加入生词本。')+'</div>';}
 pop.querySelector('.dp-body').innerHTML=html;
 var ph2=pop.offsetHeight,top=r.bottom+8;
 if(top+ph2>innerHeight-8)top=Math.max(8,r.top-ph2-8);
