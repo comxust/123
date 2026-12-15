@@ -79,7 +79,7 @@ async function fetchPosts(repo,force){
           const data=await res.json();
           if(Array.isArray(data.posts)){
             return data.posts.map(function(p){
-              return {number:p.number,title:p.title,created_at:p.created_at,updated_at:p.updated_at,comments:p.comments,gc:(p.gc!=null?p.gc:p.comments),body:p.body,slug:p.slug||'',labels:(p.labels||[]).map(function(name){return {name:name};}),user:p.user};
+              return {number:p.number,title:p.title,created_at:p.created_at,updated_at:p.updated_at,comments:p.comments,gc:(p.gc!=null?p.gc:p.comments),body:null,sum:p.sum||'',words:(p.words!=null?p.words:null),readmin:(p.readmin!=null?p.readmin:null),rx:p.rx||{},slug:p.slug||'',labels:(p.labels||[]).map(function(name){return {name:name};}),user:p.user};
             });
           }
         }
@@ -123,8 +123,16 @@ function openLightbox(src){
 }
 (function(){var lb=document.getElementById('lightbox');if(lb)lb.addEventListener('click',closeLightbox);})();
 const REACT_EMO={'+1':'👍','-1':'👎',laugh:'😄',hooray:'🎉',confused:'😕',heart:'❤️',rocket:'🚀',eyes:'👀'};
-async function fetchReactions(repo,n){try{const r=await cachedGet('/repos/'+repo+'/issues/'+n+'/reactions?per_page=100',300000);
-const m={};r.forEach(function(x){m[x.content]=(m[x.content]||0)+1;});return m;}catch(e){return {};}}
+async function fetchReactions(repo,n){const ps=(typeof window.getPublishedPosts==='function')?window.getPublishedPosts():[];const p=ps.find(function(x){return x.number===n;});return (p&&p.rx)||{};}
+var __bodyCache={};
+async function fetchBody(n){
+if(__bodyCache[n]!=null)return __bodyCache[n];
+if(getRepo()===DEFAULT_REPO&&!repoFromURL()){
+try{const r=await fetch('posts/'+n+'/post.json',{cache:'no-cache'});if(r.ok){const j=await r.json();__bodyCache[n]=j.body||'';return __bodyCache[n];}}catch(e){}
+}
+const one=await cachedGet('/repos/'+getRepo()+'/issues/'+n,300000);
+__bodyCache[n]=(one&&one.body)||'';return __bodyCache[n];
+}
 (function(){const b=$('#totop');if(!b)return;b.addEventListener('click',()=>scrollTo({top:0,behavior:'smooth'}));
 addEventListener('scroll',()=>{b.hidden=scrollY<600;},{passive:true});})();
 function bindProgress(){const p=$('#progress');if(!p)return;p.hidden=false;
@@ -139,7 +147,9 @@ if(!CMDK.overlay||!CMDK.input||!CMDK.results)return;
 CMDK.overlay.hidden=false;CMDK.input.value=initialQuery||'';CMDK.input.focus();CMDK.input.select();
 runCmdKSearch();bindCmdKEvents();}
 function closeCmdK(){if(CMDK.overlay)CMDK.overlay.hidden=true;unbindCmdKEvents();}
-function runCmdKSearch(q){q=q===undefined?CMDK.input.value.trim():q;const out=[];
+function runCmdKSearch(q){q=q===undefined?CMDK.input.value.trim():q;
+if(q&&typeof window.hydrateForSearch==='function'&&!window.__searchHydrated){window.hydrateForSearch(typeof window.getPublishedPosts==='function'?window.getPublishedPosts():[]).then(function(){runCmdKSearch(q);});return;}
+const out=[];
 if(typeof window.getPublishedPosts==='function'){const posts=window.getPublishedPosts();
 if(q){const fuse=buildFuseIndex(posts);fuse.search(q).slice(0,20).forEach(r=>out.push({kind:'article',title:r.item.title,sub:fmtDate(r.item.created_at),href:'#/post/'+r.item.number}));
 }else{posts.slice(0,8).forEach(p=>out.push({kind:'article',title:p.title,sub:fmtDate(p.created_at),href:'#/post/'+p.number}));}}

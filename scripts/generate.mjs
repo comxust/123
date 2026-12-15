@@ -36,6 +36,8 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
 }
+function wordCountMd(t){t=t||'';return (t.match(/[\u4e00-\u9fa5]/g)||[]).length+(t.match(/[a-zA-Z0-9_]+/g)||[]).length;}
+function readMinMd(t){return Math.max(1,Math.round(wordCountMd(t)/400));}
 function plain(md) {
   return (md || '')
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -112,8 +114,6 @@ function postPage(p, slug) {
     '<meta property="article:published_time" content="' + esc(p.created_at) + '">\n' +
     (ogImg ? '<meta property="og:image" content="' + ogImg + '">\n<meta name="twitter:card" content="summary_large_image">\n' : '<meta name="twitter:card" content="summary">\n') +
     '<script type="application/ld+json">' + JSON.stringify(jsonld).replace(/</g, '\\u003c') + '</script>\n' +
-    '<link rel="stylesheet" href="../../style.css">\n' +
-    HEAD_BOOT +
     '<style>\n' +
     '  body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; color: #333; background: #fff; }\n' +
     '  .post-head h1 { font-size: 2rem; margin-bottom: 0.5rem; }\n' +
@@ -138,11 +138,10 @@ function postPage(p, slug) {
     '  <div class="post-body">' + html + '</div>\n' +
     '</article>\n' +
     '<section style="margin-top:3rem;"><h2 style="font-size:1.2rem;">评论</h2><div id="giscus-box"></div></section>\n' +
-    '<script src="https://giscus.app/client.js" data-repo="comxust/123" data-repo-id="R_kgDOWE6FyA" data-category="Announcements" data-category-id="DIC_kwDOWE6FyM4DM8jv" data-mapping="specific" data-term="post-' + p.number + '" data-strict="1" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top" data-loading="lazy" data-theme="preferred_color_scheme" data-lang="zh-CN" crossorigin="anonymous" async></script>\n' +
+    '<script src="https://giscus.app/client.js" data-repo="comxust/123" data-repo-id="R_kgDOWE6FyA" data-category="Announcements" data-category-id="DIC_kwDOWE6FyM4DM8jv" data-mapping="specific" data-term="post-' + p.number + '" data-strict="1" data-reactions-enabled="0" data-emit-metadata="0" data-input-position="top" data-loading="lazy" data-theme="preferred_color_scheme" data-lang="zh-CN" crossorigin="anonymous" async></script>\n' +
     '<footer style="margin-top: 2rem; text-align: center; color: #999; font-size: 0.8rem;">\n' +
     '  <a href="' + spa + '">在博客中阅读 (目录 / 朗读 / 双语对照)</a>\n' +
     '</footer>\n' +
-    '<script src="../../themes.js" defer></script>\n' +
     '</body>\n</html>\n';
 }
 
@@ -256,6 +255,32 @@ function injectHome(posts, slugs) {
   writeFileSync(path, html);
   console.log('[site-gen] static home injected');
 }
+async function fetchReactionsAll(posts) {
+  const map = {};
+  for (const p of posts) {
+    try {
+      const r = await fetch('https://api.github.com/repos/' + REPO + '/issues/' + p.number + '/reactions?per_page=100', { headers });
+      if (!r.ok) continue;
+      const arr = await r.json();
+      const m = {};
+      arr.forEach(x => { m[x.content] = (m[x.content] || 0) + 1; });
+      map[p.number] = m;
+    } catch (e) {}
+  }
+  return map;
+}
+async function fetchMeta() {
+  const out = {};
+  for (const label of ['meta:about', 'meta:now', 'meta:friends', 'meta:status']) {
+    try {
+      const r = await fetch('https://api.github.com/repos/' + REPO + '/issues?state=open&labels=' + encodeURIComponent(label) + '&per_page=1', { headers });
+      if (!r.ok) continue;
+      const arr = await r.json();
+      if (arr.length) out[label] = { title: arr[0].title, body: (arr[0].body || '').replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm, ''), updated_at: arr[0].updated_at };
+    } catch (e) {}
+  }
+  return out;
+}
 
 async function main() {
   console.log('[site-gen] repo=' + REPO + ' site=' + SITE_URL);
@@ -263,6 +288,8 @@ async function main() {
   console.log('[site-gen] ' + posts.length + ' published posts');
   const slugs = assignSlugs(posts);
   const gc = await fetchGiscusCounts();
+  const rx = await fetchReactionsAll(posts);
+  const meta = await fetchMeta();
   writeFileSync(join(OUT, 'feed.xml'), genFeed(posts));
   writeFileSync(join(OUT, 'sitemap.xml'), genSitemap(posts));
   writeFileSync(join(OUT, 'robots.txt'), genRobots());
@@ -270,19 +297,36 @@ async function main() {
   injectHome(posts, slugs);
 
   // 生成 posts.json 供前端优先读取，避免 API 限流；body 抹除 IP 注释（双保险）
+  const cleanBody = p => (p.body || '').replace(/^<!--\s*(IP|topic)[：:][\s\S]*?-->\n?/gm, '');
   const postsJson = posts.map(p => ({
     number: p.number,
     title: p.title,
     created_at: p.created_at,
     updated_at: p.updated_at,
     comments: p.comments,
-    body: (p.body || '').replace(/^<!--\s*IP[：:][\s\S]*?-->\n?/gm, ''),
     labels: p.labels.map(l => l.name),
     slug: slugs.get(p.number) || '',
     gc: gc[p.number] || 0,
+    rx: rx[p.number] || {},
+    words: wordCountMd(p.body),
+    readmin: readMinMd(p.body),
+    sum: plain(p.body).slice(0, 200),
     user: p.user ? { login: p.user.login } : null
   }));
   writeFileSync(join(OUT, 'posts.json'), JSON.stringify({ generated: new Date().toISOString(), posts: postsJson }));
+  writeFileSync(join(OUT, 'meta.json'), JSON.stringify(meta));
+  for (const p of posts) {
+    const dn = join(OUT, 'posts', String(p.number));
+    mkdirSync(dn, { recursive: true });
+    writeFileSync(join(dn, 'post.json'), JSON.stringify({
+      number: p.number, title: p.title, created_at: p.created_at, updated_at: p.updated_at,
+      labels: p.labels.map(l => l.name), slug: slugs.get(p.number) || '',
+      gc: gc[p.number] || 0, rx: rx[p.number] || {},
+      words: wordCountMd(p.body), readmin: readMinMd(p.body),
+      user: p.user ? { login: p.user.login } : null,
+      body: cleanBody(p)
+    }));
+  }
 
   for (const p of posts) {
     const slug = slugs.get(p.number);
