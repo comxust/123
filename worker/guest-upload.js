@@ -46,8 +46,7 @@ export default {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
       
-      // 强制刷新旧缓存，改用 dict5: 前缀
-      const ck = 'dict7:' + q;
+      const ck = 'dict9:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -59,6 +58,7 @@ export default {
       
       const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
       const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词根|词形变化|派生词|习惯用语|常用例句|以上来源于|WordNet|网络释义|双语词典)/i;
+      const WIKI_NOISE = /总部所在地|主要经营|成立于|是一家|总部位于|旗下品牌|分支机构|法定代表人|注册资本|经营范围|总部在|总部设于/;
       
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
 
@@ -69,7 +69,7 @@ export default {
         const ec = (j.ec && j.ec.word) || (j.simple && j.simple.word) || {};
         const trs = (ec.trs || []).map(t => ({ pos: t.pos || '', zh: t.tran || '' })).filter(t => t.zh);
         if (!trs.length) throw new Error('ydj empty');
-        return { w: q, us: ec.usphone || '', uk: ec.ukphone || '', exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), trans: trs.slice(0, 6), src: 'youdao' };
+        return { w: q, us: ec.usphone || '', uk: ec.ukphone || '', exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), trans: trs.slice(0, 12), src: 'youdao' };
       }
 
       async function fromYoudaoWeb() {
@@ -91,20 +91,19 @@ export default {
           items.forEach(item => {
             let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').trim();
             text = text.replace(/\s+/g, ' ').trim();
-            if (text.length < 2 || NOISE.test(text)) return;
+            if (text.length < 2 || NOISE.test(text) || WIKI_NOISE.test(text)) return;
 
             const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
             if (pm) {
               const pos = pm[1];
               pm[2].split(/[；;,，]/).forEach(s => {
                 s = s.trim();
-                if (s.length > 1 && hasCn(s) && !NOISE.test(s)) trans.push({ pos, zh: s });
+                if (s.length > 1 && hasCn(s) && !NOISE.test(s) && !WIKI_NOISE.test(s)) trans.push({ pos, zh: s });
               });
             } else {
               text.split(/[；;,，]/).forEach(s => {
                 s = s.trim();
-                // 限制长度 < 15，过滤掉 "continuous casting 全连铸" 这种长短语
-                if (s.length > 1 && s.length < 15 && hasCn(s) && !NOISE.test(s)) trans.push({ pos: '', zh: s });
+                if (s.length > 1 && s.length < 15 && hasCn(s) && !NOISE.test(s) && !WIKI_NOISE.test(s)) trans.push({ pos: '', zh: s });
               });
             }
           });
@@ -116,7 +115,8 @@ export default {
             const items = phrsMatch[1].match(/<li[^>]*>([\s\S]*?)<\/li>/g) || [];
             items.forEach(item => {
               let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').trim();
-              if (text.length > 1 && text.length < 15 && hasCn(text) && !NOISE.test(text)) {
+              text = text.replace(/\s+/g, ' ').trim();
+              if (text.length > 1 && text.length < 15 && hasCn(text) && !NOISE.test(text) && !WIKI_NOISE.test(text)) {
                  trans.push({ pos: '', zh: text });
               }
             });
@@ -131,7 +131,7 @@ export default {
           if (!seen.has(t.zh)) { seen.add(t.zh); uniqueTrans.push(t); }
         }
 
-        return { w: q, us, uk, exam: [], trans: uniqueTrans.slice(0, 6), src: 'youdao' };
+        return { w: q, us, uk, exam: [], trans: uniqueTrans.slice(0, 12), src: 'youdao' };
       }
 
       async function fromBing() {
@@ -145,10 +145,10 @@ export default {
         const trans = [];
         const defs = html.match(/<div[^>]*class="[^"]*df_sen_val[^"]*"[^>]*>([\s\S]*?)<\/div>/g) || html.match(/<span[^>]*class="[^"]*def_val[^"]*"[^>]*>([\s\S]*?)<\/span>/g) || [];
         const poss = html.match(/<span[^>]*class="[^"]*pos[^"]*"[^>]*>([\s\S]*?)<\/span>/g) || [];
-        for (let i = 0; i < defs.length && i < 6; i++) {
+        for (let i = 0; i < defs.length && i < 12; i++) {
           const zh = defs[i].replace(/<[^>]+>/g, '').trim();
           const pos = poss[i] ? poss[i].replace(/<[^>]+>/g, '').trim() : '';
-          if (zh.length > 1 && zh.length < 20 && hasCn(zh) && !NOISE.test(zh)) trans.push({ pos, zh });
+          if (zh.length > 1 && zh.length < 20 && hasCn(zh) && !NOISE.test(zh) && !WIKI_NOISE.test(zh)) trans.push({ pos, zh });
         }
         if (!trans.length) {
           const m = html.match(/<meta name="description" content="([^"]*)"/);
@@ -158,7 +158,7 @@ export default {
             body = body.split('；网络释义')[0].split('网络释义')[0];
             body.split(/；|;/).forEach(s => {
               s = s.trim();
-              if (s.length > 1 && s.length < 20 && !NOISE.test(s) && hasCn(s)) {
+              if (s.length > 1 && s.length < 20 && !NOISE.test(s) && hasCn(s) && !WIKI_NOISE.test(s)) {
                 const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
                 trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s });
               }
@@ -166,7 +166,7 @@ export default {
           }
         }
         if (!trans.length) throw new Error('bing empty');
-        return { w: q, us, uk, exam: [], trans: trans.slice(0, 6), src: 'bing' };
+        return { w: q, us, uk, exam: [], trans: trans.slice(0, 12), src: 'bing' };
       }
 
       let out = null, err = '';
@@ -176,7 +176,13 @@ export default {
       
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
       
-      if (out && out.trans) out.trans = out.trans.filter(t => /^[\u4e00-\u9fff（(]/.test(t.zh) && !/[。！？!?…]/.test(t.zh));
+      // 总闸刀：中文开头 + 无句末标点 + 无百科特征；优先只留有词性的，全被滤光才退回无词性项
+      if (out && out.trans) {
+        const base = out.trans.filter(t => /^[\u4e00-\u9fff（(]/.test(t.zh) && !/[。！？!?…]/.test(t.zh) && !WIKI_NOISE.test(t.zh));
+        const strict = base.filter(t => t.pos);
+        out.trans = (strict.length ? strict : base).slice(0, 6);
+      }
+      
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
       return json(out, 200, cors);
     }
