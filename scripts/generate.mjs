@@ -59,7 +59,7 @@ function genFeed(posts) {
       '    <id>' + SITE_URL + '/posts/' + p.number + '/</id>\n' +
       '    <published>' + esc(p.created_at) + '</published>\n' +
       '    <updated>' + esc(p.updated_at) + '</updated>\n' +
-      '    <author><name>' + esc(p.user && p.user.login) + '</name></author>\n' + cats + '\n' +
+      '    <author><name>' + esc(p.user && p.user.login === 'github-actions[bot]' ? '每日英语编辑部' : (p.user && p.user.login)) + '</name></author>\n' + cats + '\n' +
       '    <summary>' + esc(content.slice(0, 300)) + '</summary>\n' +
       '    <content type="html">' + esc(fullHtml) + '</content>\n' +
       '  </entry>';
@@ -76,7 +76,7 @@ function genFeed(posts) {
 
 function genSitemap(posts) {
   const head = posts.length ? posts[0].updated_at : null;
-  const urls = [{ loc: SITE_URL + '/', pri: '1.0', mod: head }, { loc: SITE_URL + '/index.html', pri: '1.0', mod: head }, { loc: SITE_URL + '/tags.html', pri: '0.6', mod: null }]
+  const urls = [{ loc: SITE_URL + '/', pri: '1.0', mod: head }, { loc: SITE_URL + '/tags.html', pri: '0.6', mod: null }]
     .concat(posts.map(p => ({ loc: SITE_URL + '/posts/' + p.number + '/', pri: '0.8', mod: p.updated_at })));
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(u => '  <url><loc>' + u.loc + '</loc>' + (u.mod ? '<lastmod>' + esc(u.mod) + '</lastmod>' : '') + '<changefreq>weekly</changefreq><priority>' + u.pri + '</priority></url>').join('\n') +
@@ -97,7 +97,7 @@ function postPage(p, slug) {
   const pen = penM ? penM[1] : '';
   const html = marked.parse(normalizeImageMD(p.body || '').replace(/<!--[\s\S]*?-->/g, ''));
   const ogImg = existsSync(join(OUT, 'assets/img/og-default.png')) ? SITE_URL + '/assets/img/og-default.png' : '';
-  const jsonld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: desc, datePublished: p.created_at, dateModified: p.updated_at, author: { '@type': 'Person', name: (p.user && p.user.login) || 'comxust' }, mainEntityOfPage: url, url: url };
+  const jsonld = { '@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, description: desc, datePublished: p.created_at, dateModified: p.updated_at, author: { '@type': 'Person', name: (p.user && p.user.login === 'github-actions[bot]') ? '每日英语编辑部' : ((p.user && p.user.login) || 'comxust') }, mainEntityOfPage: url, url: url };
   if (ogImg) jsonld.image = ogImg;
   return '<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="UTF-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
@@ -137,8 +137,10 @@ function postPage(p, slug) {
     '  <div class="meta"><time>发布于 ' + p.created_at.slice(0,10) + '</time>' + (pen ? ' · 署名 <b class="byline">' + esc(pen) + '</b>（访客投稿）' : '') + '</div></header>\n' +
     '  <div class="post-body">' + html + '</div>\n' +
     '</article>\n' +
-    '<footer style="margin-top: 4rem; text-align: center; color: #999; font-size: 0.8rem;">\n' +
-    '  <a href="' + spa + '">在博客中阅读 (包含评论与互动)</a>\n' +
+    '<section style="margin-top:3rem;"><h2 style="font-size:1.2rem;">评论</h2><div id="giscus-box"></div></section>\n' +
+    '<script src="https://giscus.app/client.js" data-repo="comxust/123" data-repo-id="R_kgDOWE6FyA" data-category="Announcements" data-category-id="DIC_kwDOWE6FyM4DM8jv" data-mapping="specific" data-term="post-' + p.number + '" data-strict="1" data-reactions-enabled="1" data-emit-metadata="0" data-input-position="top" data-loading="lazy" data-theme="preferred_color_scheme" data-lang="zh-CN" crossorigin="anonymous" async></script>\n' +
+    '<footer style="margin-top: 2rem; text-align: center; color: #999; font-size: 0.8rem;">\n' +
+    '  <a href="' + spa + '">在博客中阅读 (目录 / 朗读 / 双语对照)</a>\n' +
     '</footer>\n' +
     '<script src="../../themes.js" defer></script>\n' +
     '</body>\n</html>\n';
@@ -238,6 +240,22 @@ async function fetchGiscusCounts() {
     return map;
   } catch (e) { return {}; }
 }
+/* ========== 首页静态注入（弱 JS 爬虫可见） ========== */
+function injectHome(posts, slugs) {
+  const path = join(OUT, 'index.html');
+  if (!existsSync(path)) return;
+  let html = readFileSync(path, 'utf8');
+  const START = '<!--static-home:start-->', END = '<!--static-home:end-->';
+  const items = posts.slice(0, 30).map(p =>
+    '<li><a href="' + SITE_URL + '/posts/' + (slugs.get(p.number) || p.number) + '/">' + esc(p.title) + '</a> <time>' + esc(p.created_at.slice(0, 10)) + '</time></li>'
+  ).join('');
+  const block = START + '<section class="static-home" style="max-width:800px;margin:2rem auto;padding:0 1rem;"><h2>最新文章</h2><ul>' + items + '</ul><p><a href="' + SITE_URL + '/tags.html">标签</a> · <a href="' + SITE_URL + '/feed.xml">RSS 订阅</a></p></section><noscript><p style="text-align:center;">启用 JavaScript 可获得完整阅读体验。</p></noscript>' + END;
+  const i = html.indexOf(START), j = html.indexOf(END);
+  if (i >= 0 && j > i) html = html.slice(0, i) + block + html.slice(j + END.length);
+  else html = html.replace('<main id="view" class="container">', '<main id="view" class="container">' + block);
+  writeFileSync(path, html);
+  console.log('[site-gen] static home injected');
+}
 
 async function main() {
   console.log('[site-gen] repo=' + REPO + ' site=' + SITE_URL);
@@ -249,6 +267,7 @@ async function main() {
   writeFileSync(join(OUT, 'sitemap.xml'), genSitemap(posts));
   writeFileSync(join(OUT, 'robots.txt'), genRobots());
   writeFileSync(join(OUT, 'tags.html'), tagsPage(posts));
+  injectHome(posts, slugs);
 
   // 生成 posts.json 供前端优先读取，避免 API 限流；body 抹除 IP 注释（双保险）
   const postsJson = posts.map(p => ({
@@ -304,3 +323,27 @@ function genOG(){
   console.log('[site-gen] og card written');
 }
 genOG();
+/* ========== PWA PNG 图标 ========== */
+function genIcons() {
+  function icon(S) {
+    const px = new Uint8Array(S * S * 4);
+    const BG = [200, 64, 26], CREAM = [247, 244, 238], AMBER = [255, 180, 84];
+    function set(x, y, c) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= S || y >= S) return; const i = (y * S + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; }
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) set(x, y, BG);
+    const cx = S / 2, cy = S / 2, r = S * 0.30;
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+      const nx = Math.abs(x - cx) / r, ny = Math.abs(y - cy) / r;
+      if (Math.pow(nx, 2 / 3) + Math.pow(ny, 2 / 3) <= 1) set(x, y, CREAM);
+    }
+    const sr = S * 0.05, sx = S * 0.72, sy = S * 0.28;
+    for (let y = Math.floor(sy - sr); y <= sy + sr; y++) for (let x = Math.floor(sx - sr); x <= sx + sr; x++) {
+      if ((x - sx) * (x - sx) + (y - sy) * (y - sy) <= sr * sr) set(x, y, AMBER);
+    }
+    return encodePNG(S, S, px);
+  }
+  mkdirSync(join(OUT, 'assets', 'img'), { recursive: true });
+  writeFileSync(join(OUT, 'assets', 'img', 'icon-192.png'), icon(192));
+  writeFileSync(join(OUT, 'assets', 'img', 'icon-512.png'), icon(512));
+  console.log('[site-gen] pwa icons written');
+}
+genIcons();

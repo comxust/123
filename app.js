@@ -446,7 +446,7 @@ var LANG=lsGet('lang')||'zh';
 var I18N={
 zh:{
     home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',
-    site:'每日英语', siteTitle:'English', sub:'一个生长在 GitHub Issues 上的英语学习站',
+    site:'每日英语', siteTitle:'每日英语', sub:'一个生长在 GitHub Issues 上的英语学习站',
     posts:'文章',words:'总字数',days:'运行天数',
     search:'搜索标题或正文…',min:'分钟',chars:'字',
     clearTag:'清除标签', tagsTitle:'标签', archiveTitle:'归档', aboutTitle:'关于', nowTitle:'Now', friendsTitle:'友链',
@@ -464,7 +464,7 @@ zh:{
 },
 en:{
     home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',
-    site:'Daily English', siteTitle:'My Blog', sub:'A personal blog growing on GitHub Issues',
+    site:'Daily English', siteTitle:'Daily English', sub:'An English-learning site growing on GitHub Issues',
     posts:'Posts',words:'Words',days:'Days',
     search:'Search titles or body…',min:'min',chars:'words',
     clearTag:'Clear', tagsTitle:'Tags', archiveTitle:'Archive', aboutTitle:'About', nowTitle:'Now', friendsTitle:'Friends',

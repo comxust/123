@@ -26,13 +26,22 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh label create ai --color "7057ff" --description "AI 起草，待人审" --repo ${{ github.repository }} || true
-      - name: 选取选题
+      - name: 选取选题（自动去重）
         id: topic
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TOPIC: ${{ github.event.inputs.topic || '' }}
         run: |
           if [ -n "$INPUT_TOPIC" ]; then T="$INPUT_TOPIC"; else
-            T=$( { grep -v '^[[:space:]]*$' ai-topics.txt 2>/dev/null | grep -v '^#'; } | shuf -n 1); fi
+            gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 1000 --json body --jq '.[].body' > /tmp/bodies.txt 2>/dev/null || : > /tmp/bodies.txt
+            grep -o '<!-- topic: .* -->' /tmp/bodies.txt | sed 's/^<!-- topic: //; s/ -->$//' > /tmp/used.txt || true
+            POOL=$( { grep -v '^[[:space:]]*$' ai-topics.txt 2>/dev/null | grep -v '^#'; } || true)
+            T=$(printf '%s\n' "$POOL" | while IFS= read -r line; do
+              [ -z "$line" ] && continue
+              if ! grep -Fxq "$line" /tmp/used.txt; then echo "$line"; fi
+            done | shuf -n 1)
+            if [ -z "$T" ]; then echo "::notice::选题池已用完，随机复用"; T=$(printf '%s\n' "$POOL" | shuf -n 1); fi
+          fi
           if [ -z "$T" ]; then T="一篇关于阅读与整理的随笔"; fi
           echo "value=$T" >> "$GITHUB_OUTPUT"
       - name: 调用智谱生成草稿（3 次重试 + 失败降级）
@@ -49,7 +58,7 @@ jobs:
           for retry in 1 2 3; do
             echo "::notice::第 $retry 次尝试..."
             for M in $(printf '%s\n' $MODELS | awk '!seen[$0]++'); do
-              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「每日英语」的助手。今天是 \($d)。根据选题产出一篇 Markdown 文章，采用**逐段中英对照**格式：1. 先写一段英文正文（**难度对标考研英语/CET-6：题材偏学术、社科、经济、科技，使用长难句与考研核心词汇，严禁中式英语，不要编造数据**）。2. 紧接着写一段对应的中文翻译（信达雅，符合中文阅读习惯）。3. 循环上述 1-2 步，直到文章结束（总英文词数 400-600 词）。4. 最后附「核心词汇」中文注释列表（每行格式「词 — 释义」）。只输出文章本身，不要额外解释。", messages: [{role: "user", content: $p}]}')
+              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「每日英语」的助手。今天是 \($d)。根据选题产出一篇 Markdown 文章，采用**逐段中英对照**格式：1. 先写一段英文正文（**难度对标考研英语/CET-6：题材偏学术、社科、经济、科技，使用长难句与考研核心词汇，严禁中式英语，不要编造数据**）。2. 紧接着写一段对应的中文翻译（信达雅，符合中文阅读习惯）。3. 循环上述 1-2 步，直到文章结束（总英文词数 400-600 词）。4. 最后附「核心词汇」列表：必须使用 Markdown 无序列表，每行以「- 」开头，格式为「- **英文单词或短语** — 中文释义」，一行一个词，禁止把多个词合并成一段。只输出文章本身，不要额外解释。", messages: [{role: "user", content: $p}]}')
               resp=$(curl -sS -X POST "$LLM_BASE/v1/messages" -H "content-type: application/json" -H "x-api-key: $LLM_KEY" -H "anthropic-version: 2023-06-01" -d "$body")
               text=$(printf '%s' "$resp" | jq -r '[.content[]? | select(.type=="text") | .text] | join("\n")')
               if [ -n "$text" ]; then
@@ -71,10 +80,17 @@ jobs:
           else
             echo "success=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: 创建草稿 Issue（draft + ai，等你审）
+      - name: 发布 Issue（published + ai）
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TEXT: ${{ steps.llm.outputs.text }}
+          TOPIC: ${{ steps.topic.outputs.value }}
+          SUCCESS: ${{ steps.llm.outputs.success }}
         run: |
           title=$(printf '%s\n' "$TEXT" | head -n 1 | sed 's/^# *//')
-          gh issue create --repo ${{ github.repository }} --title "$title" --body "$TEXT" --label published --label ai
+          if [ "$SUCCESS" = "true" ]; then
+            BODY=$(printf '<!-- topic: %s -->\n\n%s' "$TOPIC" "$TEXT")
+          else
+            BODY="$TEXT"
+          fi
+          gh issue create --repo ${{ github.repository }} --title "$title" --body "$BODY" --label published --label ai
