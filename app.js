@@ -158,6 +158,7 @@ const actions=[
 {kind:'action',title:'回到首页',sub:'/',act:'goto',href:'#/'},
 {kind:'action',title:'标签页',sub:'#/tags',act:'goto',href:'#/tags'},
 {kind:'action',title:'归档页',sub:'#/archive',act:'goto',href:'#/archive'},
+{kind:'action',title:'练习',sub:'#/practice',act:'goto',href:'#/practice'},
 {kind:'action',title:'管理后台',sub:'admin',act:'goto-admin'},
 {kind:'action',title:t('submitTitle'),sub:'submit',act:'goto',href:'#/submit'},
 {kind:'action',title:'随机文章',sub:'random',act:'random'}];
@@ -455,7 +456,7 @@ if(c){var a=c.querySelector('h2 a');if(a){a.click();}}
 var LANG=lsGet('lang')||'zh';
 var I18N={
 zh:{
-    home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',
+    home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',practice:'练习',
     site:'每日英语', siteTitle:'每日英语', sub:'一个生长在 GitHub Issues 上的英语学习站',
     posts:'文章',words:'总字数',days:'运行天数',
     search:'搜索标题或正文…',min:'分钟',chars:'字',
@@ -473,7 +474,7 @@ zh:{
     signIn:'登录以评论'
 },
 en:{
-    home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',
+    home:'Home',tags:'Tags',archive:'Archive',about:'About',admin:'Admin',data:'Data',practice:'Practice',
     site:'Daily English', siteTitle:'Daily English', sub:'An English-learning site growing on GitHub Issues',
     posts:'Posts',words:'Words',days:'Days',
     search:'Search titles or body…',min:'min',chars:'words',

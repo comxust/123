@@ -1066,12 +1066,13 @@ toast(en()?'Exported. Anki: File → Import, 3 columns':'已导出。Anki：文�
 function openDrawer(){
 if(!drawer){
 drawer=document.createElement('div');drawer.className='fav-drawer';drawer.id='vocabDrawer';drawer.hidden=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
-drawer.innerHTML='<div class="fav-panel"><h3>'+(en()?'My Word Book':'我的生词本')+'</h3><div id="vocList"></div><div class="row gap" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn--ghost" id="vocAnki">'+(en()?'Export Anki':'导出 Anki')+'</button><button type="button" class="btn btn--ghost" id="vocClear">'+(en()?'Clear':'清空')+'</button><button type="button" class="btn btn--ghost" id="vocClose">'+(en()?'Close':'关闭')+'</button></div></div>';
+drawer.innerHTML='<div class="fav-panel"><h3>'+(en()?'My Word Book':'我的生词本')+'</h3><div id="vocList"></div><div class="row gap" style="margin-top:10px;flex-wrap:wrap"><a class="btn btn--primary" href="#/practice" id="vocPrac">🎯 '+(en()?'Practice':'开始练习')+'</a><button type="button" class="btn btn--ghost" id="vocAnki">'+(en()?'Export Anki':'导出 Anki')+'</button><button type="button" class="btn btn--ghost" id="vocClear">'+(en()?'Clear':'清空')+'</button><button type="button" class="btn btn--ghost" id="vocClose">'+(en()?'Close':'关闭')+'</button></div></div>';
 document.body.appendChild(drawer);
 drawer.addEventListener('click',function(e){if(e.target===drawer)closeDrawer();});
 drawer.querySelector('#vocClose').addEventListener('click',closeDrawer);
 drawer.querySelector('#vocClear').addEventListener('click',function(){if(confirm(en()?'Clear all words?':'清空全部生词？')){vocSave([]);renderDrawer();}});
 drawer.querySelector('#vocAnki').addEventListener('click',exportAnki);
+drawer.querySelector('#vocPrac').addEventListener('click',closeDrawer);
 }
 renderDrawer();drawer.hidden=false;
 }
@@ -1255,15 +1256,6 @@ PRAC.ses={kind:'srs',queue:pracShuffle(all),idx:0,ok:0,wrong:[]};renderSrs();
 }
 (function(){
 var view=document.getElementById('view');if(!view)return;
-function ctrl(){
-var host=view.querySelector('.post-tools')||view.querySelector('.toolbar');
-if(!host||host.querySelector('#pracBtn'))return;
-var a=document.createElement('a');a.className='btn btn--ghost';a.id='pracBtn';a.href='#/practice';a.textContent='🎯 '+(pracEn()?'Practice':'练习');
-host.appendChild(a);
-}
-var tick=false;
-new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;ctrl();});}).observe(view,{childList:true,subtree:true});
-addEventListener('hashchange',function(){setTimeout(ctrl,0);});
 var st=document.createElement('style');
 st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12px 0}.prac-tabs{display:flex;gap:8px;flex-wrap:wrap}.prac-tab.on{border-color:var(--accent);color:var(--accent)}'+
 '.prac-prog{height:6px;border-radius:999px;background:var(--sk-line,var(--border));overflow:hidden}.prac-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--sk-accent2,var(--accent)));transition:width .3s}'+
@@ -1275,5 +1267,4 @@ st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12p
 '.prac-ans{color:var(--success,#2e7d32);font-family:var(--mono);font-size:13px}'+
 '#pracBody ::-webkit-scrollbar{width:8px}#pracBody ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}#pracBody ::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}';
 document.head.appendChild(st);
-ctrl();
 })();
