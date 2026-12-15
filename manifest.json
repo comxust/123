@@ -2,7 +2,7 @@
   "id": "./",
   "name": "每日英语 · Daily English",
   "short_name": "每日英语",
-  "description": "一个生长在 GitHub Issues 上的个人博客：静态秒开、按篇评论、永久链接。",
+  "description": "一个生长在 GitHub Issues 上的英语学习站：静态秒开、按篇评论、永久链接。",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "./index.html",

@@ -446,7 +446,7 @@ var LANG=lsGet('lang')||'zh';
 var I18N={
 zh:{
     home:'首页',tags:'标签',archive:'归档',about:'关于',admin:'管理',data:'数据',
-    site:'每日英语', siteTitle:'English', sub:'一个生长在 GitHub Issues 上的个人博客',
+    site:'每日英语', siteTitle:'English', sub:'一个生长在 GitHub Issues 上的英语学习站',
     posts:'文章',words:'总字数',days:'运行天数',
     search:'搜索标题或正文…',min:'分钟',chars:'字',
     clearTag:'清除标签', tagsTitle:'标签', archiveTitle:'归档', aboutTitle:'关于', nowTitle:'Now', friendsTitle:'友链',
