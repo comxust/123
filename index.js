@@ -1152,7 +1152,7 @@ function srsSave(m){lsSet('vocab-srs',JSON.stringify(m));}
 var SRS_DAYS=[0,1,2,4,7,15];
 function srsGrade(w,g){var m=srsMap(),r=m[w]||{box:1,due:0};if(g===2)r.box=Math.min(5,r.box+1);else if(g===0)r.box=1;var days=(g===0||g===1)?1:SRS_DAYS[r.box];r.due=Date.now()+days*864e5;r.last=Date.now();m[w]=r;srsSave(m);}
 function pracSpeak(w){try{var u=new SpeechSynthesisUtterance(w);u.lang='en-US';var vs=speechSynthesis.getVoices()||[];for(var i=0;i<vs.length;i++){if(/^en/i.test(vs[i].lang||'')){u.voice=vs[i];break;}}speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-function pracPlay(w){if(PRAC.mute)return;var c=null;try{c=JSON.parse(lsGet('dict:'+w)||'null');}catch(e){}var url=c&&c.d&&c.d.audio;if(url){var a=new Audio(url);a.play().catch(function(){pracSpeak(w);});}else pracSpeak(w);}
+function pracPlay(w){if(!PRAC||PRAC.mute)return;var c=null;try{c=JSON.parse(lsGet('dict:'+w)||'null');}catch(e){}var url=c&&c.d&&c.d.audio;if(url){var a=new Audio(url);a.play().catch(function(){pracSpeak(w);});}else pracSpeak(w);}
 function flash(ok){var c=$('#pracCard');if(!c)return;c.classList.add(ok?'ok':'no');setTimeout(function(){c.classList.remove('ok','no');},320);}
 function pracHead(s){var total=s.kind==='cloze'?s.data.items.length:s.queue.length;return '<div class="prac-prog"><div class="prac-prog-fill" style="width:'+Math.round(s.idx/total*100)+'%"></div></div><div class="row gap muted" style="font-size:12px;margin:6px 0"><span>'+(Math.min(s.idx+1,total))+' / '+total+'</span><span>✓ '+s.ok+'</span><span>✗ '+s.wrong.length+'</span></div>';}
 async function buildCloze(){
@@ -1193,7 +1193,7 @@ v.innerHTML='<h1 class="page-title">'+(pracEn()?'Practice':'练习')+'</h1><p cl
 $('#pracN').value=String(PRAC.n);
 $$('.prac-tab',v).forEach(function(b){b.addEventListener('click',function(){PRAC.mode=b.dataset.m;lsSet('prac-mode',PRAC.mode);$$('.prac-tab',v).forEach(function(x){x.classList.toggle('on',x===b);});pracStart();});});
 $('#pracN').addEventListener('change',function(e){PRAC.n=+e.target.value;lsSet('prac-n',String(PRAC.n));});
-$('#pracMute').addEventListener('click',function(){PRAC.mute=!PRAC.mute;lsSet('prac-mute',PRAC.mute?'1':'0');this.textContent=PRAC.mute?'🔇':'';});
+$('#pracMute').addEventListener('click',function(){if(!PRAC)return;PRAC.mute=!PRAC.mute;lsSet('prac-mute',PRAC.mute?'1':'0');this.textContent=PRAC.mute?'🔇':'🔊';});
 $('#pracStart').addEventListener('click',pracStart);
 pracStart();
 }
@@ -1252,7 +1252,8 @@ var ans=document.getElementById('pracAns');if(ans&&!ans.hidden)renderSrsAns(x);
 })();
 }
 function renderDict(){
-var s=PRAC.ses,body=$('#pracBody');
+var s=PRAC&&PRAC.ses;if(!s){return;}
+var body=$('#pracBody');if(!body){return;}
 if(s.idx>=s.queue.length){renderSummary();return;}
 var x=s.queue[s.idx],done=false;
 body.innerHTML=pracHead(s)+'<div class="prac-card panel" id="pracCard"><div class="muted" style="font-size:13px">'+(pracEn()?'Listen and spell the word':'听发音，拼出单词')+'</div><button type="button" class="btn btn--primary" id="pracSay" style="margin:12px 0">🔊 '+(pracEn()?'Play':'播放')+'</button><div class="row gap" style="justify-content:center"><input id="pracIn" class="input" style="max-width:260px;text-align:center;font-family:var(--mono)" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+(pracEn()?'type the word':'输入单词')+'"></div><div id="pracFb" style="margin-top:10px;min-height:22px"></div><div class="row gap" style="justify-content:center;margin-top:8px"><button type="button" class="btn btn--ghost" id="pracHint">'+(pracEn()?'Hint':'提示')+'</button><button type="button" class="btn btn--primary" id="pracCheck">'+(pracEn()?'Check':'检查')+'</button></div></div>';
@@ -1272,7 +1273,9 @@ $('#pracCheck').addEventListener('click',check);
 inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();check();}});
 }
 function renderCloze(){
-var s=PRAC.ses,body=$('#pracBody'),d=s.data,done=false;
+var s=PRAC&&PRAC.ses;if(!s){return;}
+var body=$('#pracBody');if(!body){return;}
+var d=s.data,done=false;
 body.innerHTML=pracHead(s)+'<div class="panel" style="text-align:left"><div class="muted" style="font-size:12px;margin-bottom:8px">'+esc(d.title)+'</div>'+
 d.items.map(function(it,i){var html=esc(it.s).replace(new RegExp('\\b'+pracEscRe(it.w)+'\\b','i'),function(){return '<input class="prac-in" data-i="'+i+'" data-ans="'+esc(it.w)+'" size="'+Math.max(6,it.w.length+2)+'" autocomplete="off" autocapitalize="off" spellcheck="false">';});return '<p style="margin:10px 0;line-height:2.1">'+html+'</p>';}).join('')+
 '<div class="row gap" style="margin-top:12px"><button type="button" class="btn btn--primary" id="pracCheckAll">'+(pracEn()?'Check all':'检查全部')+'</button><button type="button" class="btn btn--ghost" id="pracRebuild">'+(pracEn()?'New set':'换一组')+'</button></div><div id="pracFb" style="margin-top:10px"></div></div>';
@@ -1292,7 +1295,8 @@ $('#pracCheckAll').textContent=pracEn()?'Done':'完成';
 });
 }
 function renderSummary(){
-var s=PRAC.ses,body=$('#pracBody');
+var s=PRAC&&PRAC.ses;if(!s){return;}
+var body=$('#pracBody');if(!body){return;}
 var total=s.kind==='cloze'?s.data.items.length:s.queue.length;
 var wrongWords={};s.wrong.forEach(function(x){wrongWords[x.w]=1;});
 var list=Object.keys(wrongWords);
@@ -1310,6 +1314,15 @@ PRAC.ses={kind:'srs',queue:pracShuffle(all),idx:0,ok:0,wrong:[]};renderSrs();
 }
 (function(){
 var view=document.getElementById('view');if(!view)return;
+function ctrl(){
+var host=view.querySelector('.post-tools')||view.querySelector('.toolbar');
+if(!host||host.querySelector('#pracBtn'))return;
+var a=document.createElement('a');a.className='btn btn--ghost';a.id='pracBtn';a.href='#/practice';a.textContent='🎯 '+(pracEn()?'Practice':'练习');
+host.appendChild(a);
+}
+var tick=false;
+new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;ctrl();});}).observe(view,{childList:true,subtree:true});
+addEventListener('hashchange',function(){setTimeout(ctrl,0);});
 var st=document.createElement('style');
 st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12px 0}.prac-tabs{display:flex;gap:8px;flex-wrap:wrap}.prac-tab.on{border-color:var(--accent);color:var(--accent)}'+
 '.prac-prog{height:6px;border-radius:999px;background:var(--sk-line,var(--border));overflow:hidden}.prac-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--sk-accent2,var(--accent)));transition:width .3s}'+
@@ -1321,4 +1334,5 @@ st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12p
 '.prac-ans{color:var(--success,#2e7d32);font-family:var(--mono);font-size:13px}'+
 '#pracBody ::-webkit-scrollbar{width:8px}#pracBody ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}#pracBody ::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}';
 document.head.appendChild(st);
+ctrl();
 })();
