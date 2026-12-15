@@ -973,15 +973,17 @@ if(score>bs){bs=score;best=i;}
 });
 return best;
 }
-async function dictFetch(w,ctx){
-var hit=dictCache(w);if(hit)return hit;
+async function dictFetch(w,ctx,force){
+var hit=force?null:dictCache(w);if(hit)return hit;
 var chain=lemmaChain(w);
 var yd=null;
 for(var i=0;i<chain.length&&!yd;i++){yd=await youdaoFetch(chain[i]);}
 var ph='',audio='',ms=[];
 for(var i2=0;i2<chain.length;i2++){
 try{
-var r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(chain[i2]));
+var ctl3=new AbortController();var tm3=setTimeout(function(){ctl3.abort();},6000);
+var r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(chain[i2]),{signal:ctl3.signal});
+clearTimeout(tm3);
 if(!r.ok)continue;
 var j=await r.json();var e0=j[0]||{};
 ph=e0.phonetic||((e0.phonetics||[]).find(function(p){return p.text;})||{}).text||'';
@@ -1123,6 +1125,20 @@ st.textContent='.w{cursor:pointer;border-bottom:1px dotted transparent}.w:hover{
 document.head.appendChild(st);
 if(!lsGet(HINT)){lsSet(HINT,'1');setTimeout(function(){toast(en()?'Tip: click English words to look up & save':'提示：点正文英文单词可查释义并加入生词本');},1200);}
 wrapWords();ctrl();syncBtn();
+(async function(){
+try{
+if(typeof window.dictLookup!=='function')return;
+var d=await window.dictLookup(x.w);
+if(!d||!d.zhSenses||!d.zhSenses.length)return;
+var nz=d.zhSenses[0].zh;
+if(!nz||nz===x.zh)return;
+x.zh=nz;
+if(!x.ph&&d.ph)x.ph=d.ph;
+var arr=vocAll();var it=arr.find(function(v){return v.w===x.w;});
+if(it){it.zh=nz;if(!it.ph&&d.ph)it.ph=d.ph;vocSave(arr);}
+var el=document.querySelector('#pracAns .dp-zh');if(el)el.textContent=nz;
+}catch(e){}
+})();
 })();
 /* ========== #15 练习模式：复习 / 听写 / 挖空 ========== */
 var PRAC=null;
