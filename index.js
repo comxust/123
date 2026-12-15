@@ -801,17 +801,22 @@ var c=$('#histClear');if(c)c.addEventListener('click',function(){try{localStorag
 new MutationObserver(recordHistory).observe(document.getElementById('view')||document.body,{childList:true,subtree:true});
 __histPending=(location.hash||'').indexOf('#/post/')===0?+location.hash.slice(7):0;
 recordHistory();
-/* ========== 双语对照开关（隐藏/显示中文） ========== */
+/* ========== 双语对照开关（隐藏/显示中文）v2 ========== */
 (function(){
 var KEY='hide-zh';
 var view=document.getElementById('view');if(!view)return;
 function get(){try{return localStorage.getItem(KEY)==='1';}catch(e){return false;}}
+function sync(){
+  var b=view.querySelector('.bi-btn');if(!b)return;
+  var on=get(),want=on?'🌐 显示中文':'🌐 隐藏中文';
+  if(b.textContent!==want){b.textContent=want;}
+  if(b.getAttribute('aria-pressed')!==String(on)){b.setAttribute('aria-pressed',String(on));}
+}
 function apply(){document.documentElement.classList.toggle('hide-zh',get());sync();}
-function sync(){var b=view.querySelector('.bi-btn');if(!b)return;var on=get();b.textContent=on?'🌐 显示中文':'🌐 隐藏中文';b.setAttribute('aria-pressed',String(on));}
 function tag(){
   var m=view.querySelector('.post-main');if(!m)return;
-  Array.prototype.forEach.call(m.children,function(el){
-    if(el.tagName!=='P'||el.dataset.lang)return;
+  Array.prototype.forEach.call(m.querySelectorAll('p'),function(el){
+    if(el.dataset.lang)return;
     var t=el.textContent||'';
     var cjk=(t.match(/[\u4e00-\u9fff]/g)||[]).length;
     var lat=(t.match(/[A-Za-z]/g)||[]).length;
