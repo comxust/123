@@ -202,6 +202,7 @@ if(h==='#/about')return renderMeta('meta:about',t('aboutTitle'));
 if(h==='#/now')return renderMeta('meta:now',t('nowTitle'));
 if(h==='#/friends')return renderMeta('meta:friends',t('friendsTitle'));
 if(h==='#/history')return renderHistory();
+if(h==='#/practice')return renderPractice();
 return renderHome(null);}
 addEventListener('hashchange',router);
 router();
@@ -924,6 +925,18 @@ if(/ing$/.test(c)){var d=c.slice(0,-3);a.push(d,d+'e',d.replace(/(.)\1$/,'$1'));
 if(/ed$/.test(c)){var e2=c.slice(0,-2);a.push(e2,e2+'e',e2.replace(/(.)\1$/,'$1'));}
 return a.filter(function(x,i,arr){return x.length>2&&arr.indexOf(x)===i;});
 }
+async function mtZh(text){
+try{
+var ctl=new AbortController();var tm=setTimeout(function(){ctl.abort();},6000);
+var r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(text.slice(0,480))+'&langpair=en|zh-CN',{signal:ctl.signal});
+clearTimeout(tm);
+if(!r.ok)return '';
+var j=await r.json();
+var t=(j&&j.responseData&&j.responseData.translatedText)||'';
+if(!t||/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))return '';
+return t;
+}catch(e){return '';}
+}
 async function dictFetch(w){
 var hit=dictCache(w);if(hit)return hit;
 var chain=lemmaChain(w);
@@ -936,7 +949,8 @@ var ph=e0.phonetic||((e0.phonetics||[]).find(function(p){return p.text;})||{}).t
 var audio=((e0.phonetics||[]).find(function(p){return p.audio;})||{}).audio||'';
 var ms=[];
 (e0.meanings||[]).slice(0,3).forEach(function(mn){(mn.definitions||[]).slice(0,2).forEach(function(d){ms.push({pos:mn.partOfSpeech||'',def:d.definition||'',ex:d.example||''});});});
-var out={w:chain[i],ph:ph,audio:audio,ms:ms};
+var zhMT=ms.length?await mtZh(ms[0].def):'';
+var out={w:chain[i],ph:ph,audio:audio,ms:ms,zhMT:zhMT};
 dictStore(w,out);return out;
 }catch(e){}
 }
@@ -956,7 +970,7 @@ function toggleVoc(w){
 var lw=w.toLowerCase(),a=vocList(),i=a.findIndex(function(x){return x.w===lw;});
 if(i>=0){a.splice(i,1);vocSave(a);toast(en()?'Removed':'已移出生词本');return;}
 var d=(pop&&pop.__d)||dictCache(w)||{};
-a.unshift({w:lw,ph:d.ph||'',zh:glossOf(w),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
+a.unshift({w:lw,ph:d.ph||'',zh:glossOf(w)||d.zhMT||'',def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
 vocSave(a);toast(en()?'Added to book':'已加入生词本');
 }
 async function openDict(w,anchor){
@@ -977,11 +991,13 @@ var d=await dictFetch(w);
 if(!pop||popWord!==w)return;
 pop.__d=d;
 if(d&&d.audio)pop.dataset.audio=d.audio;
+if(d&&!d.zhMT&&d.ms.length){d.zhMT=await mtZh(d.ms[0].def);dictStore(w,d);}
 var html='';
 if(d&&d.ph)html+='<div class="dp-ph">'+esc(d.ph)+'</div>';
 if(g)html+='<div class="dp-zh">'+(en()?'Gloss in this post: ':'本文注释：')+esc(g)+'</div>';
-if(d&&d.ms.length){html+=d.ms.slice(0,4).map(function(m){return '<div class="dp-def"><i>'+esc(m.pos)+'</i> '+esc(m.def)+(m.ex?'<div class="dp-ex">'+esc(m.ex)+'</div>':'')+'</div>';}).join('');}
-else if(!g){html+='<div class="muted">'+(en()?'No definition (network or word form). You can still add it.':'未查到释义（网络或词形原因），仍可加入生词本。')+'</div>';}
+if(d&&d.zhMT)html+='<div class="dp-zh" style="color:var(--sk-ink,var(--ink))">'+(en()?'Chinese (MT): ':'中文释义（机翻）：')+esc(d.zhMT)+'</div>';
+if(d&&d.ms.length){html+='<details style="margin:6px 0"><summary style="cursor:pointer;color:var(--sk-muted,var(--muted));font-size:12px">'+(en()?'English definitions':'英文原文释义')+'</summary>'+d.ms.slice(0,4).map(function(m){return '<div class="dp-def"><i>'+esc(m.pos)+'</i> '+esc(m.def)+(m.ex?'<div class="dp-ex">'+esc(m.ex)+'</div>':'')+'</div>';}).join('')+'</details>';}
+else if(!g&&!(d&&d.zhMT)){html+='<div class="muted">'+(en()?'No definition (network or word form). You can still add it.':'未查到释义（网络或词形原因），仍可加入生词本。')+'</div>';}
 pop.querySelector('.dp-body').innerHTML=html;
 var ph2=pop.offsetHeight,top=r.bottom+8;
 if(top+ph2>innerHeight-8)top=Math.max(8,r.top-ph2-8);
@@ -1056,4 +1072,171 @@ st.textContent='.w{cursor:pointer;border-bottom:1px dotted transparent}.w:hover{
 document.head.appendChild(st);
 if(!lsGet(HINT)){lsSet(HINT,'1');setTimeout(function(){toast(en()?'Tip: click English words to look up & save':'提示：点正文英文单词可查释义并加入生词本');},1200);}
 wrapWords();ctrl();syncBtn();
+})();
+/* ========== #15 练习模式：复习 / 听写 / 挖空 ========== */
+var PRAC=null;
+function pracEn(){return typeof getLang==='function'&&getLang()==='en';}
+function pracEscRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+function pracShuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function vocAll(){try{return JSON.parse(lsGet('vocab')||'[]')||[];}catch(e){return[];}}
+function srsMap(){try{return JSON.parse(lsGet('vocab-srs')||'{}')||{};}catch(e){return{};}}
+function srsSave(m){lsSet('vocab-srs',JSON.stringify(m));}
+var SRS_DAYS=[0,1,2,4,7,15];
+function srsGrade(w,g){var m=srsMap(),r=m[w]||{box:1,due:0};if(g===2)r.box=Math.min(5,r.box+1);else if(g===0)r.box=1;var days=(g===0||g===1)?1:SRS_DAYS[r.box];r.due=Date.now()+days*864e5;r.last=Date.now();m[w]=r;srsSave(m);}
+function pracSpeak(w){try{var u=new SpeechSynthesisUtterance(w);u.lang='en-US';var vs=speechSynthesis.getVoices()||[];for(var i=0;i<vs.length;i++){if(/^en/i.test(vs[i].lang||'')){u.voice=vs[i];break;}}speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function pracPlay(w){if(PRAC.mute)return;var c=null;try{c=JSON.parse(lsGet('dict:'+w)||'null');}catch(e){}var url=c&&c.d&&c.d.audio;if(url){var a=new Audio(url);a.play().catch(function(){pracSpeak(w);});}else pracSpeak(w);}
+function flash(ok){var c=$('#pracCard');if(!c)return;c.classList.add(ok?'ok':'no');setTimeout(function(){c.classList.remove('ok','no');},320);}
+function pracHead(s){var total=s.kind==='cloze'?s.data.items.length:s.queue.length;return '<div class="prac-prog"><div class="prac-prog-fill" style="width:'+Math.round(s.idx/total*100)+'%"></div></div><div class="row gap muted" style="font-size:12px;margin:6px 0"><span>'+(Math.min(s.idx+1,total))+' / '+total+'</span><span>✓ '+s.ok+'</span><span>✗ '+s.wrong.length+'</span></div>';}
+async function buildCloze(){
+var ps=window.getPublishedPosts?window.getPublishedPosts():[];
+var cur=location.hash.indexOf('#/post/')===0?+location.hash.slice(7):0;
+var p=ps.find(function(x){return x.number===cur;})||ps[0];
+if(!p)return null;
+var body=p.body||await fetchBody(p.number);
+var words=[],re=/^\s*([A-Za-z][A-Za-z' -]*)\s*[—–-]/gm,m;
+while((m=re.exec(body)))words.push(m[1].trim().toLowerCase());
+var sents=[];
+body.split(/\n+/).forEach(function(t){
+var c=(t.match(/[\u4e00-\u9fff]/g)||[]).length,l=(t.match(/[A-Za-z]/g)||[]).length;
+if(!(l>c*3&&l>40))return;
+(t.match(/[^.!?]+[.!?]/g)||[t]).forEach(function(s){s=s.trim();if(s.split(/\s+/).length>=6)sents.push(s);});
+});
+sents=pracShuffle(sents);
+var items=[];
+for(var i=0;i<sents.length&&items.length<8;i++){
+var s=sents[i];
+var pick=words.filter(function(w){return new RegExp('\\b'+pracEscRe(w)+'\\b','i').test(s);})[0];
+if(!pick){var ws=s.match(/[A-Za-z]{5,}/g)||[];pick=ws.sort(function(a,b){return b.length-a.length;})[0];}
+if(!pick)continue;
+items.push({s:s,w:pick.toLowerCase()});
+}
+return {title:p.title,items:items};
+}
+async function renderPractice(){
+if(!PRAC)PRAC={mode:lsGet('prac-mode')||'srs',n:+(lsGet('prac-n')||10),mute:lsGet('prac-mute')==='1',ses:null};
+var bar=$('#progress');if(bar)bar.hidden=true;scrollTo(0,0);
+var v=$('#view');
+v.innerHTML='<h1 class="page-title">'+(pracEn()?'Practice':'练习')+'</h1><p class="hero-sub">'+(pracEn()?'Review · Dictation · Cloze — from your word book and posts':'复习 · 听写 · 挖空，全部来自你的生词本与文章')+'</p>'+
+'<div class="prac-bar panel"><div class="prac-tabs">'+['srs','dict','cloze'].map(function(m){return '<button type="button" class="btn btn--ghost prac-tab'+(PRAC.mode===m?' on':'')+'" data-m="'+m+'">'+({srs:'🗂 复习',dict:'🎧 听写',cloze:'✏️ 挖空'})[m]+'</button>';}).join('')+'</div>'+
+'<div class="row gap" style="align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">'+(pracEn()?'Count':'数量')+' <select id="pracN" class="input" style="width:auto"><option value="10">10</option><option value="20">20</option><option value="0">'+(pracEn()?'All':'全部')+'</option></select></label>'+
+'<button type="button" class="btn btn--ghost" id="pracMute" aria-label="mute">'+(PRAC.mute?'🔇':'')+'</button>'+
+'<button type="button" class="btn btn--primary" id="pracStart">'+(pracEn()?'Start':'开始')+'</button>'+
+'<a class="btn btn--ghost" href="#/">'+(pracEn()?'Home':'返回首页')+'</a></div></div><div id="pracBody"></div>';
+$('#pracN').value=String(PRAC.n);
+$$('.prac-tab',v).forEach(function(b){b.addEventListener('click',function(){PRAC.mode=b.dataset.m;lsSet('prac-mode',PRAC.mode);$$('.prac-tab',v).forEach(function(x){x.classList.toggle('on',x===b);});pracStart();});});
+$('#pracN').addEventListener('change',function(e){PRAC.n=+e.target.value;lsSet('prac-n',String(PRAC.n));});
+$('#pracMute').addEventListener('click',function(){PRAC.mute=!PRAC.mute;lsSet('prac-mute',PRAC.mute?'1':'0');this.textContent=PRAC.mute?'🔇':'';});
+$('#pracStart').addEventListener('click',pracStart);
+pracStart();
+}
+async function pracStart(){
+var body=$('#pracBody');if(!body)return;
+if(PRAC.mode==='cloze'){
+body.innerHTML='<div class="panel muted">'+(pracEn()?'Building cloze…':'正在生成挖空…')+'</div>';
+var c=await buildCloze();
+if(!c||!c.items.length){body.innerHTML='<div class="empty"><p>'+(pracEn()?'No suitable English sentences yet.':'暂无合适的英文句子，先读一篇文章吧。')+'</p></div>';return;}
+PRAC.ses={kind:'cloze',data:c,idx:0,ok:0,wrong:[]};renderCloze();return;
+}
+var all=vocAll();
+if(!all.length){body.innerHTML='<div class="empty"><p>'+(pracEn()?'Word book is empty. Click words in posts to add.':'生词本是空的：去文章里点单词加入后再练。')+'</p><a class="btn btn--primary" href="#/">'+(pracEn()?'Read a post':'去读文章')+'</a></div>';return;}
+var m=srsMap(),now=Date.now();
+var due=all.filter(function(x){return (m[x.w]||{due:0}).due<=now;});
+var rest=all.filter(function(x){return (m[x.w]||{due:0}).due>now;}).sort(function(a,b){return (m[a.w]||{box:1}).box-(m[b.w]||{box:1}).box;});
+var queue=pracShuffle(due.concat(rest));
+if(PRAC.n>0)queue=queue.slice(0,PRAC.n);
+PRAC.ses={kind:PRAC.mode,queue:queue,idx:0,ok:0,wrong:[]};
+if(PRAC.mode==='srs')renderSrs();else renderDict();
+}
+function renderSrs(){
+var s=PRAC.ses,body=$('#pracBody');
+if(s.idx>=s.queue.length){renderSummary();return;}
+var x=s.queue[s.idx];
+body.innerHTML=pracHead(s)+'<div class="prac-card panel" id="pracCard"><div class="prac-word">'+esc(x.w)+'</div><div class="muted">'+esc(x.ph||'')+'</div><button type="button" class="btn btn--ghost" id="pracSay">🔊</button><div id="pracAns" hidden style="margin-top:14px;text-align:left"><div class="dp-zh" style="color:var(--accent)">'+esc(x.zh||x.def||'')+'</div>'+(x.def&&x.zh?'<div class="muted" style="font-size:13px;margin-top:6px">'+esc(x.def)+'</div>':'')+(x.ex?'<div class="dp-ex">'+esc(x.ex)+'</div>':'')+'</div><div class="row gap" style="justify-content:center;margin-top:16px" id="pracBtns"><button type="button" class="btn btn--primary" id="pracReveal">'+(pracEn()?'Show answer':'显示答案')+'</button></div></div>';
+$('#pracSay').addEventListener('click',function(){pracPlay(x.w);});
+$('#pracReveal').addEventListener('click',function(){
+$('#pracAns').hidden=false;
+$('#pracBtns').innerHTML='<button type="button" class="btn btn--ghost" data-g="0" style="color:var(--danger,#c0392b)">'+(pracEn()?'Forgot':'忘记')+'</button><button type="button" class="btn btn--ghost" data-g="1">'+(pracEn()?'Fuzzy':'模糊')+'</button><button type="button" class="btn btn--primary" data-g="2">'+(pracEn()?'Known':'认识')+'</button>';
+$$('#pracBtns [data-g]').forEach(function(b){b.addEventListener('click',function(){var g=+b.dataset.g;srsGrade(x.w,g);if(g===2){s.ok++;flash(true);}else{s.wrong.push(x);flash(false);}s.idx++;setTimeout(renderSrs,280);});});
+});
+}
+function renderDict(){
+var s=PRAC.ses,body=$('#pracBody');
+if(s.idx>=s.queue.length){renderSummary();return;}
+var x=s.queue[s.idx],done=false;
+body.innerHTML=pracHead(s)+'<div class="prac-card panel" id="pracCard"><div class="muted" style="font-size:13px">'+(pracEn()?'Listen and spell the word':'听发音，拼出单词')+'</div><button type="button" class="btn btn--primary" id="pracSay" style="margin:12px 0">🔊 '+(pracEn()?'Play':'播放')+'</button><div class="row gap" style="justify-content:center"><input id="pracIn" class="input" style="max-width:260px;text-align:center;font-family:var(--mono)" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+(pracEn()?'type the word':'输入单词')+'"></div><div id="pracFb" style="margin-top:10px;min-height:22px"></div><div class="row gap" style="justify-content:center;margin-top:8px"><button type="button" class="btn btn--ghost" id="pracHint">'+(pracEn()?'Hint':'提示')+'</button><button type="button" class="btn btn--primary" id="pracCheck">'+(pracEn()?'Check':'检查')+'</button></div></div>';
+var inp=$('#pracIn');
+setTimeout(function(){inp.focus();pracPlay(x.w);},60);
+$('#pracSay').addEventListener('click',function(){pracPlay(x.w);});
+$('#pracHint').addEventListener('click',function(){$('#pracFb').innerHTML='<span class="muted">'+esc(x.zh||x.def||x.w[0]+'…')+'</span>';});
+function check(){
+if(done){s.idx++;renderDict();return;}
+var v=inp.value.trim().toLowerCase();if(!v)return;
+done=true;inp.disabled=true;
+if(v===x.w){s.ok++;flash(true);$('#pracFb').innerHTML='<span style="color:var(--success,#2e7d32)">✓ '+esc(x.w)+'</span>';}
+else{s.wrong.push(x);flash(false);$('#pracFb').innerHTML='<span style="color:var(--danger,#c0392b)">✗ '+esc(x.w)+'</span> <span class="muted">'+esc(x.zh||'')+'</span>';}
+$('#pracCheck').textContent=pracEn()?'Next':'下一个';
+}
+$('#pracCheck').addEventListener('click',check);
+inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();check();}});
+}
+function renderCloze(){
+var s=PRAC.ses,body=$('#pracBody'),d=s.data,done=false;
+body.innerHTML=pracHead(s)+'<div class="panel" style="text-align:left"><div class="muted" style="font-size:12px;margin-bottom:8px">'+esc(d.title)+'</div>'+
+d.items.map(function(it,i){var html=esc(it.s).replace(new RegExp('\\b'+pracEscRe(it.w)+'\\b','i'),function(){return '<input class="prac-in" data-i="'+i+'" data-ans="'+esc(it.w)+'" size="'+Math.max(6,it.w.length+2)+'" autocomplete="off" autocapitalize="off" spellcheck="false">';});return '<p style="margin:10px 0;line-height:2.1">'+html+'</p>';}).join('')+
+'<div class="row gap" style="margin-top:12px"><button type="button" class="btn btn--primary" id="pracCheckAll">'+(pracEn()?'Check all':'检查全部')+'</button><button type="button" class="btn btn--ghost" id="pracRebuild">'+(pracEn()?'New set':'换一组')+'</button></div><div id="pracFb" style="margin-top:10px"></div></div>';
+$('#pracRebuild').addEventListener('click',pracStart);
+$('#pracCheckAll').addEventListener('click',function(){
+if(done){renderSummary();return;}
+done=true;var ok=0;
+$$('.prac-in',body).forEach(function(inp){
+var good=inp.value.trim().toLowerCase()===inp.dataset.ans;
+inp.classList.add(good?'ok':'no');inp.disabled=true;
+if(good)ok++;
+else{var sp=document.createElement('span');sp.className='prac-ans';sp.textContent=' '+inp.dataset.ans;inp.parentNode.insertBefore(sp,inp.nextSibling);s.wrong.push({w:inp.dataset.ans});}
+});
+s.ok=ok;s.idx=d.items.length;
+$('#pracFb').innerHTML='<b>'+ok+' / '+d.items.length+'</b> '+(pracEn()?'correct':'正确');
+$('#pracCheckAll').textContent=pracEn()?'Done':'完成';
+});
+}
+function renderSummary(){
+var s=PRAC.ses,body=$('#pracBody');
+var total=s.kind==='cloze'?s.data.items.length:s.queue.length;
+var wrongWords={};s.wrong.forEach(function(x){wrongWords[x.w]=1;});
+var list=Object.keys(wrongWords);
+body.innerHTML='<div class="prac-card panel"><div class="prac-word">'+(total?Math.round(s.ok/total*100):0)+'%</div><div class="muted">'+s.ok+' / '+total+' '+(pracEn()?'correct':'正确')+'</div>'+
+(list.length?'<div class="chips" style="justify-content:center;margin-top:12px">'+list.map(function(w){return '<span class="chip">'+esc(w)+'</span>';}).join('')+'</div>':'<div style="margin-top:12px;color:var(--success,#2e7d32)">'+(pracEn()?'All correct!':'全对！')+'</div>')+
+'<div class="row gap" style="justify-content:center;margin-top:16px"><button type="button" class="btn btn--primary" id="pracAgain">'+(pracEn()?'Again':'再来一轮')+'</button>'+(list.length?'<button type="button" class="btn btn--ghost" id="pracWrong">'+(pracEn()?'Wrong only':'只练错词')+'</button>':'')+'<a class="btn btn--ghost" href="#/">'+(pracEn()?'Home':'返回首页')+'</a></div></div>';
+$('#pracAgain').addEventListener('click',pracStart);
+var wb=$('#pracWrong');
+if(wb)wb.addEventListener('click',function(){
+if(PRAC.mode==='cloze'){var items=s.data.items.filter(function(it){return wrongWords[it.w];});if(items.length){PRAC.ses={kind:'cloze',data:{title:s.data.title,items:items},idx:0,ok:0,wrong:[]};renderCloze();return;}}
+var all=vocAll().filter(function(x){return wrongWords[x.w];});
+if(!all.length){pracStart();return;}
+PRAC.ses={kind:'srs',queue:pracShuffle(all),idx:0,ok:0,wrong:[]};renderSrs();
+});
+}
+(function(){
+var view=document.getElementById('view');if(!view)return;
+function ctrl(){
+var host=view.querySelector('.post-tools')||view.querySelector('.toolbar');
+if(!host||host.querySelector('#pracBtn'))return;
+var a=document.createElement('a');a.className='btn btn--ghost';a.id='pracBtn';a.href='#/practice';a.textContent='🎯 '+(pracEn()?'Practice':'练习');
+host.appendChild(a);
+}
+var tick=false;
+new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;ctrl();});}).observe(view,{childList:true,subtree:true});
+addEventListener('hashchange',function(){setTimeout(ctrl,0);});
+var st=document.createElement('style');
+st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12px 0}.prac-tabs{display:flex;gap:8px;flex-wrap:wrap}.prac-tab.on{border-color:var(--accent);color:var(--accent)}'+
+'.prac-prog{height:6px;border-radius:999px;background:var(--sk-line,var(--border));overflow:hidden}.prac-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--sk-accent2,var(--accent)));transition:width .3s}'+
+'.prac-card{text-align:center;padding:28px 22px;transition:box-shadow .2s,border-color .2s}.prac-word{font-family:var(--serif);font-size:34px;margin-bottom:6px}'+
+'.prac-card.ok{border-color:var(--success,#2e7d32);box-shadow:0 0 0 3px rgba(46,125,50,.18)}.prac-card.no{border-color:var(--danger,#c0392b);animation:pracShake .3s}'+
+'@keyframes pracShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}'+
+'.prac-in{font-family:var(--mono);border:1px solid var(--sk-line,var(--border));border-bottom:2px solid var(--accent);border-radius:6px;background:var(--sk-surface,var(--card));color:var(--sk-ink,var(--ink));padding:2px 6px;margin:0 2px}'+
+'.prac-in.ok{border-color:var(--success,#2e7d32);color:var(--success,#2e7d32)}.prac-in.no{border-color:var(--danger,#c0392b);color:var(--danger,#c0392b)}'+
+'.prac-ans{color:var(--success,#2e7d32);font-family:var(--mono);font-size:13px}'+
+'#pracBody ::-webkit-scrollbar{width:8px}#pracBody ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}#pracBody ::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}';
+document.head.appendChild(st);
+ctrl();
 })();
