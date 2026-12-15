@@ -46,7 +46,7 @@ export default {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
       
-      const ck = 'dict9:' + q;
+      const ck = 'dict10:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -179,8 +179,16 @@ export default {
       // 总闸刀：中文开头 + 无句末标点 + 无百科特征；优先只留有词性的，全被滤光才退回无词性项
       if (out && out.trans) {
         const base = out.trans.filter(t => /^[\u4e00-\u9fff（(]/.test(t.zh) && !/[。！？!?…]/.test(t.zh) && !WIKI_NOISE.test(t.zh));
-        const strict = base.filter(t => t.pos);
-        out.trans = (strict.length ? strict : base).slice(0, 6);
+        const withPos = base.filter(t => t.pos);
+        const pool = withPos.length ? withPos : base;
+        const seen = new Set(); let plural = 0; const clean = [];
+        for (const t of pool) {
+          const key = t.zh.replace(/\s+/g, '');
+          if (seen.has(key)) continue;
+          if (/的复数/.test(key)) { if (plural >= 1) continue; plural++; }
+          seen.add(key); clean.push(t);
+        }
+        out.trans = clean.slice(0, 6);
       }
       
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
