@@ -28,7 +28,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict2:' + q;
+      const ck = 'dict3:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -36,36 +36,87 @@ export default {
       if (nowd - recd.t > 60000) { recd.n = 0; recd.t = nowd; }
       recd.n++; hits.set('d:' + ipd, recd);
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
-      const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9' };
-      async function fromYoudao() {
-        const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/' }, UA) });
-        if (!r.ok) throw new Error('yd ' + r.status);
+      const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
+      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦)/i;
+      function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
+      async function fromYoudaoJson() {
+        const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
+        if (!r.ok) throw new Error('ydj ' + r.status);
         const j = await r.json();
         const ec = (j.ec && j.ec.word) || (j.simple && j.simple.word) || {};
         const trs = (ec.trs || []).map(t => ({ pos: t.pos || '', zh: t.tran || '' })).filter(t => t.zh);
-        if (!trs.length) throw new Error('yd empty');
+        if (!trs.length) throw new Error('ydj empty');
         return { w: q, us: ec.usphone || '', uk: ec.ukphone || '', exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), trans: trs.slice(0, 6), src: 'youdao' };
       }
+      async function fromYoudaoWeb() {
+        const r = await fetch('https://www.youdao.com/w/' + encodeURIComponent(q) + '/', { headers: UA });
+        if (!r.ok) throw new Error('ydw ' + r.status);
+        const html = await r.text();
+        const usM = html.match(/美\s*\[([^\]]+)\]/);
+        const ukM = html.match(/英\s*\[([^\]]+)\]/);
+        const us = usM ? usM[1] : '';
+        const uk = ukM ? ukM[1] : '';
+        const trans = [];
+        (html.match(/<div[^>]*class="[^"]*trans-container[^"]*"[^>]*>([\s\S]*?)<\/div>/g) || []).forEach(block => {
+          (block.match(/<p[^>]*>([\s\S]*?)<\/p>/g) || []).forEach(item => {
+            const text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
+            if (text.length > 1 && !NOISE.test(text) && hasCn(text)) {
+              const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+              trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
+            }
+          });
+        });
+        if (!trans.length) {
+          (html.match(/<ul[^>]*>([\s\S]*?)<\/ul>/g) || []).forEach(list => {
+            (list.match(/<li[^>]*>([\s\S]*?)<\/li>/g) || []).forEach(li => {
+              const text = li.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
+              if (text.length > 2 && !NOISE.test(text) && hasCn(text)) {
+                const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+                trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
+              }
+            });
+          });
+        }
+        if (!trans.length) throw new Error('ydw empty');
+        return { w: q, us, uk, exam: [], trans: trans.slice(0, 6), src: 'youdao' };
+      }
       async function fromBing() {
-        const r = await fetch('https://cn.bing.com/dict/search?q=' + encodeURIComponent(q), { headers: UA });
+        const r = await fetch('https://cn.bing.com/dict/search?q=' + encodeURIComponent(q), { headers: UA, redirect: 'follow' });
         if (!r.ok) throw new Error('bing ' + r.status);
         const html = await r.text();
-        const m = html.match(/<meta name="description" content="([^"]*)"/);
-        if (!m) throw new Error('bing meta');
-        const desc = m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-        const us = (desc.match(/美\[([^\]]*)\]/) || [])[1] || '';
-        const uk = (desc.match(/英\[([^\]]*)\]/) || [])[1] || '';
-        let body = desc.replace(/^.*?(?:英|美)\[[^\]]*\]，/, '');
-        body = body.split('；网络释义')[0].split('网络释义')[0];
-        const trans = body.split(/；|;/).map(s => s.trim()).filter(Boolean).map(s => {
-          const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-          return pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s };
-        }).filter(t => t.zh);
+        const usM = html.match(/美\s*\[([^\]]+)\]/);
+        const ukM = html.match(/英\s*\[([^\]]+)\]/);
+        const us = usM ? usM[1].trim() : '';
+        const uk = ukM ? ukM[1].trim() : '';
+        const trans = [];
+        const defs = html.match(/<div[^>]*class="[^"]*df_sen_val[^"]*"[^>]*>([\s\S]*?)<\/div>/g) || html.match(/<span[^>]*class="[^"]*def_val[^"]*"[^>]*>([\s\S]*?)<\/span>/g) || [];
+        const poss = html.match(/<span[^>]*class="[^"]*pos[^"]*"[^>]*>([\s\S]*?)<\/span>/g) || [];
+        for (let i = 0; i < defs.length && i < 6; i++) {
+          const zh = defs[i].replace(/<[^>]+>/g, '').trim();
+          const pos = poss[i] ? poss[i].replace(/<[^>]+>/g, '').trim() : '';
+          if (zh.length > 1 && hasCn(zh) && !NOISE.test(zh)) trans.push({ pos, zh });
+        }
+        if (!trans.length) {
+          const m = html.match(/<meta name="description" content="([^"]*)"/);
+          if (m) {
+            const desc = m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+            let body = desc.replace(/^.*?(?:英|美)\[[^\]]*\]，/, '');
+            body = body.split('；网络释义')[0].split('网络释义')[0];
+            body.split(/；|;/).forEach(s => {
+              s = s.trim();
+              if (s.length > 1 && !NOISE.test(s) && hasCn(s)) {
+                const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+                trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s });
+              }
+            });
+          }
+        }
         if (!trans.length) throw new Error('bing empty');
         return { w: q, us, uk, exam: [], trans: trans.slice(0, 6), src: 'bing' };
       }
       let out = null, err = '';
-      try { out = await fromYoudao(); } catch (e) { err += e.message + ';'; }
+      try { out = await fromYoudaoJson(); } catch (e) { err += e.message + ';'; }
+      if (!out) { try { out = await fromYoudaoWeb(); } catch (e) { err += e.message + ';'; } }
       if (!out) { try { out = await fromBing(); } catch (e) { err += e.message; } }
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
