@@ -1124,6 +1124,7 @@ st.textContent='.w{cursor:pointer;border-bottom:1px dotted transparent}.w:hover{
 '.dp-foot{margin-top:8px}';
 document.head.appendChild(st);
 if(!lsGet(HINT)){lsSet(HINT,'1');setTimeout(function(){toast(en()?'Tip: click English words to look up & save':'提示：点正文英文单词可查释义并加入生词本');},1200);}
+window.dictLookup=function(w){return dictFetch(w,'',true);};
 wrapWords();ctrl();syncBtn();
 (async function(){
 try{
@@ -1186,7 +1187,7 @@ var v=$('#view');
 v.innerHTML='<h1 class="page-title">'+(pracEn()?'Practice':'练习')+'</h1><p class="hero-sub">'+(pracEn()?'Review · Dictation · Cloze — from your word book and posts':'复习 · 听写 · 挖空，全部来自你的生词本与文章')+'</p>'+
 '<div class="prac-bar panel"><div class="prac-tabs">'+['srs','dict','cloze'].map(function(m){return '<button type="button" class="btn btn--ghost prac-tab'+(PRAC.mode===m?' on':'')+'" data-m="'+m+'">'+({srs:'🗂 复习',dict:'🎧 听写',cloze:'✏️ 挖空'})[m]+'</button>';}).join('')+'</div>'+
 '<div class="row gap" style="align-items:center;flex-wrap:wrap"><label class="muted" style="font-size:13px">'+(pracEn()?'Count':'数量')+' <select id="pracN" class="input" style="width:auto"><option value="10">10</option><option value="20">20</option><option value="0">'+(pracEn()?'All':'全部')+'</option></select></label>'+
-'<button type="button" class="btn btn--ghost" id="pracMute" aria-label="mute">'+(PRAC.mute?'🔇':'')+'</button>'+
+'<button type="button" class="btn btn--ghost" id="pracMute" aria-label="mute">'+(PRAC.mute?'🔇':'🔊')+'</button>'+
 '<button type="button" class="btn btn--primary" id="pracStart">'+(pracEn()?'Start':'开始')+'</button>'+
 '<a class="btn btn--ghost" href="#/">'+(pracEn()?'Home':'返回首页')+'</a></div></div><div id="pracBody"></div>';
 $('#pracN').value=String(PRAC.n);
@@ -1224,16 +1225,31 @@ if(x.ex)h+='<div class="dp-ex">'+esc(x.ex)+'</div>';
 el.innerHTML=h;
 }
 function renderSrs(){
-var s=PRAC.ses,body=$('#pracBody');
+var s=PRAC&&PRAC.ses;if(!s){return;}
+var body=$('#pracBody');if(!body){return;}
 if(s.idx>=s.queue.length){renderSummary();return;}
 var x=s.queue[s.idx];
-body.innerHTML=pracHead(s)+'<div class="prac-card panel" id="pracCard"><div class="prac-word">'+esc(x.w)+'</div><div class="muted">'+esc(x.ph||'')+'</div><button type="button" class="btn btn--ghost" id="pracSay">🔊</button><div id="pracAns" hidden style="margin-top:14px;text-align:left"><div class="dp-zh" style="color:var(--accent)">'+esc(x.zh||x.def||'')+'</div>'+(x.def&&x.zh?'<div class="muted" style="font-size:13px;margin-top:6px">'+esc(x.def)+'</div>':'')+(x.ex?'<div class="dp-ex">'+esc(x.ex)+'</div>':'')+'</div><div class="row gap" style="justify-content:center;margin-top:16px" id="pracBtns"><button type="button" class="btn btn--primary" id="pracReveal">'+(pracEn()?'Show answer':'显示答案')+'</button></div></div>';
+body.innerHTML=pracHead(s)+'<div class="prac-card panel" id="pracCard"><div class="prac-word">'+esc(x.w)+'</div><div class="muted">'+esc(x.ph||'')+'</div><button type="button" class="btn btn--ghost" id="pracSay">🔊</button><div id="pracAns" hidden style="margin-top:14px;text-align:left"></div><div class="row gap" style="justify-content:center;margin-top:16px" id="pracBtns"><button type="button" class="btn btn--primary" id="pracReveal">'+(pracEn()?'Show answer':'显示答案')+'</button></div></div>';
 $('#pracSay').addEventListener('click',function(){pracPlay(x.w);});
 $('#pracReveal').addEventListener('click',function(){
 $('#pracAns').hidden=false;renderSrsAns(x);
 $('#pracBtns').innerHTML='<button type="button" class="btn btn--ghost" data-g="0" style="color:var(--danger,#c0392b)">'+(pracEn()?'Forgot':'忘记')+'</button><button type="button" class="btn btn--ghost" data-g="1">'+(pracEn()?'Fuzzy':'模糊')+'</button><button type="button" class="btn btn--primary" data-g="2">'+(pracEn()?'Known':'认识')+'</button>';
 $$('#pracBtns [data-g]').forEach(function(b){b.addEventListener('click',function(){var g=+b.dataset.g;srsGrade(x.w,g);if(g===2){s.ok++;flash(true);}else{s.wrong.push(x);flash(false);}s.idx++;setTimeout(renderSrs,280);});});
 });
+(async function(){
+try{
+if(typeof window.dictLookup!=='function')return;
+var d=await window.dictLookup(x.w);
+if(!d||!d.zhSenses||!d.zhSenses.length)return;
+var sn=d.zhSenses.map(function(st){return {pos:st.pos||'',zh:st.zh};});
+var same=x.senses&&x.senses.length===sn.length&&x.senses[0]&&x.senses[0].zh===sn[0].zh;
+if(same)return;
+x.senses=sn;x.zh=sn[0].zh;if(!x.ph&&d.ph)x.ph=d.ph;
+var arr=vocAll();var it=arr.find(function(v){return v.w===x.w;});
+if(it){it.senses=sn;it.zh=sn[0].zh;if(!it.ph&&d.ph)it.ph=d.ph;lsSet('vocab',JSON.stringify(arr));}
+var ans=document.getElementById('pracAns');if(ans&&!ans.hidden)renderSrsAns(x);
+}catch(e){}
+})();
 }
 function renderDict(){
 var s=PRAC.ses,body=$('#pracBody');
