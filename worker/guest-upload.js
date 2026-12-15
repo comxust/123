@@ -37,7 +37,7 @@ export default {
       recd.n++; hits.set('d:' + ipd, recd);
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
       const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
-      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦)/i;
+      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词形变化|派生词|习惯用语|常用例句)/i;
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
       async function fromYoudaoJson() {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(q) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
@@ -78,11 +78,12 @@ export default {
         if (!trans.length) {
           (html.match(/<ul[^>]*>([\s\S]*?)<\/ul>/g) || []).forEach(list => {
             (list.match(/<li[^>]*>([\s\S]*?)<\/li>/g) || []).forEach(li => {
-              const text = li.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
-              if (text.length > 2 && !NOISE.test(text) && hasCn(text)) {
-                const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
-                trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
-              }
+              let text = li.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').trim();
+              text = text.replace(/\s+/g, ' ').trim();
+              if (text.length < 3 || text.length > 80 || NOISE.test(text)) return;
+              if (!hasCn(text)) return;
+              const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
+              trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
             });
           });
         }
