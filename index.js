@@ -857,3 +857,203 @@ st.textContent='html.hide-zh #view .post-main .para-zh{display:none}';
 document.head.appendChild(st);
 tag();ctrl();apply();
 })();
+/* ========== #14 点词查词 + 生词本 + Anki 导出 ========== */
+(function(){
+var VKEY='vocab',DKEY='dict:',HINT='vocab-hint';
+var view=document.getElementById('view');if(!view)return;
+function en(){return typeof getLang==='function'&&getLang()==='en';}
+function vocList(){try{return JSON.parse(lsGet(VKEY)||'[]')||[];}catch(e){return[];}}
+function vocSave(a){lsSet(VKEY,JSON.stringify(a));syncBtn();}
+function vocHas(w){return vocList().some(function(x){return x.w===w;});}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
+/* -- 英文单词包装为可点 span -- */
+function wrapWords(){
+var m=view.querySelector('.post-main');if(!m)return;
+Array.prototype.forEach.call(m.querySelectorAll('p,li'),function(el){
+if(el.dataset.wrapped)return;
+var t=el.textContent||'';
+var cjk=(t.match(/[\u4e00-\u9fff]/g)||[]).length;
+var lat=(t.match(/[A-Za-z]/g)||[]).length;
+var ok=el.tagName==='LI'?(lat>0&&lat>=cjk):(lat>cjk*3&&lat>20);
+if(!ok)return;
+el.dataset.wrapped='1';
+var walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);
+var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+nodes.forEach(function(node){
+var parent=node.parentElement;
+if(!parent||parent.closest('a,button,code,pre,.w'))return;
+var text=node.nodeValue||'';
+if(!/[A-Za-z]/.test(text))return;
+var frag=document.createDocumentFragment(),last=0,m2,re=/[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
+while((m2=re.exec(text))){
+if(m2.index>last)frag.appendChild(document.createTextNode(text.slice(last,m2.index)));
+var s=document.createElement('span');s.className='w';s.dataset.w=m2[0];s.textContent=m2[0];
+frag.appendChild(s);last=m2.index+m2[0].length;
+}
+if(!last)return;
+if(last<text.length)frag.appendChild(document.createTextNode(text.slice(last)));
+parent.replaceChild(frag,node);
+});
+});
+}
+/* -- 本文核心词汇注释 -- */
+function glossOf(w){
+var m=view.querySelector('.post-main');if(!m)return '';
+var lis=m.querySelectorAll('li');
+for(var i=0;i<lis.length;i++){
+var mm=(lis[i].textContent||'').match(new RegExp('^\\s*'+escRe(w)+'\\s*[—–-]\\s*(.+)$','i'));
+if(mm)return mm[1].trim();
+}
+return '';
+}
+/* -- 词典缓存与查询 -- */
+function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
+function dictStore(w,d){
+lsSet(DKEY+w,JSON.stringify({t:Date.now(),d:d}));
+try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(DKEY)===0)ks.push(k);}
+if(ks.length>200){ks.sort(function(a,b){return (JSON.parse(lsGet(a)||'{}').t||0)-(JSON.parse(lsGet(b)||'{}').t||0);});ks.slice(0,ks.length-200).forEach(function(k){localStorage.removeItem(k);});}}catch(e){}
+}
+function lemmaChain(w){
+var a=[w.toLowerCase()];
+var b=a[0].replace(/['’]s$/,'');if(b!==a[0])a.push(b);
+var c=b;
+if(/ies$/.test(c))a.push(c.slice(0,-3)+'y');
+else if(/es$/.test(c))a.push(c.slice(0,-2));
+else if(/s$/.test(c)&&!/ss$/.test(c))a.push(c.slice(0,-1));
+if(/ing$/.test(c)){var d=c.slice(0,-3);a.push(d,d+'e',d.replace(/(.)\1$/,'$1'));}
+if(/ed$/.test(c)){var e2=c.slice(0,-2);a.push(e2,e2+'e',e2.replace(/(.)\1$/,'$1'));}
+return a.filter(function(x,i,arr){return x.length>2&&arr.indexOf(x)===i;});
+}
+async function dictFetch(w){
+var hit=dictCache(w);if(hit)return hit;
+var chain=lemmaChain(w);
+for(var i=0;i<chain.length;i++){
+try{
+var r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(chain[i]));
+if(!r.ok)continue;
+var j=await r.json();var e0=j[0]||{};
+var ph=e0.phonetic||((e0.phonetics||[]).find(function(p){return p.text;})||{}).text||'';
+var audio=((e0.phonetics||[]).find(function(p){return p.audio;})||{}).audio||'';
+var ms=[];
+(e0.meanings||[]).slice(0,3).forEach(function(mn){(mn.definitions||[]).slice(0,2).forEach(function(d){ms.push({pos:mn.partOfSpeech||'',def:d.definition||'',ex:d.example||''});});});
+var out={w:chain[i],ph:ph,audio:audio,ms:ms};
+dictStore(w,out);return out;
+}catch(e){}
+}
+return null;
+}
+/* -- 释义弹卡 -- */
+var pop=null,popWord='';
+function closePop(){if(pop){pop.remove();pop=null;popWord='';}}
+function speak(w){try{var u=new SpeechSynthesisUtterance(w);u.lang='en-US';var vs=speechSynthesis.getVoices()||[];for(var i=0;i<vs.length;i++){if(/^en/i.test(vs[i].lang||'')){u.voice=vs[i];break;}}speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+function playAudio(url,w){if(url){var a=new Audio(url);a.play().catch(function(){speak(w);});}else speak(w);}
+function syncAdd(){
+if(!pop)return;var b=pop.querySelector('.dp-add');if(!b)return;
+var on=vocHas(popWord.toLowerCase());
+b.textContent=on?(en()?'✓ In book (remove)':'✓ 已在生词本（点击移除）'):(en()?'☆ Add to book':'☆ 加入生词本');
+}
+function toggleVoc(w){
+var lw=w.toLowerCase(),a=vocList(),i=a.findIndex(function(x){return x.w===lw;});
+if(i>=0){a.splice(i,1);vocSave(a);toast(en()?'Removed':'已移出生词本');return;}
+var d=(pop&&pop.__d)||dictCache(w)||{};
+a.unshift({w:lw,ph:d.ph||'',zh:glossOf(w),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
+vocSave(a);toast(en()?'Added to book':'已加入生词本');
+}
+async function openDict(w,anchor){
+closePop();popWord=w;
+pop=document.createElement('div');pop.className='dict-pop';pop.setAttribute('role','dialog');
+pop.innerHTML='<div class="dp-head"><b>'+esc(w)+'</b><button type="button" class="dp-say" aria-label="朗读">🔊</button><button type="button" class="dp-x" aria-label="关闭">×</button></div><div class="dp-body"><span class="muted">'+(en()?'Looking up…':'查询中…')+'</span></div><div class="dp-foot"><button type="button" class="btn btn--ghost dp-add"></button></div>';
+document.body.appendChild(pop);
+var r=anchor.getBoundingClientRect(),pw=Math.min(340,innerWidth-16);
+pop.style.width=pw+'px';
+pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pw-8))+'px';
+pop.style.top=Math.min(innerHeight-80,r.bottom+8)+'px';
+syncAdd();
+pop.querySelector('.dp-x').addEventListener('click',closePop);
+pop.querySelector('.dp-say').addEventListener('click',function(){playAudio(pop.dataset.audio||'',w);});
+pop.querySelector('.dp-add').addEventListener('click',function(){toggleVoc(w);syncAdd();});
+var g=glossOf(w);
+var d=await dictFetch(w);
+if(!pop||popWord!==w)return;
+pop.__d=d;
+if(d&&d.audio)pop.dataset.audio=d.audio;
+var html='';
+if(d&&d.ph)html+='<div class="dp-ph">'+esc(d.ph)+'</div>';
+if(g)html+='<div class="dp-zh">'+(en()?'Gloss in this post: ':'本文注释：')+esc(g)+'</div>';
+if(d&&d.ms.length){html+=d.ms.slice(0,4).map(function(m){return '<div class="dp-def"><i>'+esc(m.pos)+'</i> '+esc(m.def)+(m.ex?'<div class="dp-ex">'+esc(m.ex)+'</div>':'')+'</div>';}).join('');}
+else if(!g){html+='<div class="muted">'+(en()?'No definition (network or word form). You can still add it.':'未查到释义（网络或词形原因），仍可加入生词本。')+'</div>';}
+pop.querySelector('.dp-body').innerHTML=html;
+var ph2=pop.offsetHeight,top=r.bottom+8;
+if(top+ph2>innerHeight-8)top=Math.max(8,r.top-ph2-8);
+pop.style.top=top+'px';
+}
+/* -- 生词本抽屉 -- */
+var drawer=null;
+function closeDrawer(){if(drawer)drawer.hidden=true;}
+function renderDrawer(){
+var box=drawer.querySelector('#vocList'),a=vocList();
+if(!a.length){box.innerHTML='<div class="empty"><p>'+(en()?'No words yet. Click English words in posts.':'还没有生词，点正文英文单词查询并加入。')+'</p></div>';return;}
+box.innerHTML=a.map(function(x){return '<div class="fav-item"><div style="flex:1;min-width:0"><b>'+esc(x.w)+'</b> <span class="muted">'+esc(x.ph||'')+'</span><div class="muted" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.zh||x.def||'')+'</div></div><button class="icon-btn" data-voc-rm="'+esc(x.w)+'" aria-label="移除">✕</button></div>';}).join('');
+box.querySelectorAll('[data-voc-rm]').forEach(function(b){b.addEventListener('click',function(){var w=b.getAttribute('data-voc-rm');vocSave(vocList().filter(function(x){return x.w!==w;}));renderDrawer();});});
+}
+function exportAnki(){
+var a=vocList();
+if(!a.length){toast(en()?'Book is empty':'生词本是空的','err');return;}
+var lines=['#separator:tab','#html:true'];
+a.slice().reverse().forEach(function(x){
+var back=(x.zh?esc(x.zh)+'<br>':'')+esc(x.def||'')+(x.ex?'<br><i>'+esc(x.ex)+'</i>':'');
+lines.push(esc(x.w)+'\t'+esc(x.ph||'')+'\t'+back);
+});
+var blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});
+var link=document.createElement('a');link.href=URL.createObjectURL(blob);
+var d=new Date();link.download='daily-english-vocab-'+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'.txt';
+document.body.appendChild(link);link.click();link.remove();
+toast(en()?'Exported. Anki: File → Import, 3 columns':'已导出。Anki：文件→导入，三列对应 单词/音标/释义');
+}
+function openDrawer(){
+if(!drawer){
+drawer=document.createElement('div');drawer.className='fav-drawer';drawer.id='vocabDrawer';drawer.hidden=true;drawer.setAttribute('role','dialog');drawer.setAttribute('aria-modal','true');
+drawer.innerHTML='<div class="fav-panel"><h3>'+(en()?'My Word Book':'我的生词本')+'</h3><div id="vocList"></div><div class="row gap" style="margin-top:10px;flex-wrap:wrap"><button type="button" class="btn btn--ghost" id="vocAnki">'+(en()?'Export Anki':'导出 Anki')+'</button><button type="button" class="btn btn--ghost" id="vocClear">'+(en()?'Clear':'清空')+'</button><button type="button" class="btn btn--ghost" id="vocClose">'+(en()?'Close':'关闭')+'</button></div></div>';
+document.body.appendChild(drawer);
+drawer.addEventListener('click',function(e){if(e.target===drawer)closeDrawer();});
+drawer.querySelector('#vocClose').addEventListener('click',closeDrawer);
+drawer.querySelector('#vocClear').addEventListener('click',function(){if(confirm(en()?'Clear all words?':'清空全部生词？')){vocSave([]);renderDrawer();}});
+drawer.querySelector('#vocAnki').addEventListener('click',exportAnki);
+}
+renderDrawer();drawer.hidden=false;
+}
+/* -- 入口按钮 / 观察器 / 样式 -- */
+function syncBtn(){
+var b=view.querySelector('#vocBtn');if(!b)return;
+var n=vocList().length,want=(en()?'📖 Book':'📖 生词本')+(n?' '+n:'');
+if(b.textContent!==want)b.textContent=want;
+}
+function ctrl(){
+var tools=view.querySelector('.post-tools');if(!tools||tools.querySelector('#vocBtn'))return;
+var b=document.createElement('button');b.type='button';b.className='btn btn--ghost';b.id='vocBtn';
+b.title=en()?'Click any English word to look up':'点击正文任意英文单词查释义';
+b.addEventListener('click',openDrawer);
+tools.appendChild(b);syncBtn();
+}
+var tick=false;
+new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;wrapWords();ctrl();syncBtn();});}).observe(view,{childList:true,subtree:true});
+addEventListener('hashchange',function(){closePop();setTimeout(function(){wrapWords();ctrl();syncBtn();},0);});
+document.addEventListener('click',function(e){
+var w=e.target.closest('.w');
+if(w){e.preventDefault();openDict(w.dataset.w,w);return;}
+if(pop&&!e.target.closest('.dict-pop'))closePop();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){closePop();closeDrawer();}});
+var st=document.createElement('style');
+st.textContent='.w{cursor:pointer;border-bottom:1px dotted transparent}.w:hover{color:var(--accent);border-bottom-color:var(--accent)}'+
+'.dict-pop{position:fixed;z-index:90;max-height:70vh;overflow:auto;background:var(--sk-surface,var(--card));border:1px solid var(--sk-line,var(--border));border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:12px 14px}'+
+'.dp-head{display:flex;align-items:center;gap:8px}.dp-head b{font-size:17px;margin-right:auto}.dp-head button{background:none;border:none;color:var(--sk-ink,var(--ink));cursor:pointer;font-size:15px}'+
+'.dp-ph{color:var(--sk-muted,var(--muted));font-family:var(--mono);font-size:12px;margin:4px 0}'+
+'.dp-zh{margin:6px 0;font-size:14px;color:var(--accent)}'+
+'.dp-def{margin:6px 0;font-size:13px;line-height:1.55}.dp-def i{color:var(--sk-muted,var(--muted));margin-right:6px}'+
+'.dp-ex{color:var(--sk-muted,var(--muted));font-style:italic;margin-top:2px}'+
+'.dp-foot{margin-top:8px}';
+document.head.appendChild(st);
+if(!lsGet(HINT)){lsSet(HINT,'1');setTimeout(function(){toast(en()?'Tip: click English words to look up & save':'提示：点正文英文单词可查释义并加入生词本');},1200);}
+wrapWords();ctrl();syncBtn();
+})();
