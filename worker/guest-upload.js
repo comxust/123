@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict12:' + q;
+      const ck = 'dict13:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -62,9 +62,9 @@ export default {
         for (const t of list) {
           const k = t.pos || '';
           per[k] = (per[k] || 0) + 1;
-          if (multi && k && per[k] > 3) continue;
+          if (multi && k && per[k] > 4) continue;
           out.push(t);
-          if (out.length >= 6) break;
+          if (out.length >= 8) break;
         }
         return out;
       }
