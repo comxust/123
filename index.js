@@ -908,7 +908,7 @@ if(mm)return mm[1].trim();
 return '';
 }
 /* -- 词典缓存与查询 -- */
-function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===3&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
+function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===5&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
 function dictStore(w,d){
 lsSet(DKEY+w,JSON.stringify({t:Date.now(),d:d}));
 try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(DKEY)===0)ks.push(k);}
