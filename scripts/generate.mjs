@@ -388,6 +388,7 @@ function genIcons() {
   mkdirSync(join(OUT, 'assets', 'img'), { recursive: true });
   writeFileSync(join(OUT, 'assets', 'img', 'icon-192.png'), icon(192));
   writeFileSync(join(OUT, 'assets', 'img', 'icon-512.png'), icon(512));
+  writeFileSync(join(OUT, 'assets', 'img', 'apple-touch-icon.png'), icon(180));
   console.log('[site-gen] pwa icons written');
 }
 genIcons();
