@@ -1313,16 +1313,6 @@ PRAC.ses={kind:'srs',queue:pracShuffle(all),idx:0,ok:0,wrong:[]};renderSrs();
 });
 }
 (function(){
-var view=document.getElementById('view');if(!view)return;
-function ctrl(){
-var host=view.querySelector('.post-tools')||view.querySelector('.toolbar');
-if(!host||host.querySelector('#pracBtn'))return;
-var a=document.createElement('a');a.className='btn btn--ghost';a.id='pracBtn';a.href='#/practice';a.textContent='🎯 '+(pracEn()?'Practice':'练习');
-host.appendChild(a);
-}
-var tick=false;
-new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;ctrl();});}).observe(view,{childList:true,subtree:true});
-addEventListener('hashchange',function(){setTimeout(ctrl,0);});
 var st=document.createElement('style');
 st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12px 0}.prac-tabs{display:flex;gap:8px;flex-wrap:wrap}.prac-tab.on{border-color:var(--accent);color:var(--accent)}'+
 '.prac-prog{height:6px;border-radius:999px;background:var(--sk-line,var(--border));overflow:hidden}.prac-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--sk-accent2,var(--accent)));transition:width .3s}'+
@@ -1334,5 +1324,4 @@ st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12p
 '.prac-ans{color:var(--success,#2e7d32);font-family:var(--mono);font-size:13px}'+
 '#pracBody ::-webkit-scrollbar{width:8px}#pracBody ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}#pracBody ::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}';
 document.head.appendChild(st);
-ctrl();
 })();
