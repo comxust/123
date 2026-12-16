@@ -1325,3 +1325,32 @@ st.textContent='.prac-bar{display:flex;flex-direction:column;gap:10px;margin:12p
 '#pracBody ::-webkit-scrollbar{width:8px}#pracBody ::-webkit-scrollbar-thumb{background:var(--accent);border-radius:8px}#pracBody ::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}';
 document.head.appendChild(st);
 })();
+/* ========== 目录布局修正：稀疏隐藏 + 窄栏吸顶 + 去重复标题 ========== */
+(function(){
+var view=document.getElementById('view');if(!view)return;
+function fix(){
+var w=view.querySelector('.post-wrap--toc');if(!w)return;
+var n=w.querySelectorAll('.toc a').length;
+w.classList.toggle('toc-sparse',n<2);
+}
+var tick=false;
+new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;fix();});}).observe(view,{childList:true,subtree:true});
+addEventListener('hashchange',function(){setTimeout(fix,0);});
+var st=document.createElement('style');
+st.textContent='.post-wrap--toc{display:grid;grid-template-columns:190px minmax(0,1fr);gap:36px;align-items:start}'+
+'.post-wrap--toc .toc{position:sticky;top:86px;max-height:calc(100vh - 120px);overflow:auto;padding-right:6px;border-right:1px solid var(--sk-line,var(--border));font-size:13px}'+
+'.post-wrap--toc .toc b{display:block;margin-bottom:8px;font-size:12px;letter-spacing:.08em;color:var(--sk-muted,var(--muted))}'+
+'.post-wrap--toc .toc a{display:block;padding:4px 0 4px 10px;margin-left:-12px;color:var(--sk-muted,var(--muted));text-decoration:none;border-left:2px solid transparent}'+
+'.post-wrap--toc .toc a.active{color:var(--accent);border-left-color:var(--accent)}'+
+'.post-wrap--toc .toc::-webkit-scrollbar{width:6px}'+
+'.post-wrap--toc .toc::-webkit-scrollbar-thumb{background:var(--accent);border-radius:6px}'+
+'.post-wrap--toc .toc::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}'+
+'.post-wrap--toc .post-main{max-width:760px}'+
+'.post-wrap--toc.toc-sparse{grid-template-columns:minmax(0,1fr)}'+
+'.post-wrap--toc.toc-sparse .toc{display:none}'+
+'.post-wrap--toc.toc-sparse .post-main{max-width:760px;margin:0 auto}'+
+'.post-main .post-body>h1:first-child{display:none}'+
+'@media(max-width:900px){.post-wrap--toc{grid-template-columns:minmax(0,1fr)}.post-wrap--toc .toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--sk-line,var(--border));padding:0 0 10px;margin-bottom:14px}}';
+document.head.appendChild(st);
+fix();
+})();
