@@ -1345,10 +1345,9 @@ st.textContent='.post-wrap--toc{display:grid;grid-template-columns:190px minmax(
 '.post-wrap--toc .toc::-webkit-scrollbar{width:6px}'+
 '.post-wrap--toc .toc::-webkit-scrollbar-thumb{background:var(--accent);border-radius:6px}'+
 '.post-wrap--toc .toc::-webkit-scrollbar-track{background:var(--sk-line,var(--border))}'+
-'.post-wrap--toc .post-main{max-width:760px}'+
+'.post-wrap--toc .post-main{max-width:none;margin:0}'+
 '.post-wrap--toc.toc-sparse{grid-template-columns:minmax(0,1fr)}'+
 '.post-wrap--toc.toc-sparse .toc{display:none}'+
-'.post-wrap--toc.toc-sparse .post-main{max-width:760px;margin:0 auto}'+
 '.post-main .post-body>h1:first-child{display:none}'+
 '@media(max-width:900px){.post-wrap--toc{grid-template-columns:minmax(0,1fr)}.post-wrap--toc .toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--sk-line,var(--border));padding:0 0 10px;margin-bottom:14px}}';
 document.head.appendChild(st);
