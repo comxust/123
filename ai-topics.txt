@@ -76,3 +76,97 @@ The Role of Placebo Effect in Clinical Trials
 Why Mental Health Stigma Prevents People from Seeking Help
 The Impact of Ultra-Processed Foods on Metabolic Health
 How Personalized Medicine is Changing Cancer Treatment
+# ==== 社科与心理 ====
+算法推荐是否正在加剧信息茧房
+社交媒体对青少年注意力的长期影响
+远程办公如何重塑城市与家庭边界
+老龄化社会的劳动力与养老权衡
+城市化进程中的孤独感与社区重建
+决策偏差如何影响个人与公共选择
+幸福感的衡量：收入之外的变量
+# ==== 经济与商业 ====
+平台经济反垄断的边界与代价
+消费者行为中的非理性因素
+企业 ESG 承诺与漂绿风险
+零工经济的保障缺口
+订阅制商业模式的疲劳与反噬
+全球化退潮下的供应链重组
+人工智能对就业结构的替代与互补
+# ==== 科技与伦理 ====
+生成式 AI 与学术诚信的边界
+数据隐私与便利的权衡
+自动驾驶的责任归属难题
+数字遗产与账号继承
+开源协作的可持续性
+深度伪造对公共信任的侵蚀
+# ==== 文化与教育 ====
+在线教育的完成率困境
+通识教育在专业化时代的价值
+语言消亡与文化多样性
+博物馆数字化与真实体验
+阅读习惯的碎片化与深读危机
+留学潮降温背后的理性计算
+# ==== 环境与健康 ====
+碳关税的公平性争议
+能源转型中的公正问题
+快时尚的环境成本
+远程医疗的可及性与质量权衡
+睡眠剥夺的公共健康代价
+# ==== 媒体与舆论 ====
+假新闻治理与言论自由的张力
+注意力经济下的新闻质量
+公众舆论中的情绪与事实
+名人代言的信任转移
+# === 经济商业（考研高频） ===
+The Gig Economy and the Redefinition of Job Security
+Corporate Short-Termism and the Pressure of Quarterly Earnings
+Antitrust Enforcement in the Age of Platform Monopolies
+The Reskilling Imperative in an Automated Labor Market
+Consumer Privacy as a Competitive Asset
+The Economics of Remote Work and Urban Decentralization
+ESG Reporting: Between Genuine Reform and Greenwashing
+Supply Chain Resilience After Global Disruptions
+The Rise of Subscription Business Models
+Inflation Expectations and Household Financial Behavior
+# === 科技与伦理 ===
+Algorithmic Bias and the Limits of Automated Decision-Making
+The Attention Economy and the Erosion of Deep Reading
+Generative AI and the Future of Academic Integrity
+Data Ownership in the Internet of Things
+The Mental Health Costs of Always-On Connectivity
+Gene Editing and the Ethics of Human Enhancement
+The Commercialization of Low-Earth Orbit
+Digital Twins and the Transformation of Manufacturing
+Misinformation Detection: Technology Versus Media Literacy
+The Right to Repair and Electronic Waste
+# === 社会与教育（英语二高频） ===
+Credential Inflation and the Value of a Degree
+The Gap Year: Privilege or Practical Preparation?
+Aging Societies and the Redesign of Retirement
+Quiet Quitting and the Psychological Contract at Work
+Urban Loneliness and the Design of Public Space
+The Decline of Cursive Writing and Cognitive Development
+Peer Pressure in the Age of Social Metrics
+Fast Fashion and the True Cost of Cheap Clothing
+The Tutoring Industry and Educational Equity
+Migration and the Remaking of Rural Communities
+# === 文化心理 ===
+Museums in the Digital Age: Access Versus Aura
+The Revival of Long-Form Reading Among Young Adults
+Nostalgia Marketing and Collective Memory
+Mindfulness: Clinical Evidence and Commercial Hype
+Sleep Deprivation as a Public Health Issue
+The Psychology of Procrastination and Deadline Design
+Bilingualism and Cognitive Flexibility
+The Ethics of True-Crime Entertainment
+# === 环境健康法律 ===
+Carbon Border Taxes and Global Trade Fairness
+Biodiversity Loss as a Financial Risk
+The Plastic Treaty: Ambition Versus Enforcement
+Sustainable Aviation Fuels: Promise and Pitfalls
+Heat Waves and the Redesign of Cities
+Antibiotic Resistance and the Post-Antibiotic Era
+Food Labeling and the Politics of Healthy Choice
+Intellectual Property in the Age of Machine-Created Works
+Judicial Independence and Public Confidence
+The Regulation of Influencer Advertising
