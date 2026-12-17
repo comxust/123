@@ -1043,6 +1043,7 @@ var html='';
 var phTxt=d?(d.ph||((d.us||d.uk)?'/'+(d.us||d.uk)+'/':'')):'';
 if(phTxt)html+='<div class="dp-ph">'+esc(phTxt)+'</div>';
 if(d&&d.exam&&d.exam.length)html+='<div style="margin:4px 0">'+d.exam.map(function(t){return '<span style="display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border-radius:999px;font-size:11px;border:1px solid var(--accent);color:var(--accent)">'+esc(t)+'</span>';}).join('')+'</div>';
+if(d&&d.forms&&d.forms.length)html+='<div style="font-size:12px;color:var(--sk-muted,var(--muted));margin:2px 0 6px">'+(en()?'Forms: ':'词形：')+d.forms.map(function(f){return esc(f.k+' '+f.v);}).join(' · ')+'</div>';
 if(g)html+='<div class="dp-zh">'+(en()?'Gloss in this post: ':'本文注释：')+esc(g)+'</div>';
 if(d&&d.zhSenses&&d.zhSenses.length){
 html+='<div>'+d.zhSenses.map(function(s){return '<div class="dp-def"><i>'+esc(s.pos||'')+'</i> '+esc(s.zh)+'</div>';}).join('')+'</div>';
