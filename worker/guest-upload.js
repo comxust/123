@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict15:' + q;
+      const ck = 'dict16:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -44,15 +44,10 @@ export default {
       const TAGS = '初中|高中|中考|高考|CET4|CET6|考研|IELTS|TOEFL|GMAT|GRE|SAT|专四|专八';
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
       function parseExam(plain) {
-        const re = new RegExp('(?:' + TAGS + ')(?:\\s*[|｜丨]\\s*(?:' + TAGS + '))+', 'g');
-        const m = plain.match(re);
-        if (!m) return [];
-        const set = [];
-        m[0].split(/[|｜丨]/).forEach(s => { s = s.trim(); if (s && set.indexOf(s) < 0) set.push(s); });
-        return set;
+        return TAGS.split('|').filter(t => plain.includes(t));
       }
       function parseForms(plain) {
-        const re = /(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)[：:]\s*([A-Za-z][A-Za-z' -]*)/g;
+        const re = /(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)[：:\s]*([a-zA-Z][a-zA-Z' -]*[a-zA-Z])/g;
         const out = []; const seen = {}; let m;
         while ((m = re.exec(plain))) { if (!seen[m[1]]) { seen[m[1]] = 1; out.push({ k: m[1], v: m[2].trim() }); } }
         return out.slice(0, 8);
@@ -90,15 +85,18 @@ export default {
         const uk = ukM ? ukM[1].trim() : '';
         const trans = [];
         const region = basicRegion(html);
+        const regionPlain = region.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
         (region.match(/<(?:li|p)[^>]*>[\s\S]*?<\/(?:li|p)>/g) || []).forEach(item => {
           let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').replace(/\s+/g, ' ').trim();
           if (!text || !hasCn(text) || NOISE.test(text)) return;
           if (/^[英美]\s*[\[\/]/.test(text)) return;
+          if (/(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)/.test(text) && !/[；;,，、]/.test(text)) return;
+          if (!text.replace(new RegExp('(?:' + TAGS + ')|[|｜丨\\[\\]\\s]', 'g'), '')) return;
           const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
           trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
         });
         if (!trans.length) throw new Error('ydw empty');
-        return { w: word, us, uk, exam: parseExam(plain), forms: parseForms(plain), notes: {}, trans, src: 'youdao' };
+        return { w: word, us, uk, exam: parseExam(regionPlain), forms: parseForms(regionPlain), notes: {}, trans, src: 'youdao' };
       }
       async function fromYoudaoJson(word) {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
