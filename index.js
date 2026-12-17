@@ -1394,3 +1394,26 @@ addEventListener('hashchange',function(){setTimeout(apply,0);});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#langBtn,[data-lang],.lang-btn,.lang-toggle'))setTimeout(apply,0);},true);
 apply();
 })();
+/* ========== 标题剥#自愈层：修复单#剥离残留的 ##/### 标题（追加式） ========== */
+(function(){
+function clean(s){return s.replace(/^#{1,6}\s+/,'');}
+function fixEl(el){
+for(var i=0;i<el.childNodes.length;i++){
+var n=el.childNodes[i];
+if(n.nodeType===3&&/^#{1,6}\s/.test(n.nodeValue.trim()))n.nodeValue=clean(n.nodeValue);
+}
+}
+function apply(){
+document.querySelectorAll('#view h1,#view h2,#view h3,#view a,#view .chip,#view button').forEach(function(el){
+if(el.closest('.post-body,pre,code'))return;
+fixEl(el);
+});
+var m=document.querySelector('meta[property="og:title"]');if(m)m.setAttribute('content',clean(m.getAttribute('content')||''));
+var t=document.querySelector('meta[name="twitter:title"]');if(t)t.setAttribute('content',clean(t.getAttribute('content')||''));
+if(/^#{1,6}\s/.test(document.title))document.title=clean(document.title);
+}
+var tick=false;
+new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;apply();});}).observe(document.body,{childList:true,subtree:true,characterData:true});
+addEventListener('hashchange',function(){setTimeout(apply,0);});
+apply();
+})();

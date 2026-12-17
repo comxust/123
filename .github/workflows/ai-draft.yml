@@ -58,7 +58,7 @@ jobs:
           for retry in 1 2 3; do
             echo "::notice::第 $retry 次尝试..."
             for M in $(printf '%s\n' $MODELS | awk '!seen[$0]++'); do
-              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「每日英语」的助手。今天是 \($d)。根据选题产出一篇 Markdown 文章，采用**逐段中英对照**格式：1. 先写一段英文正文（**难度对标考研英语/CET-6：题材偏学术、社科、经济、科技，使用长难句与考研核心词汇，严禁中式英语，不要编造数据**）。2. 紧接着写一段对应的中文翻译（信达雅，符合中文阅读习惯）。3. 循环上述 1-2 步，直到文章结束（总英文词数 400-600 词）。4. 最后附「核心词汇」列表：必须使用 Markdown 无序列表，每行以「- 」开头，格式为「- **英文单词或短语** — 中文释义」，一行一个词，禁止把多个词合并成一段。只输出文章本身，不要额外解释。", messages: [{role: "user", content: $p}]}')
+              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, system: "你是博客「每日英语」的助手。今天是 \($d)。根据选题产出一篇 Markdown 文章。严格遵守以下格式：0. 第一行必须是文章标题：单个 # 加一个空格加标题文字，严禁以 ## 或 ### 开头。1. 正文逐段中英对照：先一段英文（难度对标考研英语/CET-6：题材偏学术、社科、经济、科技，使用长难句与考研核心词汇，严禁中式英语，不要编造数据），紧接着一段对应中文翻译（信达雅、符合中文阅读习惯），段与段之间空行；循环直到结束，英文总词数 400-600。2. 除核心词汇外正文不得出现任何其它小标题（禁止 ## 引言、## 结语 之类）。3. 文末固定用一行二级标题「## 核心词汇」收尾小节开头：必须是这四个汉字，禁止 Core Vocabulary、Key Vocabulary 等英文或中英混排写法；其下为 Markdown 无序列表，每行以「- 」开头，格式「- **英文单词或短语** — 中文释义」，一行一词，共 8-12 词；所列单词必须在上文英文段落中原样出现过；释义简洁、不超过 12 字；破折号统一用 —。只输出文章本身，不要额外解释。", messages: [{role: "user", content: $p}]}')
               resp=$(curl -sS -X POST "$LLM_BASE/v1/messages" -H "content-type: application/json" -H "x-api-key: $LLM_KEY" -H "anthropic-version: 2023-06-01" -d "$body")
               text=$(printf '%s' "$resp" | jq -r '[.content[]? | select(.type=="text") | .text] | join("\n")')
               if [ -n "$text" ]; then
@@ -74,7 +74,7 @@ jobs:
           # 如果彻底失败，使用降级文本（保证 workflow 不标红）
           if [ "$SUCCESS" = "false" ]; then
             echo "::warning::所有模型均失败，使用降级文本"
-            FALLBACK="# 今日 AI 休息\n\n今日 API 服务不稳定，暂无新文章。请明天再来。\n\n> 系统自动降级"
+            FALLBACK=$(printf '# 今日 AI 休息\n\n今日 API 服务不稳定，暂无新文章。请明天再来。\n\n> 系统自动降级')
             { echo "text<<EOF_LLM"; echo "$FALLBACK"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
             echo "success=false" >> "$GITHUB_OUTPUT"
           else
@@ -87,7 +87,7 @@ jobs:
           TOPIC: ${{ steps.topic.outputs.value }}
           SUCCESS: ${{ steps.llm.outputs.success }}
         run: |
-          title=$(printf '%s\n' "$TEXT" | head -n 1 | sed 's/^# *//')
+          title=$(printf '%s\n' "$TEXT" | grep -m1 -v '^[[:space:]]*$' | sed -E 's/^#+[[:space:]]*//')
           if [ "$SUCCESS" = "true" ]; then
             BODY=$(printf '<!-- topic: %s -->\n\n%s' "$TOPIC" "$TEXT")
           else
