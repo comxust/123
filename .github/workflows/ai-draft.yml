@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LLM_BASE: 'https://open.bigmodel.cn/api/anthropic'
-      LLM_MODEL: 'glm-4.5-flash'
+      LLM_MODEL: 'glm-4.7-flash'
     steps:
       - uses: actions/checkout@v4
       - name: 确保标签存在
@@ -51,31 +51,53 @@ jobs:
           TOPIC: ${{ steps.topic.outputs.value }}
         run: |
           TODAY=$(date '+%Y年%m月%d日')
-          MODELS="${LLM_MODEL:-glm-4.5-flash} glm-4.7-flash"
+          MODELS="${LLM_MODEL:-glm-4.7-flash} glm-4.5-flash"
+          cat > /tmp/validate.py <<'PY'
+          import sys,re
+          t=sys.stdin.read()
+          errs=[]
+          lines=t.split("\n")
+          if not lines or not re.match(r"^# [^#]",lines[0]): errs.append("首行必须是单个#加空格标题")
+          heads=[l for l in lines if re.match(r"^#{2,6}\s",l)]
+          if heads!=["## 核心词汇"]: errs.append("除「## 核心词汇」外不得有其它小标题(含英文变体)")
+          vi=lines.index("## 核心词汇") if "## 核心词汇" in lines else len(lines)
+          vocab=[l for l in lines[vi+1:] if l.strip()]
+          if not (8<=len(vocab)<=12): errs.append("词汇列表须8-12行")
+          for l in vocab:
+              if not re.match(r"^- \*\*[^*]+\*\* — .{1,12}$",l): errs.append("列表行格式须 - **词** — 释义(≤12字)")
+          paras=[p for p in "\n".join(lines[1:vi]).split("\n\n") if p.strip()]
+          def zh(p): return len(re.findall(r"[\u4e00-\u9fff]",p))>len(re.findall(r"[A-Za-z]",p))
+          seq=[zh(p) for p in paras]
+          if len(paras)<10 or len(paras)>12 or len(paras)%2: errs.append("英文段须5-6个且英中成对")
+          elif seq[0::2]!=[False]*(len(paras)//2) or seq[1::2]!=[True]*(len(paras)//2): errs.append("必须英-中严格交替,禁止连续同语言段")
+          en="\n".join(p for p,f in zip(paras,seq) if not f).lower()
+          for l in vocab:
+              m=re.match(r"^- \*\*([^*]+)\*\*",l)
+              if m and m.group(1).lower() not in en: errs.append("词汇未在英文段原样出现: "+m.group(1))
+          print("OK" if not errs else "; ".join(errs))
+          PY
           SUCCESS=false
-          
-          # 最多重试 3 次
+          FEEDBACK=""
           for retry in 1 2 3; do
             echo "::notice::第 $retry 次尝试..."
             for M in $(printf '%s\n' $MODELS | awk '!seen[$0]++'); do
-              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" '{model: $m, max_tokens: 8192, temperature: 0.4, system: "你是博客「每日英语」的考研英语阅读助手。今天是 \($d)。根据给定选题产出一篇议论文风格的 Markdown 文章，紧扣选题、自选具体切入点，严格遵守：0. 第一行是标题：单个 # 加一个空格加中文标题（可含英文专有名词），12-28 字，严禁 ## 或 ### 开头。1. 正文为 5-6 个英文段落，每段 3-4 句、80-100 词（总 400-600 词），每段后紧跟一段信息对等的中文翻译，段间空行，形成英-中-英-中严格交替；严禁连续两个英文段或两个中文段。2. 英文难度对标考研英语一/二与 CET-6：题材学术/社科/经济/科技，每段至少一个长难句（从句、非谓语、插入语或倒装），优先自然融入考研大纲核心词与熟词僻义；严禁中式英语、简单句堆砌。3. 论证结构：首段直切现象或论点，中段展开论证并至少呈现一次对立视角，末段给出权衡或展望；不写问候、自我介绍、时效新闻或总结套话。4. 不编造数据、研究、机构报告或人名引言；观点用 some scholars argue / arguably 等表述。5. 中文翻译信达雅、符合中文语序，不逐字死译、不增删观点；专有名词首现给中文译名。6. 除文末核心词汇外不得有任何小标题；正文不使用加粗、引用块、表格、代码块、分隔线。7. 文末以一行二级标题「## 核心词汇」开头（必须这四个汉字，禁止英文或混排），其下无序列表每行「- **英文单词或短语** — 中文释义」，共 8-12 行，一词一行；所列词必须在英文段中原样出现，优先考研高频词与熟词僻义；释义为该词在本文语境中的含义、不超过 12 字；破折号统一用 —。只输出文章本身，不要代码围栏或任何额外解释。", messages: [{role: "user", content: $p}]}')
+              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" --arg f "$FEEDBACK" '{model: $m, max_tokens: 8192, temperature: 0.4, system: "你是博客「每日英语」的考研英语阅读助手。今天是 \($d)。根据给定选题产出一篇议论文风格的 Markdown 文章，紧扣选题、自选具体切入点，严格遵守：0. 第一行是标题：单个 # 加一个空格加中文标题（可含英文专有名词），12-28 字，严禁 ## 或 ### 开头。1. 正文为 5-6 个英文段落，每段 3-4 句、80-100 词（总 400-600 词），每段后紧跟一段信息对等的中文翻译，段间空行，形成英-中-英-中严格交替；严禁连续两个英文段或两个中文段。2. 英文难度对标考研英语一/二与 CET-6：题材学术/社科/经济/科技，每段至少一个长难句（从句、非谓语、插入语或倒装），优先自然融入考研大纲核心词与熟词僻义；严禁中式英语、简单句堆砌。3. 论证结构：首段直切现象或论点，中段展开论证并至少呈现一次对立视角，末段给出权衡或展望；不写问候、自我介绍、时效新闻或总结套话。4. 不编造数据、研究、机构报告或人名引言；观点用 some scholars argue / arguably 等表述。5. 中文翻译信达雅、符合中文语序，不逐字死译、不增删观点；专有名词首现给中文译名。6. 除文末核心词汇外不得有任何小标题；正文不使用加粗、引用块、表格、代码块、分隔线。7. 文末以一行二级标题「## 核心词汇」开头（必须这四个汉字，禁止英文或混排），其下无序列表每行「- **英文单词或短语** — 中文释义」，共 8-12 行，一词一行；所列词必须在英文段中原样出现，优先考研高频词与熟词僻义；释义为该词在本文语境中的含义、不超过 12 字；破折号统一用 —。只输出文章本身，不要代码围栏或任何额外解释。", messages: [{role: "user", content: ($p + (if $f == "" then "" else "\n\n上次输出违反以下约束：" + $f + "。请修正后重新输出全文。" end))}]}')
               resp=$(curl -sS -X POST "$LLM_BASE/v1/messages" -H "content-type: application/json" -H "x-api-key: $LLM_KEY" -H "anthropic-version: 2023-06-01" -d "$body")
               text=$(printf '%s' "$resp" | jq -r '[.content[]? | select(.type=="text") | .text] | join("\n")')
-              if [ -n "$text" ]; then
+              if [ -z "$text" ]; then echo "::warning::模型 $M 空响应"; continue; fi
+              verdict=$(printf '%s' "$text" | python3 /tmp/validate.py)
+              if [ "$verdict" = "OK" ]; then
                 { echo "text<<EOF_LLM"; echo "$text"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
-                SUCCESS=true
-                break 2 # 跳出所有循环
+                SUCCESS=true; break 2
               fi
-              echo "::warning::模型 $M 失败: $(printf '%s' "$resp" | head -c 200)"
+              echo "::warning::模型 $M 校验未过: $verdict"
+              FEEDBACK="$verdict"
             done
-            sleep 5 # 重试前等 5 秒
+            sleep 5
           done
-
-          # 如果彻底失败，使用降级文本（保证 workflow 不标红）
           if [ "$SUCCESS" = "false" ]; then
-            echo "::warning::所有模型均失败，使用降级文本"
-            FALLBACK=$(printf '# 今日 AI 休息\n\n今日 API 服务不稳定，暂无新文章。请明天再来。\n\n> 系统自动降级')
-            { echo "text<<EOF_LLM"; echo "$FALLBACK"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
+            echo "::warning::三轮校验均未过，发布最后一次输出（无人值守保底）"
+            { echo "text<<EOF_LLM"; echo "$text"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
             echo "success=false" >> "$GITHUB_OUTPUT"
           else
             echo "success=true" >> "$GITHUB_OUTPUT"
