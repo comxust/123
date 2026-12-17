@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict16:' + q;
+      const ck = 'dict17:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -96,7 +96,7 @@ export default {
           trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
         });
         if (!trans.length) throw new Error('ydw empty');
-        return { w: word, us, uk, exam: parseExam(regionPlain), forms: parseForms(regionPlain), notes: {}, trans, src: 'youdao' };
+        return { w: word, us, uk, exam: parseExam(plain), forms: parseForms(regionPlain), notes: {}, trans, src: 'youdao' };
       }
       async function fromYoudaoJson(word) {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
