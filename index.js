@@ -1354,3 +1354,43 @@ st.textContent='.post-wrap--toc{display:grid;grid-template-columns:190px minmax(
 document.head.appendChild(st);
 fix();
 })();
+/* ========== EN 补译覆盖层：英文模式 UI 残留中文（追加式，整段删除即回退） ========== */
+(function(){
+var ZH2EN={'历史':'History','永久链接':'Permalink','朗读':'Read aloud','重置':'Reset','隐藏中文':'Hide Chinese','显示中文':'Show Chinese','输入':'Write','预览':'Preview','登录后可发表评论':'Sign in to comment','使用 GitHub 登录':'Sign in with GitHub'};
+var EN2ZH={};Object.keys(ZH2EN).forEach(function(k){EN2ZH[ZH2EN[k]]=k;});
+var LAY_ZH={'标准':'Standard','紧凑':'Compact','宽松':'Wide'};
+var LAY_EN={};Object.keys(LAY_ZH).forEach(function(k){LAY_EN[LAY_ZH[k]]=k;});
+function lang(){return (typeof getLang==='function')?getLang():((typeof lsGet==='function'&&lsGet('lang'))||'zh');}
+function swapEl(el,en){
+for(var i=0;i<el.childNodes.length;i++){
+var n=el.childNodes[i];if(n.nodeType!==3)continue;
+var t=n.nodeValue.trim();if(!t)continue;var m;
+if(en){
+if(ZH2EN[t]){n.nodeValue=n.nodeValue.replace(t,ZH2EN[t]);continue;}
+if((m=t.match(/^(\d+)\s*条评论$/))){n.nodeValue=n.nodeValue.replace(t,m[1]+(m[1]==='1'?' comment':' comments'));continue;}
+if((m=t.match(/^排版·(.+)$/))){n.nodeValue=n.nodeValue.replace(t,'Layout·'+(LAY_ZH[m[1]]||m[1]));continue;}
+}else{
+if(EN2ZH[t]){n.nodeValue=n.nodeValue.replace(t,EN2ZH[t]);continue;}
+if((m=t.match(/^(\d+)\s*comments?$/))){n.nodeValue=n.nodeValue.replace(t,m[1]+' 条评论');continue;}
+if((m=t.match(/^Layout·(.+)$/))){n.nodeValue=n.nodeValue.replace(t,'排版·'+(LAY_EN[m[1]]||m[1]));continue;}
+}
+}
+if(el.tagName==='TEXTAREA'){
+var p=el.getAttribute('placeholder')||'';
+if(en&&ZH2EN[p])el.setAttribute('placeholder',ZH2EN[p]);
+if(!en&&EN2ZH[p])el.setAttribute('placeholder',EN2ZH[p]);
+}
+}
+function apply(){
+var en=lang()==='en';
+document.querySelectorAll('header,nav,.post-tools,.toolbar,#comments,.comments,.comment-box,.comments-panel').forEach(function(r){
+r.querySelectorAll('a,button,span,div,h2,h3,label,textarea').forEach(function(el){swapEl(el,en);});
+});
+document.querySelectorAll('button,textarea').forEach(function(el){swapEl(el,en);});
+}
+var tick=false;
+new MutationObserver(function(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;apply();});}).observe(document.body,{childList:true,subtree:true,characterData:true});
+addEventListener('hashchange',function(){setTimeout(apply,0);});
+document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#langBtn,[data-lang],.lang-btn,.lang-toggle'))setTimeout(apply,0);},true);
+apply();
+})();
