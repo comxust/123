@@ -908,7 +908,7 @@ if(mm)return mm[1].trim();
 return '';
 }
 /* -- 词典缓存与查询 -- */
-function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===10&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
+function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===11&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
 function dictStore(w,d){
 lsSet(DKEY+w,JSON.stringify({t:Date.now(),d:d}));
 try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(DKEY)===0)ks.push(k);}
@@ -1001,7 +1001,7 @@ var idxs=[bi];ms.forEach(function(_,i){if(i!==bi&&idxs.length<3)idxs.push(i);});
 for(var k=0;k<idxs.length;k++){var t=await mtZh(ms[idxs[k]].def);if(t)zhSenses.push({pos:ms[idxs[k]].pos,zh:t});}
 src='mt';
 }
-var out={v:10,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
+var out={v:11,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
 dictStore(w,out);return out;
 }
 /* -- 释义弹卡 -- */
@@ -1043,7 +1043,7 @@ var html='';
 var phTxt=d?(d.ph||((d.us||d.uk)?'/'+(d.us||d.uk)+'/':'')):'';
 if(phTxt)html+='<div class="dp-ph">'+esc(phTxt)+'</div>';
 if(d&&d.exam&&d.exam.length)html+='<div style="margin:4px 0">'+d.exam.map(function(t){return '<span style="display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border-radius:999px;font-size:11px;border:1px solid var(--accent);color:var(--accent)">'+esc(t)+'</span>';}).join('')+'</div>';
-if(d&&d.forms&&d.forms.length)html+='<div style="font-size:12px;color:var(--sk-muted,var(--muted));margin:2px 0 6px">'+(en()?'Forms: ':'词形：')+d.forms.map(function(f){return esc(f.k+' '+f.v);}).join(' · ')+'</div>';
+if(d&&d.forms&&d.forms.length)html+='<div style="font-size:12px;color:var(--sk-muted,var(--muted));margin:2px 0 6px">词形：'+d.forms.map(function(f){return esc(f.k+' '+f.v);}).join(' · ')+'</div>';
 if(g)html+='<div class="dp-zh">'+(en()?'Gloss in this post: ':'本文注释：')+esc(g)+'</div>';
 if(d&&d.zhSenses&&d.zhSenses.length){
 html+='<div>'+d.zhSenses.map(function(s){return '<div class="dp-def"><i>'+esc(s.pos||'')+'</i> '+esc(s.zh)+'</div>';}).join('')+'</div>';

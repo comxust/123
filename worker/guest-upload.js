@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict17:' + q;
+      const ck = 'dict18:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -41,11 +41,7 @@ export default {
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
       const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
       const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词根|词形变化|派生词|习惯用语|常用例句|以上来源于|WordNet|网络释义|双语词典)/i;
-      const TAGS = '初中|高中|中考|高考|CET4|CET6|考研|IELTS|TOEFL|GMAT|GRE|SAT|专四|专八';
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
-      function parseExam(plain) {
-        return TAGS.split('|').filter(t => plain.includes(t));
-      }
       function parseForms(plain) {
         const re = /(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)[：:\s]*([a-zA-Z][a-zA-Z' -]*[a-zA-Z])/g;
         const out = []; const seen = {}; let m;
@@ -91,12 +87,11 @@ export default {
           if (!text || !hasCn(text) || NOISE.test(text)) return;
           if (/^[英美]\s*[\[\/]/.test(text)) return;
           if (/(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)/.test(text) && !/[；;,，、]/.test(text)) return;
-          if (!text.replace(new RegExp('(?:' + TAGS + ')|[|｜丨\\[\\]\\s]', 'g'), '')) return;
           const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
           trans.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: text });
         });
         if (!trans.length) throw new Error('ydw empty');
-        return { w: word, us, uk, exam: parseExam(plain), forms: parseForms(regionPlain), notes: {}, trans, src: 'youdao' };
+        return { w: word, us, uk, exam: [], forms: parseForms(regionPlain), notes: {}, trans, src: 'youdao' };
       }
       async function fromYoudaoJson(word) {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
