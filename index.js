@@ -1394,7 +1394,7 @@ apply();
 (function(){
 function isEn(){return typeof getLang==='function'&&getLang()==='en';}
 var st=document.createElement('style');
-st.textContent='.post-wrap--toc{display:block!important}.post-wrap--toc .toc{display:none!important}.post-wrap--toc .post-main{max-width:820px;margin:0 auto}'+
+st.textContent='.post-wrap--toc{display:block!important}.post-wrap--toc .toc{display:none!important}.post-main{max-width:820px;margin:0 auto}'+
 '#tocFab{position:fixed;left:18px;bottom:18px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.18)}'+
 '#tocMask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:65;opacity:0;pointer-events:none;transition:opacity .2s}'+
 '#tocMask.open{opacity:1;pointer-events:auto}'+
