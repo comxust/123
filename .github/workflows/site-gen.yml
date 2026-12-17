@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+  # 👇 新增：监听 ai-draft 跑完的事件，突破机器人 token 限制
+  workflow_run:
+    workflows: ["ai-draft"]
+    types:
+      - completed
 
 permissions:
   contents: write
@@ -19,6 +24,7 @@ concurrency:
 
 jobs:
   generate:
+    # 原有的防 push 死循环逻辑保留，完全兼容 workflow_run
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     steps:
