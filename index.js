@@ -25,7 +25,7 @@ return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" d
 '<p class="excerpt">'+(ex?esc(ex)+'…':'')+'</p>'+
 '<div class="meta"><time>'+fmtDate(p.created_at)+'</time><span>💬 '+(p.gc!=null?p.gc:p.comments)+'</span><span>'+(p.readmin!=null?p.readmin:readMin(p.body||''))+' '+t('min')+'</span>'+(st?'<span class="stage">'+st.emoji+' '+st.name+'</span>':'')+((isGuest(p)||penOf(p))?'<span class="stage guest">'+esc(penOf(p)||t('guestDefault'))+'</span>':'')+'</div>'+
 (tags?'<div class="chips">'+tags+'</div>':'')+'</article>';}
-window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return pubOk(p);}):[];};
+window.getPublishedPosts=function(){return CACHE.posts?CACHE.posts.filter(function(p){return pubOk(p);}).map(function(p){return Object.assign({},p,{title:(p.title||'').replace(/^#+\s*/,'')});}):[];};
 function commentFallback(box,msg){box.innerHTML='<div class="comment-fallback">'+esc(msg)+
 ' <a href="https://github.com/'+COMMENT_REPO+'/issues" target="_blank" rel="noopener">'+t('signIn')+' →</a></div>';}
 function mountGiscus(title, number){
