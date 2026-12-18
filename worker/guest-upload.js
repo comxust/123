@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict19:' + q;
+      const ck = 'dict20:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -129,12 +129,23 @@ export default {
         if (!trans.length || !hasCn(trans[0].zh)) throw new Error('bing empty');
         return { w: word, us, uk, exam: [], forms: [], notes: {}, trans, src: 'bing' };
       }
+      async function phoneFromJson(word) {
+        const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
+        if (!r.ok) throw new Error('ydj ' + r.status);
+        const j = await r.json();
+        const w0 = ((j.ec && j.ec.word) || (j.simple && j.simple.word) || [])[0] || {};
+        return {
+          us: w0.usphone || '', uk: w0.ukphone || '',
+          exam: ((j.ec && j.ec.exam_type) || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean),
+          forms: (w0.wfs || []).map(w => ({ k: w.name || '', v: w.value || '' })).filter(f => f.k && f.v)
+        };
+      }
       async function lookup(word) {
         let o = null, e = '';
         try { o = await fromYoudaoWeb(word); } catch (x) { e += x.message + ';'; }
         if (o && (!o.us || !o.uk)) {
           try {
-            const j = await fromYoudaoJson(word);
+            const j = await phoneFromJson(word);
             if (!o.us) o.us = j.us;
             if (!o.uk) o.uk = j.uk;
             if (!o.exam.length && j.exam.length) o.exam = j.exam;
