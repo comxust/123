@@ -908,7 +908,8 @@ if(mm)return mm[1].trim();
 return '';
 }
 /* -- 词典缓存与查询 -- */
-function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===12&&Date.now()-b.t<30*864e5)return b.d;}catch(e){}return null;}
+window.phOf=function(d){if(!d)return '';if(d.us||d.uk)return (d.uk?'英 /'+d.uk+'/':'')+(d.uk&&d.us?'　':'')+(d.us?'美 /'+d.us+'/':'');return d.ph||'';};
+function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===13&&Date.now()-b.t<(phOf(b.d)?30*864e5:864e5))return b.d;}catch(e){}return null;}
 function dictStore(w,d){
 lsSet(DKEY+w,JSON.stringify({t:Date.now(),d:d}));
 try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(DKEY)===0)ks.push(k);}
@@ -1001,7 +1002,7 @@ var idxs=[bi];ms.forEach(function(_,i){if(i!==bi&&idxs.length<3)idxs.push(i);});
 for(var k=0;k<idxs.length;k++){var t=await mtZh(ms[idxs[k]].def);if(t)zhSenses.push({pos:ms[idxs[k]].pos,zh:t});}
 src='mt';
 }
-var out={v:12,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],forms:yd?yd.forms:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
+var out={v:13,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],forms:yd?yd.forms:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
 dictStore(w,out);return out;
 }
 /* -- 释义弹卡 -- */
@@ -1018,7 +1019,7 @@ function toggleVoc(w){
 var lw=w.toLowerCase(),a=vocList(),i=a.findIndex(function(x){return x.w===lw;});
 if(i>=0){a.splice(i,1);vocSave(a);toast(en()?'Removed':'已移出生词本');return;}
 var d=(pop&&pop.__d)||dictCache(w)||{};
-a.unshift({w:lw,ph:d.ph||(d.us?'/'+d.us+'/':''),zh:glossOf(w)||((d.zhSenses&&d.zhSenses[0]&&d.zhSenses[0].zh)||''),senses:(d.zhSenses||[]).map(function(s){return {pos:s.pos||'',zh:s.zh};}),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
+a.unshift({w:lw,ph:phOf(d),zh:glossOf(w)||((d.zhSenses&&d.zhSenses[0]&&d.zhSenses[0].zh)||''),senses:(d.zhSenses||[]).map(function(s){return {pos:s.pos||'',zh:s.zh};}),def:(d.ms&&d.ms[0]&&d.ms[0].def)||'',ex:(d.ms&&d.ms[0]&&d.ms[0].ex)||'',at:Date.now()});
 vocSave(a);toast(en()?'Added to book':'已加入生词本');
 }
 async function openDict(w,anchor){
@@ -1040,7 +1041,7 @@ if(!pop||popWord!==w)return;
 pop.__d=d;
 if(d&&d.audio)pop.dataset.audio=d.audio;
 var html='';
-var phTxt=d?(d.ph||((d.us||d.uk)?'/'+(d.us||d.uk)+'/':'')):'';
+var phTxt=phOf(d);
 if(phTxt)html+='<div class="dp-ph">'+esc(phTxt)+'</div>';
 if(d&&d.exam&&d.exam.length)html+='<div style="margin:4px 0">'+d.exam.map(function(t){return '<span style="display:inline-block;margin:0 4px 4px 0;padding:1px 8px;border-radius:999px;font-size:11px;border:1px solid var(--accent);color:var(--accent)">'+esc(t)+'</span>';}).join('')+'</div>';
 if(d&&d.forms&&d.forms.length)html+='<div style="font-size:12px;color:var(--sk-muted,var(--muted));margin:2px 0 6px">词形：'+d.forms.map(function(f){return esc(f.k+' '+f.v);}).join(' · ')+'</div>';
@@ -1135,9 +1136,9 @@ if(!d||!d.zhSenses||!d.zhSenses.length)return;
 var sn=d.zhSenses.map(function(s){return {pos:s.pos||'',zh:s.zh};});
 var same=x.senses&&x.senses.length===sn.length&&x.senses[0]&&x.senses[0].zh===sn[0].zh;
 if(same)return;
-x.senses=sn;x.zh=sn[0].zh;if(!x.ph&&d.ph)x.ph=d.ph;
+x.senses=sn;x.zh=sn[0].zh;if(!x.ph)x.ph=phOf(d);
 var arr=vocAll();var it=arr.find(function(v){return v.w===x.w;});
-if(it){it.senses=sn;it.zh=sn[0].zh;if(!it.ph&&d.ph)it.ph=d.ph;lsSet('vocab',JSON.stringify(arr));}
+if(it){it.senses=sn;it.zh=sn[0].zh;if(!it.ph)it.ph=phOf(d);lsSet('vocab',JSON.stringify(arr));}
 renderSrsAns(x);
 }catch(e){}
 })();
@@ -1245,9 +1246,9 @@ if(!d||!d.zhSenses||!d.zhSenses.length)return;
 var sn=d.zhSenses.map(function(st){return {pos:st.pos||'',zh:st.zh};});
 var same=x.senses&&x.senses.length===sn.length&&x.senses[0]&&x.senses[0].zh===sn[0].zh;
 if(same)return;
-x.senses=sn;x.zh=sn[0].zh;if(!x.ph&&d.ph)x.ph=d.ph;
+x.senses=sn;x.zh=sn[0].zh;if(!x.ph)x.ph=phOf(d);
 var arr=vocAll();var it=arr.find(function(v){return v.w===x.w;});
-if(it){it.senses=sn;it.zh=sn[0].zh;if(!it.ph&&d.ph)it.ph=d.ph;lsSet('vocab',JSON.stringify(arr));}
+if(it){it.senses=sn;it.zh=sn[0].zh;if(!it.ph)it.ph=phOf(d);lsSet('vocab',JSON.stringify(arr));}
 var ans=document.getElementById('pracAns');if(ans&&!ans.hidden)renderSrsAns(x);
 }catch(e){}
 })();

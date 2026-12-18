@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict18:' + q;
+      const ck = 'dict19:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -132,6 +132,15 @@ export default {
       async function lookup(word) {
         let o = null, e = '';
         try { o = await fromYoudaoWeb(word); } catch (x) { e += x.message + ';'; }
+        if (o && (!o.us || !o.uk)) {
+          try {
+            const j = await fromYoudaoJson(word);
+            if (!o.us) o.us = j.us;
+            if (!o.uk) o.uk = j.uk;
+            if (!o.exam.length && j.exam.length) o.exam = j.exam;
+            if (!o.forms.length && j.forms.length) o.forms = j.forms;
+          } catch (x) { e += x.message + ';'; }
+        }
         if (!o) { try { o = await fromYoudaoJson(word); } catch (x) { e += x.message + ';'; } }
         if (!o) { try { o = await fromBing(word); } catch (x) { e += x.message; } }
         return { o, e };
@@ -148,7 +157,7 @@ export default {
       }
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
       out.w = q;
-      if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: 30 * 86400 });
+      if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: (out.us || out.uk) ? 30 * 86400 : 86400 });
       return json(out, 200, cors);
     }
     if (request.method === 'POST' && url.pathname === '/ai') {
