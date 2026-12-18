@@ -18,7 +18,8 @@ function emptyHTML(msg){return '<div class="empty"><svg viewBox="0 0 64 64" widt
 '<rect x="14" y="14" width="36" height="36" rx="6" fill="none" stroke="currentColor" stroke-width="3"/>'+
 '<text x="32" y="41" text-anchor="middle" font-size="20" fill="currentColor">英</text></svg><p>'+esc(msg)+'</p></div>';}
 function cardHTML(p,big,wide){const st=stageOf(p);const tags=tagsOf(p).map(t=>'<a class="chip" href="#/tag/'+encodeURIComponent(t)+'">'+esc(t)+'</a>').join('');
-const ex=p.body?excerptOf(p.body):(p.sum||'');
+let ex=p.body?excerptOf(p.body):(p.sum||'');
+if(ex){ex=ex.replace(/^[\s#]+/,'');const tt=(p.title||'').replace(/^#+\s*/,'').trim();if(tt&&ex.indexOf(tt)===0)ex=ex.slice(tt.length).replace(/^[\s#：:，,。.\-—–]+/,'');}
 return '<article class="card'+(big?' card--big':'')+(wide?' card--wide':'')+'" data-number="'+p.number+'" data-title="'+esc(p.title)+'">'+
 '<button class="fav-star" data-fav="'+p.number+'" aria-label="收藏">☆</button>'+
 '<h2><a href="#/post/'+p.number+'">'+esc(p.title)+'</a></h2>'+
