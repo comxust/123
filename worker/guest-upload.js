@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict20:' + q;
+      const ck = 'dict21:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -97,8 +97,17 @@ export default {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
         if (!r.ok) throw new Error('ydj ' + r.status);
         const j = await r.json();
-        const ec = (j.ec && j.ec.word) || (j.simple && j.simple.word) || {};
-        const trs = (ec.trs || []).map(t => ({ pos: t.pos || '', zh: t.tran || '' })).filter(t => t.zh);
+        const w0 = ((j.ec && j.ec.word) || (j.simple && j.simple.word) || [])[0] || {};
+        const trs = [];
+        (w0.trs || []).forEach(t => {
+          (t.tr || []).forEach(x => {
+            ((x.l && x.l.i) || []).forEach(s => {
+              const pm = String(s).match(/^([a-zA-Z]+\.)\s*(.*)$/);
+              const zh = (pm ? pm[2] : String(s)).trim();
+              if (zh && hasCn(zh)) trs.push({ pos: pm ? pm[1] : '', zh });
+            });
+          });
+        });
         if (!trs.length) throw new Error('ydj empty');
         const groups = []; const idx = {};
         for (const t of trs) {
@@ -106,7 +115,7 @@ export default {
           if (idx[k] === undefined) { idx[k] = groups.length; groups.push({ pos: k, zh: t.zh }); }
           else groups[idx[k]].zh += '，' + t.zh;
         }
-        return { w: word, us: ec.usphone || '', uk: ec.ukphone || '', exam: (ec.exam_type || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), forms: (ec.wfs || []).map(w => ({ k: w.name || '', v: w.value || '' })).filter(f => f.k && f.v), notes: {}, trans: groups, src: 'youdao' };
+        return { w: word, us: w0.usphone || '', uk: w0.ukphone || '', exam: ((j.ec && j.ec.exam_type) || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), forms: (w0.wfs || []).map(w => ({ k: w.name || '', v: w.value || '' })).filter(f => f.k && f.v), notes: {}, trans: groups, src: 'youdao' };
       }
       async function fromBing(word) {
         const r = await fetch('https://cn.bing.com/dict/search?q=' + encodeURIComponent(word), { headers: UA, redirect: 'follow' });
@@ -122,11 +131,11 @@ export default {
         let body = desc.replace(/^.*?(?:英|美)\[[^\]]*\]，/, '');
         body = body.split('；网络释义')[0].split('网络释义')[0];
         const segs = body.split(/(?=(?:n|v|adj|adv|prep|conj|pron|num|art|int|aux)\.\s)/).map(s => s.trim()).filter(s => s && hasCn(s) && !NOISE.test(s));
-        const trans = (segs.length ? segs : [body]).map(s => {
+        const trans = segs.map(s => {
           const pm = s.match(/^([a-zA-Z]+\.)\s*(.*)$/);
           return pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: s };
-        });
-        if (!trans.length || !hasCn(trans[0].zh)) throw new Error('bing empty');
+        }).filter(t => t.pos && t.zh && t.zh.replace(/[^\u4e00-\u9fff]/g, '').length >= 2);
+        if (!trans.length) throw new Error('bing empty');
         return { w: word, us, uk, exam: [], forms: [], notes: {}, trans, src: 'bing' };
       }
       async function phoneFromJson(word) {
@@ -156,15 +165,20 @@ export default {
         if (!o) { try { o = await fromBing(word); } catch (x) { e += x.message; } }
         return { o, e };
       }
+      function poor(o) {
+        if (!o || !o.trans || !o.trans.length) return true;
+        return o.trans.map(t => t.zh).join('').replace(/[^\u4e00-\u9fff]/g, '').length < 4;
+      }
       const first = await lookup(q);
-      let out = first.o;
+      let out = poor(first.o) ? null : first.o;
       let err = first.e;
       if (!out) {
         for (const c of lemmaCandidates(q)) {
           const r = await lookup(c);
-          if (r.o) { out = Object.assign({}, r.o, { w: q }); break; }
+          if (r.o && !poor(r.o)) { out = Object.assign({}, r.o, { w: q }); break; }
           err += r.e;
         }
+        if (!out && first.o) out = first.o;
       }
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
       out.w = q;
