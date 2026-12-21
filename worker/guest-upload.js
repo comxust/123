@@ -29,9 +29,10 @@ export default {
       return json({ views: v }, 200, cors);
     }
     if (request.method === 'GET' && url.pathname === '/dict') {
-      const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
+      const raw = (url.searchParams.get('q') || '').replace(/[^A-Za-z' -]/g, '').trim();
+      const q = raw.toLowerCase();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict30:' + q;
+      const ck = 'dict31:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -67,6 +68,12 @@ export default {
             trs.push(pm ? { pos: pm[1], zh: pm[2] } : { pos: '', zh: str });
           }
         })));
+        if (!trs.length) {
+          const wt = (j.web_trans && j.web_trans['web-translation']) || [];
+          const same = wt.find(e => e && e['@same'] === 'true') || wt[0];
+          const val = same && same.trans && same.trans[0] && same.trans[0].value;
+          if (val && hasCn(val)) trs.push({ pos: '', zh: String(val).trim() });
+        }
         if (!trs.length) throw new Error('yd empty');
         const groups = []; const idx = {};
         for (const t of trs) {
@@ -83,12 +90,6 @@ export default {
         };
       }
       async function fromMt(word) {
-        if (word.indexOf('-') > 0) {
-          const head = word.split('-').pop();
-          if (head && head.length > 2) {
-            try { const h = await fromYoudao(head); return Object.assign({}, h, { w: word, us: '', uk: '', exam: [], forms: [] }); } catch (x) {}
-          }
-        }
         let zh = '';
         try {
           const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(word), { headers: UA });
@@ -108,7 +109,7 @@ export default {
         try { return await fromMt(word); } catch (x) {}
         return null;
       }
-      let out = await lookup(q);
+      let out = await lookup(raw || q);
       if (!out) {
         for (const c of lemmaCandidates(q)) {
           const r = await lookup(c);
