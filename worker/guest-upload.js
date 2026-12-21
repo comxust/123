@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict22:' + q;
+      const ck = 'dict23:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -99,7 +99,9 @@ export default {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
         if (!r.ok) throw new Error('ydj ' + r.status);
         const j = await r.json();
-        const w0 = ((j.ec && j.ec.word) || (j.simple && j.simple.word) || [])[0] || {};
+        const e0 = ((j.ec && j.ec.word) || [])[0] || {};
+        const s0 = ((j.simple && j.simple.word) || [])[0] || {};
+        const w0 = e0.usphone ? e0 : (s0.usphone ? s0 : e0);
         const trs = [];
         (w0.trs || []).forEach(t => {
           (t.tr || []).forEach(x => {
@@ -123,7 +125,7 @@ export default {
           if (idx[k] === undefined) { idx[k] = groups.length; groups.push({ pos: k, zh: t.zh }); }
           else groups[idx[k]].zh += '，' + t.zh;
         }
-        return { w: word, us: w0.usphone || '', uk: w0.ukphone || '', exam: ((j.ec && j.ec.exam_type) || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), forms: (w0.wfs || []).map(w => ({ k: w.name || '', v: w.value || '' })).filter(f => f.k && f.v), notes: {}, trans: groups, src: 'youdao' };
+        return { w: word, us: e0.usphone || s0.usphone || '', uk: e0.ukphone || s0.ukphone || '', exam: ((j.ec && j.ec.exam_type) || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean), forms: (w0.wfs || []).map(w => ({ k: w.name || '', v: w.value || '' })).filter(f => f.k && f.v), notes: {}, trans: groups, src: 'youdao' };
       }
       async function fromBing(word) {
         const r = await fetch('https://cn.bing.com/dict/search?q=' + encodeURIComponent(word), { headers: UA, redirect: 'follow' });
@@ -150,12 +152,22 @@ export default {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
         if (!r.ok) throw new Error('ydj ' + r.status);
         const j = await r.json();
-        const w0 = ((j.ec && j.ec.word) || (j.simple && j.simple.word) || [])[0] || {};
+        const e0 = ((j.ec && j.ec.word) || [])[0] || {};
+        const s0 = ((j.simple && j.simple.word) || [])[0] || {};
+        const w0 = e0.usphone ? e0 : (s0.usphone ? s0 : e0);
         return {
-          us: w0.usphone || '', uk: w0.ukphone || '',
+          us: e0.usphone || s0.usphone || '', uk: e0.ukphone || s0.ukphone || '',
           exam: ((j.ec && j.ec.exam_type) || j.exam_type || []).map(e => (typeof e === 'string' ? e : (e.zh || e.en || ''))).filter(Boolean),
           forms: (w0.wfs || []).map(w => ({ k: w.name || '', v: w.value || '' })).filter(f => f.k && f.v)
         };
+      }
+      async function fromMt(word) {
+        const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(word), { headers: UA });
+        if (!r.ok) throw new Error('mt ' + r.status);
+        const j = await r.json();
+        const zh = ((j && j[0]) || []).map(x => (x && x[0]) || '').join('').trim();
+        if (!zh || !hasCn(zh) || zh.length > 40) throw new Error('mt empty');
+        return { w: word, us: '', uk: '', exam: [], forms: [], notes: {}, trans: [{ pos: '', zh }], src: 'mt' };
       }
       async function lookup(word) {
         let o = null, e = '';
@@ -171,6 +183,7 @@ export default {
         }
         if (!o) { try { o = await fromYoudaoJson(word); } catch (x) { e += x.message + ';'; } }
         if (!o) { try { o = await fromBing(word); } catch (x) { e += x.message; } }
+        if (!o) { try { o = await fromMt(word); } catch (x) { e += x.message; } }
         return { o, e };
       }
       function poor(o) {
