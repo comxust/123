@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict23:' + q;
+      const ck = 'dict24:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -162,10 +162,26 @@ export default {
         };
       }
       async function fromMt(word) {
-        const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(word), { headers: UA });
-        if (!r.ok) throw new Error('mt ' + r.status);
-        const j = await r.json();
-        const zh = ((j && j[0]) || []).map(x => (x && x[0]) || '').join('').trim();
+        if (word.indexOf('-') > 0) {
+          const head = word.split('-').pop();
+          if (head && head.length > 2) {
+            try {
+              const h = await fromYoudaoJson(head);
+              if (h.trans && h.trans.length) return { w: word, us: '', uk: '', exam: [], forms: [], notes: {}, trans: h.trans, src: 'youdao' };
+            } catch (x) {}
+          }
+        }
+        let zh = '';
+        try {
+          const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(word), { headers: UA });
+          if (r.ok) { const j = await r.json(); zh = ((j && j[0]) || []).map(x => (x && x[0]) || '').join('').trim(); }
+        } catch (x) {}
+        if (!zh || !hasCn(zh)) {
+          try {
+            const r2 = await fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(word) + '&langpair=en|zh-CN', { headers: UA });
+            if (r2.ok) { const j2 = await r2.json(); zh = String((j2 && j2.responseData && j2.responseData.translatedText) || '').trim(); }
+          } catch (x) {}
+        }
         if (!zh || !hasCn(zh) || zh.length > 40) throw new Error('mt empty');
         return { w: word, us: '', uk: '', exam: [], forms: [], notes: {}, trans: [{ pos: '', zh }], src: 'mt' };
       }
@@ -205,6 +221,11 @@ export default {
       }
       if (!out) return json({ error: 'upstream', detail: err }, 502, cors);
       out.w = q;
+      if (!out.us && !out.uk) {
+        for (const c of lemmaCandidates(q)) {
+          try { const p = await phoneFromJson(c); if (p.us || p.uk) { out.us = p.us; out.uk = p.uk; break; } } catch (x) {}
+        }
+      }
       if (env.VIEWS) await env.VIEWS.put(ck, JSON.stringify(out), { expirationTtl: (out.us || out.uk) ? 30 * 86400 : 86400 });
       return json(out, 200, cors);
     }
