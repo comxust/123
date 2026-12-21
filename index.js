@@ -1030,8 +1030,8 @@ pop.innerHTML='<div class="dp-head"><b>'+esc(w)+'</b><button type="button" class
 document.body.appendChild(pop);
 var r=anchor.getBoundingClientRect(),pw=Math.min(340,innerWidth-16);
 pop.style.width=pw+'px';
-pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pw-8))+'px';
-pop.style.top=Math.min(innerHeight-80,r.bottom+8)+'px';
+pop.style.left=Math.max(8,Math.min(r.left+scrollX,innerWidth-pw-8))+'px';
+pop.style.top=(r.bottom+scrollY+8)+'px';
 syncAdd();
 pop.querySelector('.dp-x').addEventListener('click',closePop);
 pop.querySelector('.dp-say').addEventListener('click',function(){playAudio(pop.dataset.audio||'',w);});
@@ -1054,9 +1054,6 @@ html+='<div style="font-size:11px;color:var(--sk-muted,var(--muted));margin-top:
 if(d&&d.ms.length){html+='<details style="margin:6px 0"><summary style="cursor:pointer;color:var(--sk-muted,var(--muted));font-size:12px">'+(en()?'English definitions':'英文原文释义')+'</summary>'+d.ms.slice(0,4).map(function(m){return '<div class="dp-def"><i>'+esc(m.pos)+'</i> '+esc(m.def)+(m.ex?'<div class="dp-ex">'+esc(m.ex)+'</div>':'')+'</div>';}).join('')+'</details>';}
 else if(!g&&!(d&&d.zhSenses&&d.zhSenses.length)){html+='<div class="muted">'+(en()?'No definition (network or word form). You can still add it.':'未查到释义（网络或词形原因），仍可加入生词本。')+'</div>';}
 pop.querySelector('.dp-body').innerHTML=html;
-var ph2=pop.offsetHeight,top=r.bottom+8;
-if(top+ph2>innerHeight-8)top=Math.max(8,r.top-ph2-8);
-pop.style.top=top+'px';
 }
 /* -- 生词本抽屉 -- */
 var drawer=null;
@@ -1118,7 +1115,7 @@ if(pop&&!e.target.closest('.dict-pop'))closePop();
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){closePop();closeDrawer();}});
 var st=document.createElement('style');
 st.textContent='.w{cursor:pointer;border-bottom:1px dotted transparent}.w:hover{color:var(--accent);border-bottom-color:var(--accent)}'+
-'.dict-pop{position:fixed;z-index:90;max-height:70vh;overflow:auto;background:var(--sk-surface,var(--card));border:1px solid var(--sk-line,var(--border));border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:12px 14px}'+
+'.dict-pop{position:absolute;z-index:90;background:var(--sk-surface,var(--card));border:1px solid var(--sk-line,var(--border));border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:12px 14px}'+
 '.dp-head{display:flex;align-items:center;gap:8px}.dp-head b{font-size:17px;margin-right:auto}.dp-head button{background:none;border:none;color:var(--sk-ink,var(--ink));cursor:pointer;font-size:15px}'+
 '.dp-ph{color:var(--sk-muted,var(--muted));font-family:var(--mono);font-size:12px;margin:4px 0}'+
 '.dp-zh{margin:6px 0;font-size:14px;color:var(--accent)}'+
