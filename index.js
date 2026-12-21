@@ -910,7 +910,7 @@ return '';
 }
 /* -- 词典缓存与查询 -- */
 window.phOf=function(d){if(!d)return '';if(d.us||d.uk)return (d.uk?'英 /'+d.uk+'/':'')+(d.uk&&d.us?'　':'')+(d.us?'美 /'+d.us+'/':'');return d.ph||'';};
-function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===15&&Date.now()-b.t<(phOf(b.d)?30*864e5:864e5))return b.d;}catch(e){}return null;}
+function dictCache(w){try{var b=JSON.parse(lsGet(DKEY+w)||'null');if(b&&b.d&&b.d.v===16&&Date.now()-b.t<(phOf(b.d)?30*864e5:864e5))return b.d;}catch(e){}return null;}
 function dictStore(w,d){
 lsSet(DKEY+w,JSON.stringify({t:Date.now(),d:d}));
 try{var ks=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf(DKEY)===0)ks.push(k);}
@@ -1003,7 +1003,7 @@ var idxs=[bi];ms.forEach(function(_,i){if(i!==bi&&idxs.length<3)idxs.push(i);});
 for(var k=0;k<idxs.length;k++){var t=await mtZh(ms[idxs[k]].def);if(t)zhSenses.push({pos:ms[idxs[k]].pos,zh:t});}
 src='mt';
 }
-var out={v:15,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],forms:yd?yd.forms:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
+var out={v:16,w:w,ph:ph,audio:audio,ms:ms,zhSenses:zhSenses,src:src,exam:yd?yd.exam:[],forms:yd?yd.forms:[],us:yd?yd.us:'',uk:yd?yd.uk:''};
 dictStore(w,out);return out;
 }
 /* -- 释义弹卡 -- */

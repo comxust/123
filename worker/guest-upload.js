@@ -31,7 +31,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/dict') {
       const q = (url.searchParams.get('q') || '').toLowerCase().replace(/[^a-z' -]/g, '').trim();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict21:' + q;
+      const ck = 'dict22:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -40,7 +40,7 @@ export default {
       recd.n++; hits.set('d:' + ipd, recd);
       if (recd.n > 30) return json({ error: 'rate limited' }, 429, cors);
       const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36', 'Accept-Language': 'zh-CN,zh;q=0.9', 'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' };
-      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词根|词形变化|派生词|习惯用语|常用例句|以上来源于|WordNet|网络释义|双语词典)/i;
+      const NOISE = /^(词典|网络|发音|例句|权威|柯林斯|21世纪|英英|汉英|英汉|同义词|反义词|短语|搭配|用法|来源|版权|更多|收起|朗读|播放|复制|搜索|输入|查询|单词|释义|翻译|有道|必应|金山|牛津|剑桥|朗文|韦氏|麦克米伦|引用次数|参考来源|网友贡献|文献例句|双语例句|例句来源|英英例句|近反义词|相关词汇|近义词|反义词|同根词|词根|词形变化|派生词|习惯用语|常用例句|以上来源于|WordNet|网络释义|双语词典|应用推荐|小调查|模块上移|模块下移|不移动|中英|中法|中韩|中日|展开释义|全球发音|重点词汇|意见反馈|纠错|报错)/i;
       function hasCn(s) { return /[\u4e00-\u9fff]/.test(s); }
       function parseForms(plain) {
         const re = /(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)[：:\s]*([a-zA-Z][a-zA-Z' -]*[a-zA-Z])/g;
@@ -85,6 +85,8 @@ export default {
         (region.match(/<(?:li|p)[^>]*>[\s\S]*?<\/(?:li|p)>/g) || []).forEach(item => {
           let text = item.replace(/<[^>]+>/g, '').replace(/&[a-z]+;/gi, '').replace(/\s+/g, ' ').trim();
           if (!text || !hasCn(text) || NOISE.test(text)) return;
+          if (/[。！？]/.test(text)) return;
+          if (text.replace(/[^\u4e00-\u9fff]/g, '').length > 40) return;
           if (/^[英美]\s*[\[\/]/.test(text)) return;
           if (/(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)/.test(text) && !/[；;,，、]/.test(text)) return;
           const pm = text.match(/^([a-zA-Z]+\.)\s*(.*)$/);
@@ -108,6 +110,12 @@ export default {
             });
           });
         });
+        if (!trs.length) {
+          const wt = (j.web_trans && j.web_trans['web-translation']) || [];
+          const same = wt.find(e => e && e['@same'] === 'true') || wt[0];
+          const val = same && same.trans && same.trans[0] && same.trans[0].value;
+          if (val && hasCn(val)) trs.push({ pos: '', zh: String(val).trim() });
+        }
         if (!trs.length) throw new Error('ydj empty');
         const groups = []; const idx = {};
         for (const t of trs) {
@@ -167,7 +175,9 @@ export default {
       }
       function poor(o) {
         if (!o || !o.trans || !o.trans.length) return true;
-        return o.trans.map(t => t.zh).join('').replace(/[^\u4e00-\u9fff]/g, '').length < 4;
+        const all = o.trans.map(t => t.zh).join('');
+        if (/[。！？]/.test(all)) return true;
+        return all.replace(/[^\u4e00-\u9fff]/g, '').length < 2;
       }
       const first = await lookup(q);
       let out = poor(first.o) ? null : first.o;
