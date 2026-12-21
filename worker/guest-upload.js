@@ -118,6 +118,15 @@ export default {
         return null;
       }
       let out = await lookup(raw || q);
+      if (!out && raw.indexOf('-') > 0) {
+        const head = raw.split('-').pop();
+        if (head && head.length > 2) {
+          try {
+            const h = await fromYoudao(head);
+            out = Object.assign({}, h, { w: q, us: '', uk: '', exam: [], forms: [], trans: h.trans.map(t => ({ pos: t.pos, zh: '（词头 ' + head + ' 参考）' + t.zh })) });
+          } catch (x) {}
+        }
+      }
       if (!out) {
         for (const c of lemmaCandidates(q)) {
           const r = await lookup(c);
