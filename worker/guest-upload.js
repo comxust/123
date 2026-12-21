@@ -92,6 +92,14 @@ export default {
       async function fromMt(word) {
         let zh = '';
         try {
+          const r0 = await fetch('https://fanyi.youdao.com/translate?doctype=json', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded', Referer: 'https://fanyi.youdao.com/' }, UA), body: 'i=' + encodeURIComponent(word) + '&from=en&to=zh-CN' });
+          if (r0.ok) {
+            const j0 = await r0.json();
+            const t0 = (((j0 && j0.translateResult) || [])[0] || []).map(x => (x && x.tgt) || '').join('').trim();
+            if (t0 && hasCn(t0)) zh = t0;
+          }
+        } catch (x) {}
+        try {
           const r = await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&q=' + encodeURIComponent(word), { headers: UA });
           if (r.ok) { const j = await r.json(); zh = ((j && j[0]) || []).map(x => (x && x[0]) || '').join('').trim(); }
         } catch (x) {}
