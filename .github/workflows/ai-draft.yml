@@ -2,7 +2,7 @@ name: ai-draft
 
 on:
   schedule:
-    - cron: '0 21 * * *'       # 每天 21:00 UTC（北京 05:00）
+    - cron: '17 20 * * *'      # 每天 20:17 UTC（北京 04:17），错开整点降低调度延迟
   workflow_dispatch:
     inputs:
       topic:
