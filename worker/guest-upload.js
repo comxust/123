@@ -32,7 +32,7 @@ export default {
       const raw = (url.searchParams.get('q') || '').replace(/[^A-Za-z' -]/g, '').trim();
       const q = raw.toLowerCase();
       if (!q || q.length > 40) return json({ error: 'bad word' }, 400, cors);
-      const ck = 'dict31:' + q;
+      const ck = 'dict32:' + q;
       if (env.VIEWS) { const hit = await env.VIEWS.get(ck); if (hit) return json(JSON.parse(hit), 200, cors); }
       const ipd = request.headers.get('CF-Connecting-IP') || 'anon';
       const nowd = Date.now();
@@ -53,6 +53,15 @@ export default {
         const uniq = [];
         for (const x of out) { if (x && x !== w && x.length > 2 && uniq.indexOf(x) < 0) uniq.push(x); }
         return uniq.slice(0, 3);
+      }
+      async function formsFromWeb(word) {
+        const r = await fetch('https://www.youdao.com/w/' + encodeURIComponent(word) + '/', { headers: UA });
+        if (!r.ok) return [];
+        const plain = (await r.text()).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+        const re = /(比较级|最高级|复数|第三人称单数|现在分词|过去式|过去分词)[：:\s]*([a-zA-Z][a-zA-Z' -]*[a-zA-Z])/g;
+        const outF = []; const seen = {}; let m;
+        while ((m = re.exec(plain))) { if (!seen[m[1]]) { seen[m[1]] = 1; outF.push({ k: m[1], v: m[2].trim() }); } }
+        return outF.slice(0, 8);
       }
       async function fromYoudao(word) {
         const r = await fetch('https://dict.youdao.com/jsonapi?q=' + encodeURIComponent(word) + '&jsonversion=2', { headers: Object.assign({ Referer: 'https://dict.youdao.com/', Origin: 'https://dict.youdao.com' }, UA) });
@@ -117,6 +126,7 @@ export default {
         try { return await fromMt(word); } catch (x) {}
         return null;
       }
+      const webFormsP = formsFromWeb(raw || q).catch(function () { return []; });
       let out = await lookup(raw || q);
       if (!out && raw.indexOf('-') > 0) {
         const head = raw.split('-').pop();
@@ -135,6 +145,9 @@ export default {
       }
       if (!out) return json({ error: 'upstream' }, 502, cors);
       out.w = q;
+      if (out && (!out.forms || !out.forms.length)) {
+        try { const wf = await webFormsP; if (wf && wf.length) out.forms = wf; } catch (x) {}
+      }
       if (!out.us && !out.uk) {
         for (const c of lemmaCandidates(q)) {
           try {
