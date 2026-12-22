@@ -143,7 +143,10 @@ function deriveCtx(){var apply=function(list){var n=0;(list||[]).forEach(functio
 fetch('./posts.json').then(function(r){return r.ok?r.json():Promise.reject()}).then(function(j){apply(Array.isArray(j)?j:(j.posts||[]))}).catch(function(){fetch('https://api.github.com/repos/comxust/123/issues?state=all&per_page=100').then(function(r){return r.ok?r.json():[]}).then(apply).catch(function(){});});}
 var DONE={};try{DONE=JSON.parse(localStorage.getItem('practiceEnrichedV1'))||{}}catch(e){}
 function markDone(){localStorage.setItem('practiceEnrichedV1',JSON.stringify(DONE))}
-function enrichOnce(){var need=DB.cards.filter(function(c){if(DONE[c.w])return false;var needPos=!/^[a-zA-Z]+\./.test(c.zh||'');var needForms=!c.forms||!c.forms.length;return needPos||needForms;});if(!need.length)return;
+function enrichOnce(){var inQ={};queue.forEach(function(c){inQ[c.w]=1});
+ var need=DB.cards.filter(function(c){if(DONE[c.w])return false;var needPos=!/^[a-zA-Z]+\./.test(c.zh||'');var needForms=!c.forms||!c.forms.length;return needPos||needForms;});
+ need.sort(function(a,b){return (inQ[b.w]?1:0)-(inQ[a.w]?1:0)});
+ if(!need.length)return;
  var i=0;function step(){if(i>=need.length){save();render();return;}var c=need[i++];
   fetch('https://guest-upload.3037039869.workers.dev/dict?q='+encodeURIComponent(c.w)).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){DONE[c.w]=1;markDone();
    if(j&&Array.isArray(j.trans)&&j.trans.length){
@@ -151,11 +154,12 @@ function enrichOnce(){var need=DB.cards.filter(function(c){if(DONE[c.w])return f
     if(!c.ph&&(j.us||j.uk))c.ph=j.uk||j.us;
     if(j.forms&&j.forms.length)c.forms=j.forms;
     save();
+    if(cur()&&cur().w===c.w&&!revealed)render();
    }
   }).catch(function(){});
   setTimeout(step,2100);}
  step();}
-deriveCtx();enrichOnce();
+deriveCtx();
 window.addEventListener('storage',function(e){if(e.key&&e.key!==LS&&e.key!==PF){var add=0;scanBook().forEach(function(c){if(!DB.cards.some(function(x){return x.w===c.w})){DB.cards.push(c);add++}});if(add){save();buildQueue();render();}}});
 var P={mode:'review',size:'20',cap:15,mult:1,fs:44,auto:true,ph:true,bidir:false,muted:false,theme:''};
 try{var pj=JSON.parse(localStorage.getItem(PF));if(pj)Object.assign(P,pj)}catch(e){}
@@ -247,5 +251,5 @@ setInterval(function(){var s=Math.round((Date.now()-t0)/1000);$('#mtimer').textC
 if(!P.theme){var st=null;['theme','sk_theme','site-theme','sk-theme'].forEach(function(k){if(st===null){var v=localStorage.getItem(k);if(v)st=v}});if(st)P.theme=/dark/i.test(st)?'dark':'';else if(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)P.theme='dark';}
 applyTheme();$('#mute').setAttribute('aria-pressed',muted);$('#mute').textContent=muted?'🔇 已静音':'🔊 声音开';
 $('#mode').querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x.dataset.m===mode)});
-buildQueue();render();
+buildQueue();render();enrichOnce();
 </script></body></html>
