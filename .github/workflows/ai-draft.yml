@@ -116,9 +116,5 @@ jobs:
             exit 0
           fi
           title=$(printf '%s\n' "$TEXT" | grep -m1 -v '^[[:space:]]*$' | sed -E 's/^#+[[:space:]]*//')
-          if [ "$SUCCESS" = "true" ]; then
-            BODY=$(printf '<!-- topic: %s -->\n\n%s' "$TOPIC" "$TEXT")
-          else
-            BODY="$TEXT"
-          fi
+          BODY=$(printf '<!-- topic: %s -->\n\n%s' "$TOPIC" "$TEXT")
           gh issue create --repo ${{ github.repository }} --title "$title" --body "$BODY" --label published --label ai

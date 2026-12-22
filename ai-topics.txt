@@ -1,33 +1,22 @@
 # 英语阅读选题池（题材偏学术/社科/经济/科技，难度对标 CET-6/考研）
 # —— 科技与社会 ——
 The Ethical Dilemmas of Artificial Intelligence in Healthcare
-How Remote Work is Reshaping Urban Economics
 The Psychological Impact of Social Media on Teenagers
 Why Nuclear Energy is Making a Comeback in Climate Debates
-The Rise of Gig Economy and Its Challenge to Labor Laws
 The Role of Big Tech in Shaping Public Opinion
 How 5G Technology is Transforming Smart Cities
-The Privacy Paradox: Why We Share Data Despite Concerns
 The Impact of Automation on Middle-Class Jobs
 Why Open-Source Software is Critical for Innovation
 # —— 经济与商业 ——
-The Hidden Costs of Fast Fashion on Global Supply Chains
 How Central Banks Use Interest Rates to Control Inflation
 The Economics of Space Tourism: Who Will Benefit?
 Why Small Businesses Struggle to Adopt Digital Transformation
-The Impact of Aging Population on Pension Systems
 The Rise of Cryptocurrency and Its Challenge to Traditional Banking
 How Globalization Affects Local Cultures and Economies
 The Economics of Climate Change: Carbon Pricing vs. Regulation
-Why Monopolies in Tech Harm Consumer Welfare
-The Impact of Trade Wars on Global Supply Chains
 # —— 心理与认知 ——
-The Science Behind Procrastination: Is it a Time Management Issue?
-How Bilingualism Affects Cognitive Development in Children
-The Role of Sleep in Memory Consolidation and Learning
 Why We Fall for Fake News: A Cognitive Bias Perspective
 The Psychology of Consumer Behavior During Economic Recessions
-The Impact of Mindfulness Meditation on Stress Reduction
 How Social Comparison on Social Media Affects Self-Esteem
 The Psychology of Habit Formation and Breaking
 Why We Overvalue Immediate Rewards: Temporal Discounting Explained
@@ -38,7 +27,6 @@ How Microplastics are Entering the Human Food Chain
 The Debate Over Genetically Modified Crops: Safety vs. Yield
 Why Renewable Energy Storage is the Next Big Challenge
 The Impact of Deforestation on Indigenous Communities
-The Economics of Biodiversity Loss: Why Nature Matters
 How Urban Green Spaces Improve Public Health
 The Role of Individual Action vs. Systemic Change in Climate Policy
 The Impact of Ocean Acidification on Marine Ecosystems
@@ -63,12 +51,10 @@ The Role of NGOs in Humanitarian Crises
 How Criminal Justice Reform Affects Recidivism Rates
 The Impact of Housing Affordability on Young Adults
 Why Civic Engagement is Declining in Democracies
-The Role of Media Literacy in Combating Misinformation
 How Aging Infrastructure Threatens Economic Growth
 # —— 医学与健康 ——
 The Rise of Antibiotic Resistance: A Global Health Crisis
 How Gut Microbiome Affects Mental Health
-The Ethics of Gene Editing in Human Embryos
 Why Vaccine Hesitancy Persists Despite Scientific Consensus
 The Impact of Air Pollution on Respiratory Diseases
 How Telemedicine is Transforming Healthcare Access
@@ -79,39 +65,22 @@ How Personalized Medicine is Changing Cancer Treatment
 # ==== 社科与心理 ====
 算法推荐是否正在加剧信息茧房
 社交媒体对青少年注意力的长期影响
-远程办公如何重塑城市与家庭边界
-老龄化社会的劳动力与养老权衡
-城市化进程中的孤独感与社区重建
 决策偏差如何影响个人与公共选择
 幸福感的衡量：收入之外的变量
 # ==== 经济与商业 ====
-平台经济反垄断的边界与代价
 消费者行为中的非理性因素
-企业 ESG 承诺与漂绿风险
-零工经济的保障缺口
-订阅制商业模式的疲劳与反噬
-全球化退潮下的供应链重组
 人工智能对就业结构的替代与互补
 # ==== 科技与伦理 ====
-生成式 AI 与学术诚信的边界
-数据隐私与便利的权衡
 自动驾驶的责任归属难题
 数字遗产与账号继承
 开源协作的可持续性
 深度伪造对公共信任的侵蚀
 # ==== 文化与教育 ====
-在线教育的完成率困境
 通识教育在专业化时代的价值
 语言消亡与文化多样性
-博物馆数字化与真实体验
-阅读习惯的碎片化与深读危机
 留学潮降温背后的理性计算
 # ==== 环境与健康 ====
-碳关税的公平性争议
 能源转型中的公正问题
-快时尚的环境成本
-远程医疗的可及性与质量权衡
-睡眠剥夺的公共健康代价
 # ==== 媒体与舆论 ====
 假新闻治理与言论自由的张力
 注意力经济下的新闻质量
@@ -165,8 +134,236 @@ Biodiversity Loss as a Financial Risk
 The Plastic Treaty: Ambition Versus Enforcement
 Sustainable Aviation Fuels: Promise and Pitfalls
 Heat Waves and the Redesign of Cities
-Antibiotic Resistance and the Post-Antibiotic Era
 Food Labeling and the Politics of Healthy Choice
 Intellectual Property in the Age of Machine-Created Works
 Judicial Independence and Public Confidence
 The Regulation of Influencer Advertising
+# === 科学学与科研方法 ===
+The Reproducibility Crisis and What It Means for Trust in Science
+Peer Review Under Strain: Preprints, Paywalls and Open Access
+Citizen Science: Public Participation as Research Infrastructure
+Funding Basic Research in an Age of Immediate Returns
+# === 组织行为与工作设计 ===
+The Four-Day Work Week: Evidence Beyond the Headlines
+Burnout as an Organizational Design Problem, Not a Personal Failing
+Meeting Culture and the Hidden Tax on Deep Work
+# === 行为公共政策 ===
+Nudge Units and the Ethics of Choice Architecture in Public Policy
+Default Options: How Small Design Choices Shape Big Outcomes
+# === 人口与家庭 ===
+Pronatalist Policies: Why Cash Alone Rarely Raises Birth Rates
+The Rise of Single-Person Households and Its Economic Ripple Effects
+Childcare Costs as a Labor-Market Barrier
+# === 城市与住房政治 ===
+Zoning, NIMBYism and the Politics of Where Housing Gets Built
+The 15-Minute City: Utopia or Measurement Problem?
+# === 粮食与能源地缘 ===
+Cultured Meat: Techno-Optimism Versus Unit Economics
+Food Loss and Waste: The Cheapest Climate Lever We Ignore
+Critical Minerals and the Geopolitics of the Energy Transition
+Climate Risk and the Retreat of Home Insurance
+Energy Poverty: The Overlooked Dimension of the Transition
+# === 健康与语言 ===
+The Myopia Epidemic and the Case for Outdoor Time
+Machine Translation and the Illusion of Language Equivalence
+Accent Bias and the Hidden Penalties in Hiring and Speech Tech
+# === 教育信号与媒体文化经济 ===
+The Heckman Curve: Why Early Childhood Investment Pays
+Local News Deserts and the Accountability Vacuum
+Streaming Royalties and the Economics of Being Heard
+# === 经济与商业·补充 ===
+The Productivity Paradox: Why Digital Investment Has Not Shown Up in GDP
+Stakeholder Capitalism: Rhetoric Versus Measurable Commitment
+The Economics of Loyalty Programs: Reward or Lock-In?
+Why Price Transparency Often Raises Rather Than Lowers Prices
+The Hidden Subsidy: How Free Services Are Paid for With Attention
+Degrowth Versus Green Growth: Can Prosperity Decouple From Throughput?
+Buy Now, Pay Later and the Normalization of Household Debt
+The Reshoring Illusion: Tariffs, Costs and the Limits of Industrial Policy
+The Quiet Power of Index Funds: Passive Ownership and Corporate Governance
+Executive Pay and the Myth of the Market for Talent
+Why Small Firms Underinvest in Training: The Poaching Externality
+The Economics of Open Banking: Who Owns the Customer Relationship?
+Inflation Inequality: Why the Same CPI Hits Households Differently
+The Productivity of Trust: Social Capital as an Economic Input
+Why Monopsony, Not Monopoly, Explains Stagnant Wages
+The Economics of Queueing: Time as a Rationing Device
+Brand Activism: Authentic Positioning or Reputation Arbitrage?
+The Sunk-Cost Trap in Public Infrastructure Megaprojects
+# === 科技与AI·补充 ===
+The Alignment Tax: Safety Constraints and the Cost of Capability
+Why Explainability Matters More Than Accuracy in High-Stakes AI
+The Data Dividend: Should Individuals Be Paid for Their Data?
+Model Collapse: What Happens When AI Trains on AI-Generated Text
+The Right to Be Forgotten Versus the Integrity of the Record
+Algorithmic Management and the Disappearing Middle Manager
+Why Interoperability Is the Missing Antitrust Remedy for Platforms
+The Energy Footprint of Inference: AI's Hidden Electricity Bill
+Digital Sovereignty: The Cost of Splintering the Global Stack
+Why Bug Bounties Fail to Secure Critical Infrastructure
+Ambient Computing and the End of the Deliberate Interface
+The Open-Weights Debate: Transparency Versus Proliferation Risk
+Why Passwords Persist: The Economics of Security Friction
+Synthetic Data: Privacy Shield or Bias Amplifier?
+The Compute Divide: Who Can Afford to Train Frontier Models?
+Edge AI and the Trade-Off Between Latency and Privacy
+# === 社会与工作·补充 ===
+The Second Shift at Home: Unpaid Work and the Measurement of GDP
+Why Meritocracy Reproduces Elite Advantage Across Generations
+The Geography of Opportunity: Zip Code as Destiny
+Why Volunteering Declines When Communities Need It Most
+The Economics of Friendship: Social Ties as Insurance
+Digital Nomads and the Gentrification of Peripheral Towns
+The Rise of the Portfolio Career and the Erosion of Occupational Identity
+Why Housing First Beats Treatment First in Homelessness Policy
+The Care Penalty: How Caring Work Depresses Lifetime Earnings
+Intergenerational Co-Residence: Choice, Constraint and Care
+Why Trust in Institutions Falls Even When Performance Improves
+Scarcity Mindset: How Poverty Taxes Cognitive Bandwidth
+# === 教育与学习科学·补充 ===
+The Testing Effect: Why Retrieval Beats Rereading
+Desirable Difficulties and the Illusion of Fluent Learning
+Why Lecture Capture Improves Attendance but Not Understanding
+The Transfer Problem: Skills That Don't Travel Across Domains
+The Case for Teaching Statistics Before Calculus
+The Apprenticeship Revival: Learning by Doing in a Degree Economy
+Spaced Repetition and the Economics of Forgetting
+Metacognition: The Skill Schools Rarely Teach Explicitly
+The Summer Learning Gap and the Design of the School Calendar
+Why Financial Literacy Courses Fail to Change Behavior
+The Hidden Curriculum of Group Work and Free-Riding
+AI Tutors and the Risk of Outsourcing Struggle
+Why Reading Comprehension Is a Knowledge Problem, Not a Skills Problem
+# === 环境能源粮食·补充 ===
+The Rebound Effect: Why Efficiency Gains Increase Consumption
+Deglobalizing Food: The Carbon Cost of Local Versus Seasonal
+Why Recycling Rates Mislead: Collection Versus Reprocessing
+The Water-Energy Nexus: Desalination's Hidden Trade-Off
+Rewilding Versus Restoration: Which Ecology Should We Fund?
+Peatlands and the Overlooked Carbon Store Beneath Our Feet
+Why Tree-Planting Pledges Often Fail to Deliver Forests
+The Nitrogen Problem: Fertilizer's Twin Climate and Water Crisis
+Solar Geoengineering: A Taboo Worth Researching?
+The Cold Chain: Refrigeration's Climate Paradox
+Why Demand Response, Not More Capacity, Is the Grid's Real Fix
+Food Deserts Versus Food Swamps: Which Diagnosis Fits?
+The True Price of Water: Subsidies, Scarcity and Allocation
+Why Climate Adaptation Finance Lags Mitigation Finance
+# === 健康与行为·补充 ===
+The Nocebo Effect: When Expectation Makes Treatment Harmful
+The Hygiene Hypothesis Revisited: Allergy, Microbiome and Modern Life
+The Medicalization of Normal Emotion: Grief, Sadness and Diagnosis
+Why Preventive Care Is Underused Even When It Is Free
+The Overtreatment Cascade: Incidental Findings and Iatrogenic Harm
+Behavior Change Apps and the Decay of Novelty Effects
+The Empathy Gap in Pain Assessment and Its Equity Consequences
+Digital Phenotyping: Passive Sensing and the Ethics of Mental-Health Prediction
+The Sedentary Threshold: How Much Sitting Is Too Much?
+Heat and Cognition: The Hidden Learning Cost of Hot Classrooms
+The Long Tail of Longevity: Healthspan Versus Lifespan
+Choice Overload in Health Insurance Markets
+The Stigma of Benefit Claims and Administrative Burden
+Why Willpower Is a Bad Model of Self-Control
+Moral Licensing: How Good Deeds License Bad Ones
+The Planning Fallacy in Personal and Public Projects
+The Identifiable Victim Effect and the Allocation of Charity
+# === 媒体文化法律治理·补充 ===
+The Paywall Dilemma: Public-Interest Journalism Behind Private Gates
+Why Corrections Rarely Catch Up With the Original Error
+Platform Liability and the Publisher-Platform Distinction
+Age Verification Online: Protection Versus Surveillance
+The Chilling Effect of Strategic Lawsuits Against Public Participation
+Why Transparency Registers Fail to Curb Lobbying
+The Economics of Heritage: Preservation Versus Adaptive Reuse
+Repatriation of Museum Objects: Justice, Context and Custody
+Fan Economies and the Commodification of Belonging
+The Right to Analog: Cash, Paper and the Exclusion of Digital-Only
+Algorithmic Transparency Versus Trade Secrets in Public Procurement
+Why Regulatory Sandboxes Help Incumbents More Than Startups
+The Compliance Industry: When Rules Become a Product
+The Civic Case for Sortition: Citizens' Assemblies Versus Elections
+Why Participatory Budgeting Often Reinforces Existing Power
+The Measurement Trap: When Metrics Replace Mission in Public Services
+Street-Level Bureaucracy and the Discretion That Rules Cannot Remove
+# === 住房交通·补充 ===
+Rent Control: Protecting Tenants Versus Shrinking Supply
+Congestion Pricing: Efficiency Gains and Equity Objections
+Induced Demand: Why New Roads Recreate the Traffic They Relieve
+# === 劳动与金融细则·补充 ===
+Non-Compete Clauses and the Suppression of Worker Mobility
+Pay Transparency Laws: Narrowing Gaps or Reshaping Bargaining?
+Occupational Licensing: Consumer Protection or Barrier to Entry?
+Central Bank Digital Currencies: Privacy, Control and Financial Stability
+Stablecoins: Private Money and the Public Safety Net
+Alternative Data in Credit Scoring: Inclusion or New Redlining?
+# === 行为经济学·补充 ===
+Affective Forecasting: Why We Misjudge What Will Make Us Happy
+Cognitive Offloading: When Devices Remember, Do We Still Learn?
+Decision Fatigue: Real Depletion or Motivated Shift?
+Boredom as a Creative Resource in an Always-Stimulated Age
+Mental Accounting and the Irrational Boundaries of Money
+The Endowment Effect and the Politics of Giving Things Up
+Decoy Options and the Manipulation of Choice
+Loss Aversion in Policy Framing: Why 'Cut' Beats 'Gain'
+# === 科学治理·补充 ===
+Research Assessment Reform: Beyond the Journal Impact Factor
+The Precautionary Principle: Prudence or Paralysis?
+Science Advice to Government: Independence Versus Accountability
+Regulatory Capture and the Revolving Door
+Evidence-Based Policy: What Government RCTs Can and Cannot Tell Us
+Open Government Data: Transparency Without Accountability?
+# === 城市微环境与文化·补充 ===
+Noise Pollution: The Overlooked Urban Health Burden
+Light Pollution and the Loss of the Night Sky
+Upgrading Informal Settlements Versus Relocating Them
+Digital Preservation: The Fragility of the Electronic Record
+AI-Generated Art and the Crisis of Authorship
+Canon Wars: Whose Culture Counts as Core Knowledge?
+The Plain-Language Movement: Clarity Versus Precision in Law and Science
+Dialect Prestige and the Hidden Penalties of Speech
+# === 卫生系统与体育·补充 ===
+Patent Evergreening and the Price of Life-Saving Drugs
+Primary Care Gatekeeping: Efficiency Versus Delayed Diagnosis
+Waiting Lists as Rationing: The Ethics of Queue-Based Healthcare
+Exercise as Medicine: Dose, Adherence and the Limits of Prescription
+Early Sports Specialization: Performance Gains Versus Burnout Risk
+# === 教育实证争议·补充 ===
+School Phone Bans: Attention Gains and Enforcement Costs
+Class Size Reduction: Strong Evidence, Weak Returns?
+Ability Grouping and the Self-Fulfilling Prophecy of Tracks
+School Vouchers: Choice, Competition and Segregation
+The Learning Styles Myth and the Persistence of Neuromyths
+Growth Mindset: Replication, Effect Sizes and Overclaim
+Grit: Predictive Power or Repackaged Conscientiousness?
+# === 生态与人口·补充 ===
+Pollinator Decline and the Quiet Risk to Food Systems
+Groundwater Depletion: The Invisible Buffer We Are Spending
+Invasive Species and the Economics of Biosecurity
+Environmental Justice and the Siting of Unwanted Facilities
+The Longevity Dividend: Rethinking Aging as Asset, Not Burden
+Left-Behind Children and the Hidden Cost of Labor Migration
+Care Robots in Aging Societies: Dignity, Labor and Trust
+Fisheries as Commons: Quotas, Subsidies and the Tragedy Revisited
+Land Tenure Security and the Investment Incentive in Developing Economies
+# === 媒体与组织·补充 ===
+Public Broadcaster Funding: Independence Versus Political Capture
+Science Journalism Under Embargo: Accuracy Versus Scoop
+The Newsletter Renaissance and the Return of the Subscriber Relationship
+Psychological Safety: The Condition for Speaking Up at Work
+Open-Plan Offices: Collaboration Gains Versus Attention Losses
+Presenteeism: The Hidden Productivity Loss of Working While Sick
+The Digital Divide in Aging: When Services Move Online
+Platform Cooperativism: Ownership as an Alternative to Extraction
+Data Trusts: Collective Governance of Shared Information
+# === 能源与粮食政策·补充 ===
+Hydrogen Hype: Where the Molecule Makes Sense and Where It Doesn't
+Grid Interconnection Queues: The Bottleneck Behind the Boom
+Fossil Fuel Subsidy Reform: Efficiency, Equity and Political Survival
+Sugar Taxes: Public Health Gain or Regressive Nudge?
+Universal School Meals: Nutrition, Stigma and Academic Returns
+# === 发展与地缘·补充 ===
+Remittances as Development Finance: Stability and Dependency
+Foreign Aid Effectiveness: Conditionality, Ownership and Results
+The Global Minimum Corporate Tax: Floor or Ceiling?
+Economic Sanctions: Coercion, Evasion and Humanitarian Cost
+Brain Drain Versus Brain Gain: Migration of the Highly Skilled
