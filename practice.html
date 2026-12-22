@@ -141,9 +141,21 @@ var DB=load();
 var CTX={};try{CTX=JSON.parse(localStorage.getItem('practiceCtxV1'))||{}}catch(e){}
 function deriveCtx(){var apply=function(list){var n=0;(list||[]).forEach(function(p){var body=p.body||p.content||'';if(!body)return;var sentences=body.replace(/<[^>]+>/g,' ').match(/[^.!?]+[.!?]+/g)||[];DB.cards.forEach(function(c){if(CTX[c.w])return;var hit=sentences.find(function(s){return new RegExp('\\b'+c.w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(s)});if(hit){CTX[c.w]=hit.trim();c.en=c.en||hit.trim();n++;}});});if(n){localStorage.setItem('practiceCtxV1',JSON.stringify(CTX));save();}};
 fetch('./posts.json').then(function(r){return r.ok?r.json():Promise.reject()}).then(function(j){apply(Array.isArray(j)?j:(j.posts||[]))}).catch(function(){fetch('https://api.github.com/repos/comxust/123/issues?state=all&per_page=100').then(function(r){return r.ok?r.json():[]}).then(apply).catch(function(){});});}
-function enrichPos(){var need=DB.cards.filter(function(c){return c.zh&&!c.nopos&&!/^[a-zA-Z]+\./.test(c.zh)});if(!need.length)return;
- Promise.all(need.map(function(c){return fetch('https://guest-upload.3037039869.workers.dev/dict?q='+encodeURIComponent(c.w)).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&Array.isArray(j.trans)&&j.trans.length){c.zh=j.trans.map(function(t){return (t.pos?t.pos+' ':'')+t.zh}).join('；');if(!c.ph&&(j.us||j.uk))c.ph=j.uk||j.us;}else{c.nopos=1;}}).catch(function(){c.nopos=1;});})).then(function(){save();render();});}
-deriveCtx();enrichPos();
+var DONE={};try{DONE=JSON.parse(localStorage.getItem('practiceEnrichedV1'))||{}}catch(e){}
+function markDone(){localStorage.setItem('practiceEnrichedV1',JSON.stringify(DONE))}
+function enrichOnce(){var need=DB.cards.filter(function(c){if(DONE[c.w])return false;var needPos=!/^[a-zA-Z]+\./.test(c.zh||'');var needForms=!c.forms||!c.forms.length;return needPos||needForms;});if(!need.length)return;
+ var i=0;function step(){if(i>=need.length){save();render();return;}var c=need[i++];
+  fetch('https://guest-upload.3037039869.workers.dev/dict?q='+encodeURIComponent(c.w)).then(function(r){return r.ok?r.json():Promise.reject(r.status)}).then(function(j){DONE[c.w]=1;markDone();
+   if(j&&Array.isArray(j.trans)&&j.trans.length){
+    if(!/^[a-zA-Z]+\./.test(c.zh||''))c.zh=j.trans.map(function(t){return (t.pos?t.pos+' ':'')+t.zh}).join('；');
+    if(!c.ph&&(j.us||j.uk))c.ph=j.uk||j.us;
+    if(j.forms&&j.forms.length)c.forms=j.forms;
+    save();
+   }
+  }).catch(function(){});
+  setTimeout(step,2100);}
+ step();}
+deriveCtx();enrichOnce();
 window.addEventListener('storage',function(e){if(e.key&&e.key!==LS&&e.key!==PF){var add=0;scanBook().forEach(function(c){if(!DB.cards.some(function(x){return x.w===c.w})){DB.cards.push(c);add++}});if(add){save();buildQueue();render();}}});
 var P={mode:'review',size:'20',cap:15,mult:1,fs:44,auto:true,ph:true,bidir:false,muted:false,theme:''};
 try{var pj=JSON.parse(localStorage.getItem(PF));if(pj)Object.assign(P,pj)}catch(e){}
@@ -181,8 +193,8 @@ function render(){busy=false;revealed=false;var c=cur(),card=$('#card');card.cla
  if(!c){card.innerHTML='<div class="summary"><div class="big">✓ 本组完成</div><div class="grid"><div><b>'+ok+'</b>认识</div><div><b>'+bad+'</b>忘记</div><div><b>'+((ok+bad)?Math.round(ok/(ok+bad)*100):0)+'%</b>留存</div><div><b>'+Math.round((Date.now()-t0)/1000)+'s</b>用时</div></div><button class="btn primary" id="next">继续下一组</button></div>';$('#next').onclick=function(){buildQueue();render()};return;}
  var fs=P.fs,mid='';curDir=(mode==='review'&&P.bidir&&c.zh&&Math.random()<.5)?'zh2en':'en2zh';
  if(mode==='review'){
-  if(curDir==='en2zh'){mid='<div class="word" style="font-size:'+fs+'px">'+c.w+'</div>'+(P.ph&&c.ph?'<div class="ph"><span>'+(c.ph.indexOf('英')===0||c.ph.indexOf('美')===0?c.ph:'英 '+c.ph)+'</span></div>':'')+'<button class="say" id="say">🔊</button><div class="answer"><div class="zh">'+c.zh+'</div>'+((CTX[c.w]||c.en)?'<div class="en">'+(CTX[c.w]||c.en)+'</div>':'')+'</div>';}
-  else{mid='<div class="prompt">'+c.zh+'</div><div class="ph"><span>回忆对应英文单词</span></div><div class="answer"><div class="big">'+c.w+'</div>'+(c.ph?'<div class="ph"><span>'+(c.ph.indexOf('英')===0||c.ph.indexOf('美')===0?c.ph:'英 '+c.ph)+'</span></div>':'')+'<button class="say" id="say">🔊</button>'+((CTX[c.w]||c.en)?'<div class="en">'+(CTX[c.w]||c.en)+'</div>':'')+'</div>';}
+  if(curDir==='en2zh'){mid='<div class="word" style="font-size:'+fs+'px">'+c.w+'</div>'+(P.ph&&c.ph?'<div class="ph"><span>'+(c.ph.indexOf('英')===0||c.ph.indexOf('美')===0?c.ph:'英 '+c.ph)+'</span></div>':'')+'<button class="say" id="say">🔊</button><div class="answer"><div class="zh">'+c.zh+'</div>'+(c.forms&&c.forms.length?'<div class="en">词形：'+c.forms.map(function(f){return f.k+' '+f.v}).join(' · ')+'</div>':'')+((CTX[c.w]||c.en)?'<div class="en">'+(CTX[c.w]||c.en)+'</div>':'')+'</div>';}
+  else{mid='<div class="prompt">'+c.zh+'</div><div class="ph"><span>回忆对应英文单词</span></div><div class="answer"><div class="big">'+c.w+'</div>'+(c.ph?'<div class="ph"><span>'+(c.ph.indexOf('英')===0||c.ph.indexOf('美')===0?c.ph:'英 '+c.ph)+'</span></div>':'')+'<button class="say" id="say">🔊</button>'+(c.forms&&c.forms.length?'<div class="en">词形：'+c.forms.map(function(f){return f.k+' '+f.v}).join(' · ')+'</div>':'')+((CTX[c.w]||c.en)?'<div class="en">'+(CTX[c.w]||c.en)+'</div>':'')+'</div>';}
  }else if(mode==='dict'){mid='<div class="word" style="font-size:'+fs+'px;letter-spacing:.35em;color:var(--ink2)">••••••</div><button class="say" id="say">🔊 播放</button><div class="typing"><input id="spell" autocomplete="off" placeholder="听音拼写…"></div><div class="answer"><div class="zh">'+c.w+' — '+c.zh+'</div></div>';}
  else{var sent=clozeSentence(c);mid=(sent?'<div class="prompt">'+sent+'</div>':'<div class="prompt">'+c.zh+'</div><div class="ph"><span>根据释义拼写该词</span></div>')+'<div class="typing"><input id="spell" autocomplete="off" placeholder="填入空缺词…"></div><div class="answer"><div class="zh">'+c.w+'</div>'+((CTX[c.w]||c.en)?'<div class="en">'+(CTX[c.w]||c.en)+'</div>':'')+'</div>';}
  card.innerHTML=mid+'<div class="actions"><div class="left"><button class="btn ghost" id="skip">跳过<kbd>S</kbd></button></div><div class="act-mid" id="mid">'+(mode==='review'?'<button class="btn primary" id="reveal">显示答案<kbd>Space</kbd></button>':'<button class="btn primary" id="check">提交<kbd>Enter</kbd></button>')+'</div><div class="right"><button class="btn ghost" id="undo2">↩<kbd>U</kbd></button></div></div><div class="hintline" id="hint" aria-live="polite"></div>';
