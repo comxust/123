@@ -2,7 +2,7 @@ name: ai-draft
 
 on:
   schedule:
-    - cron: '17 20 * * *'      # 每天 20:17 UTC（北京 04:17），错开整点降低调度延迟
+    - cron: '40 19 * * *'      # 每天 19:40 UTC（北京 03:40），错开整点降低调度延迟
   workflow_dispatch:
     inputs:
       topic:
@@ -44,7 +44,7 @@ jobs:
           fi
           if [ -z "$T" ]; then T="一篇关于阅读与整理的随笔"; fi
           echo "value=$T" >> "$GITHUB_OUTPUT"
-      - name: 调用智谱生成草稿（3 次重试 + 失败降级）
+      - name: 调用智谱生成草稿（4 次重试 + 限流退避 + 失败降级）
         id: llm
         env:
           LLM_KEY: ${{ secrets.LLM_KEY }}
@@ -53,58 +53,103 @@ jobs:
           TODAY=$(date '+%Y年%m月%d日')
           MODELS="${LLM_MODEL:-glm-4.7-flash} glm-4.5-flash"
           cat > /tmp/validate.py <<'PY'
-          import sys,re
-          t=sys.stdin.read()
-          errs=[]
-          lines=t.split("\n")
-          if not lines or not re.match(r"^# [^#]",lines[0]): errs.append("首行必须是单个#加空格标题")
-          heads=[l for l in lines if re.match(r"^#{2,6}\s",l)]
-          if heads!=["## 核心词汇"]: errs.append("除「## 核心词汇」外不得有其它小标题(含英文变体)")
-          vi=lines.index("## 核心词汇") if "## 核心词汇" in lines else len(lines)
-          vocab=[l for l in lines[vi+1:] if l.strip()]
-          if not (8<=len(vocab)<=12): errs.append("词汇列表须8-12行")
+          import sys, re, json
+          t = sys.stdin.read()
+          errs, fatal = [], []
+          lines = t.split("\n")
+          if not lines or not re.match(r"^# [^#]", lines[0]):
+              fatal.append("首行必须是单个#加空格标题")
+          title = re.sub(r"^#+\s*", "", lines[0]) if lines else ""
+          if title and not (12 <= len(re.findall(r"[\u4e00-\u9fff]", title)) <= 28):
+              errs.append("标题汉字数须12-28")
+          heads = [l for l in lines if re.match(r"^#{2,6}\s", l)]
+          if heads != ["## 核心词汇"]:
+              fatal.append("除「## 核心词汇」外不得有其它小标题(含英文变体)")
+          vi = lines.index("## 核心词汇") if "## 核心词汇" in lines else len(lines)
+          vocab = [l for l in lines[vi+1:] if l.strip()]
+          if not (8 <= len(vocab) <= 12):
+              fatal.append("词汇列表须8-12行")
           for l in vocab:
-              if not re.match(r"^- \*\*[^*]+\*\* — .{1,12}$",l): errs.append("列表行格式须 - **词** — 释义(≤12字)")
-          paras=[p for p in "\n".join(lines[1:vi]).split("\n\n") if p.strip()]
-          def zh(p): return len(re.findall(r"[\u4e00-\u9fff]",p))>len(re.findall(r"[A-Za-z]",p))
-          seq=[zh(p) for p in paras]
-          if len(paras)<10 or len(paras)>12 or len(paras)%2: errs.append("英文段须5-6个且英中成对")
-          elif seq[0::2]!=[False]*(len(paras)//2) or seq[1::2]!=[True]*(len(paras)//2): errs.append("必须英-中严格交替,禁止连续同语言段")
-          en="\n".join(p for p,f in zip(paras,seq) if not f).lower()
+              if not re.match(r"^- \*\*[^*]+\*\* — .{1,12}$", l):
+                  errs.append("列表行格式须 - **词** — 释义(≤12字)")
+          ws = [re.match(r"^- \*\*([^*]+)\*\*", l).group(1).lower() for l in vocab if re.match(r"^- \*\*([^*]+)\*\*", l)]
+          if len(set(ws)) != len(ws):
+              errs.append("核心词汇列表存在重复词")
+          paras = [p for p in "\n".join(lines[1:vi]).split("\n\n") if p.strip()]
+          def zh(p): return len(re.findall(r"[\u4e00-\u9fff]", p)) > len(re.findall(r"[A-Za-z]", p))
+          seq = [zh(p) for p in paras]
+          if len(paras) < 10 or len(paras) > 12 or len(paras) % 2:
+              fatal.append("英文段须5-6个且英中成对")
+          elif seq[0::2] != [False] * (len(paras) // 2) or seq[1::2] != [True] * (len(paras) // 2):
+              fatal.append("必须英-中严格交替,禁止连续同语言段")
+          en_segs = [p for p, f in zip(paras, seq) if not f]
+          zh_segs = [p for p, f in zip(paras, seq) if f]
+          for i, seg in enumerate(en_segs):
+              if re.search(r"[\u4e00-\u9fff]", seg):
+                  errs.append(f"英文段{i+1}含汉字")
+          for i, seg in enumerate(en_segs):
+              wc = len(re.findall(r"[A-Za-z']+", seg))
+              if not (78 <= wc <= 102):
+                  errs.append(f"英文段{i+1}词数{wc}不在78-102")
+          for i, seg in enumerate(en_segs):
+              sc = len(re.split(r"[.!?]\s+", seg.strip()))
+              if not (3 <= sc <= 4):
+                  errs.append(f"英文段{i+1}句数{sc}不在3-4")
+          total_wc = sum(len(re.findall(r"[A-Za-z']+", s)) for s in en_segs)
+          if not (400 <= total_wc <= 600):
+              errs.append(f"全文词数{total_wc}不在400-600")
+          for i, seg in enumerate(zh_segs):
+              en_words = re.findall(r"[A-Za-z]{3,}", seg)
+              if en_words:
+                  errs.append(f"中文段{i+1}含英文词: {en_words[:3]}")
+          AI_BLACKLIST = re.compile(r"\b(delving?|tapestry|testament|underscore|navigate|crucially|plays a vital role|it is important to note|in today'?s \w+ world|ever-evolving|game-changer|embark|seamlessly|leverage|utilize|foster|promote|facilitate|enhance)\b", re.IGNORECASE)
+          for i, seg in enumerate(en_segs):
+              if AI_BLACKLIST.search(seg):
+                  errs.append(f"英文段{i+1}含AI套话")
+          en = "\n".join(en_segs).lower()
           for l in vocab:
-              m=re.match(r"^- \*\*([^*]+)\*\*",l)
-              if m and m.group(1).lower() not in en: errs.append("词汇未在英文段原样出现: "+m.group(1))
-          ws=[re.match(r"^- \*\*([^*]+)\*\*",l).group(1).lower() for l in vocab if re.match(r"^- \*\*([^*]+)\*\*",l)]
-          if len(set(ws))!=len(ws): errs.append("核心词汇列表存在重复词")
-          for p,f in zip(paras,seq):
-              if f and re.search(r"[A-Za-z]{3,}",p): errs.append("中文段夹带英文单词")
-          print("OK" if not errs else "; ".join(errs))
+              m = re.match(r"^- \*\*([^*]+)\*\*", l)
+              if m and m.group(1).lower() not in en:
+                  errs.append("词汇未在英文段原样出现: " + m.group(1))
+          result = {"ok": not errs and not fatal, "errs": errs, "fatal": fatal}
+          print(json.dumps(result, ensure_ascii=False))
           PY
           SUCCESS=false
           FEEDBACK=""
-          for retry in 1 2 3; do
+          RATELIMIT=0
+          for retry in 1 2 3 4; do
             echo "::notice::第 $retry 次尝试..."
             for M in $(printf '%s\n' $MODELS | awk '!seen[$0]++'); do
-              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" --arg f "$FEEDBACK" '{model: $m, max_tokens: 8192, temperature: 0.4, system: "你是博客「每日英语」的考研英语阅读助手。今天是 \($d)。根据给定选题产出一篇议论文风格的 Markdown 文章，紧扣选题、自选具体切入点，严格遵守：0. 第一行是标题：单个 # 加一个空格加中文标题（可含英文专有名词），12-28 字，严禁 ## 或 ### 开头。1. 正文为 5-6 个英文段落，每段 3-4 句、80-100 词（总 400-600 词），每段后紧跟一段信息对等的中文翻译，段间空行，形成英-中-英-中严格交替；严禁连续两个英文段或两个中文段。2. 英文难度对标考研英语一/二与 CET-6：题材学术/社科/经济/科技，每段至少一个长难句（从句、非谓语、插入语或倒装），优先自然融入考研大纲核心词与熟词僻义；严禁中式英语、简单句堆砌。3. 论证结构：首段直切现象或论点，中段展开论证并至少呈现一次对立视角，末段给出权衡或展望；不写问候、自我介绍、时效新闻或总结套话。4. 不编造数据、研究、机构报告或人名引言；观点用 some scholars argue / arguably 等表述。5. 中文翻译信达雅、符合中文语序，不逐字死译、不增删观点；专有名词首现给中文译名；中文段内严禁出现英文单词或"英文（中文）'式括注（核心词一律只在英文段回现）。6. 除文末核心词汇外不得有任何小标题；正文不使用加粗、引用块、表格、代码块、分隔线。7. 文末以一行二级标题「## 核心词汇」开头（必须这四个汉字，禁止英文或混排），其下无序列表每行「- **英文单词或短语** — 中文释义」，共 8-12 行，一词一行；所列词必须在英文段中原样出现，优先考研高频词与熟词僻义；释义为该词在本文语境中的含义、不超过 12 字；破折号统一用 —。只输出文章本身，不要代码围栏或任何额外解释。", messages: [{role: "user", content: ($p + (if $f == "" then "" else "\n\n上次输出违反以下约束：" + $f + "。请修正后重新输出全文。" end))}]}')
+              body=$(jq -n --arg p "$TOPIC" --arg m "$M" --arg d "$TODAY" --arg f "$FEEDBACK" '{model: $m, max_tokens: 8192, temperature: 0.4, system: "你是博客「每日英语」的考研英语阅读助手。今天是 \($d)。根据给定选题产出一篇议论文风格的 Markdown 文章，紧扣选题、自选具体切入点，严格遵守：0. 第一行是标题：单个 # 加一个空格加中文标题（可含英文专有名词），12-28 字，标题须含论点或张力（如'…的代价''…为何失灵'），禁用'浅谈/论/初探/探析'式平题。1. 正文为 5-6 个英文段落，每段 3-4 句、80-100 词（总 400-600 词），每段后紧跟一段信息对等的中文翻译，段间空行，形成英-中-英-中严格交替；严禁连续两个英文段或两个中文段。2. 英文难度对标考研英语一/二与 CET-6：题材学术/社科/经济/科技，每段至少一个长难句（从句、非谓语、插入语或倒装），优先自然融入考研大纲核心词与熟词僻义；严禁中式英语、简单句堆砌。3. 论证结构：首段直切现象或论点，中段展开论证并至少呈现一次对立视角（须给出其理由与依据，不得稻草人化），末段给出权衡或展望（须承认代价，不得单边乐观）；不写问候、自我介绍、时效新闻或总结套话。4. 不编造数据、研究、机构报告或人名引言；观点用 some scholars argue / arguably 等表述。5. 中文翻译信达雅、符合中文语序，不逐字死译、不增删观点；专有名词首现给中文译名；中文段内严禁出现英文单词或'英文（中文）'式括注（核心词一律只在英文段回现）。6. 除文末核心词汇外不得有任何小标题；正文不使用加粗、引用块、表格、代码块、分隔线。7. 文末以一行二级标题「## 核心词汇」开头（必须这四个汉字，禁止英文或混排），其下无序列表每行「- **英文单词或短语** — 中文释义」，共 8-12 行，一词一行；所列词必须在英文段中原样出现，优先考研高频词与熟词僻义（至少 3 个取多义词的非常用义或大纲熟词僻义）；释义为该词在本文语境中的含义、不超过 12 字；破折号统一用 —。8. 每段首句为主题句，段内其余句围绕其展开；段间用显性逻辑连接（however/thus/rather/yet 等），禁止观点跳跃；连续两句不得以同一词开头；同一段内 The/It/This 开头句不超过两句；全文长难句至少覆盖从句、非谓语、插入语、倒装/强调中的三种，不得段段同型。9. 严禁 AI 套话（delve/tapestry/testament/underscore/navigate/crucially/plays a vital role/it is important to note/in today's ... world/ever-evolving/game-changer/embark/seamlessly/leverage 等）。只输出文章本身，不要代码围栏或任何额外解释。", messages: [{role: "user", content: ($p + (if $f == "" then "" else "\n\n上次输出违反以下约束：" + $f + "。请修正后重新输出全文。" end))}]}')
               http=$(curl -sS -o /tmp/resp.json -w '%{http_code}' -X POST "$LLM_BASE/v1/messages" -H "content-type: application/json" -H "x-api-key: $LLM_KEY" -H "anthropic-version: 2023-06-01" -d "$body")
               echo "::notice::[$M] HTTP $http"
-              if [ "$http" != "200" ]; then echo "::warning::[$M] 错误体: $(head -c 300 /tmp/resp.json)"; continue; fi
+              if [ "$http" != "200" ]; then echo "::warning::[$M] 错误体: $(head -c 300 /tmp/resp.json)"; if [ "$http" = "429" ] || [ "$http" = "503" ] || grep -qE '访问量过大|rate.?limit|overloaded|too many|繁忙|1305' /tmp/resp.json; then RATELIMIT=1; echo "::warning::[$M] 判定限流/过载，退避加长"; else RATELIMIT=0; fi; continue; fi
               text=$(jq -r '[.content[]? | select(.type=="text") | .text] | join("\n")' /tmp/resp.json)
               if [ -z "$text" ]; then echo "::warning::[$M] 200 但无 text: $(head -c 300 /tmp/resp.json)"; continue; fi
               verdict=$(printf '%s' "$text" | python3 /tmp/validate.py)
-              if [ "$verdict" = "OK" ]; then
+              ok=$(echo "$verdict" | jq -r '.ok')
+              if [ "$ok" = "true" ]; then
                 { echo "text<<EOF_LLM"; echo "$text"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
                 SUCCESS=true; break 2
               fi
-              echo "::warning::模型 $M 校验未过: $verdict"
-              FEEDBACK="$verdict"
+              errs=$(echo "$verdict" | jq -r '.errs | join("; ")')
+              fatal=$(echo "$verdict" | jq -r '.fatal | join("; ")')
+              if [ -n "$fatal" ]; then echo "::warning::模型 $M 致命错误: $fatal"; FEEDBACK="$fatal; $errs"; else echo "::warning::模型 $M 校验未过: $errs"; FEEDBACK="$errs"; fi
             done
-            sleep 5
+            if [ "$RATELIMIT" = "1" ]; then case $retry in 1) echo "::notice::限流退避 30s"; sleep 30;; 2) echo "::notice::限流退避 60s"; sleep 60;; *) echo "::notice::限流退避 120s"; sleep 120;; esac; else sleep 5; fi
           done
           if [ "$SUCCESS" = "false" ]; then
-            echo "::warning::三轮校验均未过，发布最后一次输出（无人值守保底）"
-            { echo "text<<EOF_LLM"; echo "$text"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
-            echo "success=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::四轮校验均未过，尝试保底发布"
+            last_verdict=$(printf '%s' "$text" | python3 /tmp/validate.py)
+            last_fatal=$(echo "$last_verdict" | jq -r '.fatal | join("; ")')
+            if [ -n "$last_fatal" ]; then
+              echo "::warning::最后一次输出含致命错（$last_fatal），安静跳过（不创建 Issue）"
+              echo "success=fatal" >> "$GITHUB_OUTPUT"
+            else
+              echo "::notice::最后一次输出无致命错，保底发布"
+              { echo "text<<EOF_LLM"; echo "$text"; echo "EOF_LLM"; } >> "$GITHUB_OUTPUT"
+              echo "success=false" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "success=true" >> "$GITHUB_OUTPUT"
           fi
@@ -115,8 +160,8 @@ jobs:
           TOPIC: ${{ steps.topic.outputs.value }}
           SUCCESS: ${{ steps.llm.outputs.success }}
         run: |
-          if [ -z "$(printf '%s' "$TEXT" | tr -d '[:space:]')" ]; then
-            echo "::warning::TEXT 为空，今日安静跳过（不创建 Issue、不标红）"
+          if [ -z "$(printf '%s' "$TEXT" | tr -d '[:space:]')" ] || [ "$SUCCESS" = "fatal" ]; then
+            echo "::warning::TEXT 为空或含致命错，今日安静跳过（不创建 Issue、不标红）"
             exit 0
           fi
           title=$(printf '%s\n' "$TEXT" | grep -m1 -v '^[[:space:]]*$' | sed -E 's/^#+[[:space:]]*//')
